@@ -1,0 +1,509 @@
+H0-Gebaeude fuer 1,5 mm Bambus-MDF - Taxis Instruments
+=========================================================
+Zwei Saetze: ausgabe_1.5mm (1,5 mm Bambus-MDF) und ausgabe_3mm (3 mm Sperrholz/MDF).
+Je Modell ein Ordner mit <Modell>_3D.pdf (zusammengebaute Ansichten) und je Platte
+(400 x 300 mm) einer SVG- und einer DXF-Datei.
+  rot  / Layer CUT     = schneiden
+  blau / Layer ENGRAVE = gravieren / ritzen (wenig Leistung, schnell)
+Kerf-Ausgleich ist eingerechnet: 0,10 mm (1,5 mm) bzw. 0,15 mm (3 mm).
+Bei 3 mm liegen Fensterrahmen, Tore und Tueren auf eigenen Platten
+(*_Fenster_Gondeln_1.5mm_*, inkl. Biegeholz-Maentel) - die aus 1,5 mm oder duenner schneiden.
+
+Modelle
+  Werkhalle_Blech / _Klinker  24 x 12 m, Satteldach 15 Grad, Rolltor
+  Lokschuppen                 2-staendig, 25 x 10,5 m, Holztore mit Bogen, ohne Boden (Gleise!)
+  Kesselhaus_Schornstein      16 x 12 m + konischer Schornstein 26 m mit Kopfkranz, Fussring, Spanten
+  Silo_Verladebruecke         Betonsilo 8 x 8 x 20 m, Siloaufbau, Verladebruecke, Fachwerk-Stuetzturm
+  Laderampe                   18 x 4 m, 1,1 m hoch, Bohlenbelag, Schraege, Treppe
+  Stellwerk                   10 x 5,5 m, Klinker, Ziegeldach 35 Grad
+  Einfamilienhaus             10 x 8 m, Putz, Ziegeldach 40 Grad
+  Stadthaus                   12 x 10 m, 3 Geschosse, Klinker, Bogenfenster
+  Bahnhof                     Empfangsgebaeude 16 x 10 m + Fluegel 10 x 7 m,
+                              Bahnsteigdach 20 m mit 4 Kreuzstuetzen, Bahnsteig 76 cm
+  Saegewerk                   Bretterhalle 15 x 8 m mit offenen Toren, Buero, Dampf-Schornstein,
+                              2 Brettstapel mit Stapellatten
+  Wassermuehle                Naturstein-EG + Fachwerk-OG, Wasserrad 5 m (24 Schaufeln steckbar),
+                              2 Lagerboecke, Holzgerinne mit Stuetzboecken
+  Kraftwerk                   Maschinenhaus 20 x 12 m, Kesselhaus, Schalthaus, Schornstein 33 m
+  Fachwerkhaus                11 x 8 m, Naturstein-Sockel, 2 Fachwerk-Geschosse, Ziegeldach 50 Grad
+  Hochhaus                    24 x 14 m, Flachdach, Fensterbaender, Dachaufbau; Gesamthoehe max. 39 cm
+                              (1,5 mm: 10 Geschosse / 38,6 cm, 3 mm: 9 Geschosse / 35,6 cm)
+  Wasserturm                  Klinkerschaft 15 m + Behaelterhaus 9 x 9 m mit Pyramidendach
+  Brueckenstellwerk           Stellwerksbruecke 14 m ueber 2 Gleise auf Stahlgitterstuetzen, Treppe
+  Seilbahn                    Talstation, Bergstation auf Naturstein-Sockel, 2 Gittermasten mit
+                              Querjoch und Rollenbatterien, Seilscheiben, 4 Gondeln mit Gehaenge.
+                              Seil: Zwirn/Angelschnur (in der 3D-Ansicht eingezeichnet).
+                              Gondeln werden immer fuer 1,5 mm erzeugt.
+  Tunnelportal_1gleisig       Naturstein mit Bogensteinen, Fluegelmauern, Gesims, 3 Roehrenspanten
+  Tunnelportal_2gleisig       dto. fuer Gleisabstand 77,5 mm (Maerklin C), Korbbogen
+  Bruecke_gerade              Fachwerkbruecke 188,3 mm (C-Gleis gerade), Traeger mit Laschen in
+                              Schlitzen der Fahrbahn, Querriegel, Portalrahmen, 2 Natursteinpfeiler
+  Bruecke_Kurve_R2            Blechtraegerbruecke R2 437,5 mm / 30 Grad, 8 Traegerfelder, 2 Pfeiler
+  Fussgaengerueberfuehrung    Steg 13 m ueber 2 Gleise, Fachwerkgelaender, 2 Gittertuerme, 2 Treppen laengs Gleis
+  Kirche                      Naturstein-Schiff 20 x 11 m, Chor, Turm 28 m mit Uhr, Schallarkaden, Helm
+  Tankstelle                  50er-Jahre: Kassenhaus, Werkstatt mit Rolltor, Vordach auf Kreuzstuetzen,
+                              3 Zapfsaeulen (je 4 Lagen verleimt), Zapfinsel, Schild
+  Baeume                      9 Steckbaeume (Tannen, Laubbaeume, Pappeln), je 2 Teile kreuzweise
+                              gesteckt, Blattwerk graviert
+  Windrad                     Klassisches Gittermast-Windrad, Nabe 15 m, Rotor 10 m, Windfahne
+                              (eine moderne Anlage waere in H0 ueber 1 m hoch)
+  Portalkran                  Spannweite 20 m, Kragarme 4 m, Fachwerk-Kranbruecke, Laufkatze,
+                              Fuehrerhaus, Haken
+  Container                   4 x 20 ft + 2 x 40 ft, Wellblech + Tueren graviert
+  Schloss                     Hauptbau 28 x 14 m, 3 Geschosse, Portal, 4 Ecktuerme mit Helm
+  Stahlwerk_Hochofen          Hochofen (Gestell, Schacht, Gicht als Biegeholz um Spanten),
+                              Geruest, Gichtbuehne + Gichthaus, Schraegaufzug, 3 Winderhitzer,
+                              Kamin 30 m, Giesshalle
+  Burgruine                   Bergfried (Hocheingang, Schiessscharten), Palas ohne Dach, Ringmauer mit
+                              Zinnen, Wehrgang und Torbogen - alle Mauerkronen abgebrochen
+  Fernsehturm                 Fernmeldeturm ca. 1 m (87 m Vorbild): Schaft aus 3 konischen Biegeholz-
+                              Segmenten (Rundstab 6 mm als Kern), Turmkorb 2-geschossig, Antenne
+                              rot/weiss graviert, Betriebsgebaeude. Masse in FT = dict(...)
+  Treppen (Brueckenstellwerk, Fussgaengerueberfuehrung): echte Treppen parallel zu den Gleisen -
+  Saegezahn-Wangen, einzelne Trittstufen (Steigung 18 cm, Auftritt 28 cm), Gelaender.
+  Bogenviadukt                Modul mit 2 Bogen (Spannweite 8 m, Pfeiler 3 m), Hoehe 110 mm, Stirnwaende mit
+                              Bogensteinen, Bogenleibung als Biegeholz, Schotte, Fahrbahn, Bruestungen.
+                              Module aneinanderreihen; Masse in VD = dict(...)
+  Gasthaus                    14 x 11 m, Putz-EG + Fachwerk-OG, Vordach, Wirtshausschild am Ausleger,
+                              2 Biergarten-Garnituren (Tisch + 2 Baenke)
+  Schwarzwaldhof              22 x 14 m, Bretterverschalung, tief gezogenes Krueppelwalmdach (50 Grad),
+                              Fensterreihen + Laube am Wohngiebel, Hocheinfahrt mit Rampe zur Tenne.
+                              Masse in SW = dict(...)
+  Bushaltestelle              Wartehalle mit Rueckwand-Verglasung, Sitzbank, Haltestellenschild (H),
+                              Fahrplankasten, Bussteig mit Bordstein
+  Bahnsteige                  Module 188,3 mm (C-Gleis gerade): 2 x Hausbahnsteig (4 m breit) und
+                              2 x Mittelbahnsteig fuer 77,5 mm Gleisabstand, jeweils mit Rampe am Ende;
+                              Plattenbelag, Kantenstein, Sicherheitslinie, Leitstreifen graviert.
+                              Ausstattung: 6 Lampen, 4 Baenke, 2 Stationsschilder, Bahnsteiguhr
+  Bahnsteige_Kurve            30-Grad-Bogen: Hausbahnsteig aussen an R2, Mittelbahnsteig zwischen R1 und R2;
+                              Seitenwaende als biegbare Streifen
+  Bahnsteig-Masse in BS = dict(hoehe=760 (380/550/760 cm-Vorbild), so=Schienenoberkante ueber Grund,
+                              kante=Abstand Kante-Gleismitte, ...)
+  Kiosk                       8-eckig, Durchmesser 3,5 m: 8 Wandfelder mit Laschen in Boden und Kranz
+                              (haelt den Achteckwinkel ohne Gehrung), 7 Bogenfenster mit Ablage, Tuer,
+                              Kassetten graviert, Vordach, 8-teiliges Zeltdach, Spitze. Masse in KI
+  --- Bahnbetrieb ---
+  Drehscheibe_Ringlokschuppen Drehscheibe 23 m (Grube, Rand, Koenigsstuhl, Buehne mit Blechtraegern + Buehnenhaus)
+                              und Ringlokschuppen 3 Staende a 7,5 Grad (Torwaende mit Holztoren, Rueckwaende,
+                              Stuetzenreihen, Dach, Rauchabzuege). Masse in DS = dict(...) an eigene
+                              Drehscheibe anpassen (durchmesser, winkel, ri = Abstand Mitte - Torwand)
+  Bekohlung                   Kohlenbansen (4 Kammern, Laschen in Bodenplatte) + Saeulendrehkran mit Greifer
+  Wasserkran_Schlackegrube    2 Wasserkraene mit Steckfuss, Schlackegrube (unter dem Gleis), Schlackewagen
+  Gueterschuppen              20 x 9 m Bretterschuppen auf Rampe, Schiebetore beidseitig, Vordaecher mit
+                              Kopfbaendern, Dienstraum, Treppe
+  Schrankenposten             Schrankenwaerterhaus (Fachwerk), 2 Schranken mit Behang, Boecke, Andreaskreuze
+  Signalbruecke               ueber 3 Gleise (77,5 mm), Fachwerktraeger, Laufsteg, Gittertuerme, 3 Lichtsignale
+  Prellboecke_Gleissperren    2 Holz-Schwellenprellboecke, 2 Schienenprellboecke mit Puffern, 2 Gleissperren
+  Oberleitung                 6 Gittermasten mit Ausleger, Quertragwerk ueber 3 Gleise (nur Optik)
+  Lokleitung_Bw               Betriebsgebaeude 2-geschossig Klinker + Bw-Werkstatt mit Tor
+  --- Industrie ---
+  Gasometer                   Behaelter 20 m (Biegeholz, 2 Mantelteile, Kuppel, Ringspanten) + Fuehrungsgeruest
+                              mit 8 Gittersaeulen, Grundring und 2 Laufringen (Laschen/Schlitze). Masse GA
+  Kuehlturm                   Hyperboloid aus 2 Kegelstuempfen (je 2 Mantelteile Biegeholz), Ringspanten,
+                              24 V-Stuetzen im Fundamentring. Masse KT
+  Zeche                       Foerdergeruest (Gitterturm 22 m) mit Strebe, Seilscheiben, Buehne,
+                              Schachthalle und Foerdermaschinenhaus (Klinker)
+  Ziegelei                    Ringofen mit Ofentueren, Schornstein 28 m, Trockenschuppen mit Lattenwaenden
+  Brauerei                    Sudhaus 3-geschossig, Darrturm mit Darrhaube, Gaerkeller, Schornstein
+  Hafen                       Kaimauer mit Leitern + Poller, Speicher 4-geschossig mit Ladeluken + Windenausleger,
+                              Portal-Hafenkran mit Kranhaus und Ausleger
+  Tanklager                   3 Tanks (Biegeholz) mit Kuppeldach + Leiter, Auffangwanne, Fuellbruecke mit
+                              3 Fuellarmen, Pumpenhaus. Masse TL
+  Feuerwehr                   Geraetehaus mit 3 Toren, Schlauchturm mit Helm, Sirene
+  --- Stadt und Dorf ---
+  Haeuserzeile                5 Stadthaeuser (Putz, Klinker, Fachwerk; 3-4 Geschosse) mit Laden im EG
+  Bauernhof_Nebengebaeude     Scheune, Stall (Naturstein), offener Holzschuppen + Holzstapel, Huehnerstall,
+                              Miststaette
+  Rathaus                     2-geschossig mit Balkon ueber dem Portal, Dachreiter mit Uhr und Helm
+  Schule_Post_Polizei         Schule mit Glockentuermchen, Postamt mit Schild + Briefkasten, Polizeiwache
+  Laeden                      Dorfladen, Baeckerei (Fachwerk), Metzgerei: Schaufenster, Markisen, Schilder
+  Autowerkstatt_Garagen       Werkstatt mit 3 Rolltoren, Buero, Schild, Garagenzeile mit 5 Toren
+  Parkhaus                    4 Parkdecks, Stuetzen mit Laschen in den Decks, Rampen, Bruestungen,
+                              Treppenhaus. Masse PH
+  Kapelle_Wegkreuz_Bildstock  Natursteinkapelle mit Glockentuerm, Wegkreuz auf Sockel, Bildstock (3 Lagen)
+  Windmuehle                  Hollaender: 8 konische Mantelfelder (Laschen in Boden + Kopfring), Galerie
+                              mit Biegeholz-Gelaender, Kappe, 2 Fluegel (gekreuzt aufeinander geleimt),
+                              Achse 3 mm -> drehbar. Masse WM
+  Dachreiter (Rathaus, Schule, Kapelle): Querwaende mit V-Ausschnitt reiten auf dem First.
+  --- Landschaft und Zubehoer ---
+  Felswaende_Stuetzmauern     2 Felswand-Module (188,3 mm, 9 und 14 cm hoch) mit je 3 Reliefschichten und
+                              Schicht-/Rissgravur; 2 Natursteinstuetzmauern mit Pfeilervorlagen + Abdeckung
+  Zaeune_Gelaender            je 3 x 188,3 mm: Jaegerzaun, Lattenzaun, Bahnzaun (Maschendraht graviert),
+                              Stahlgelaender; Gartentor
+  Masten_Trafoturm            6 Telegrafenmasten mit Querbalken, 3 Hochspannungs-Gittermasten, Trafoturm
+                              mit Zeltdach und Leitungsausleger (Draehte nur 3D)
+  Bootshaus_Steg              Bootshaus mit offener Einfahrt, Steg mit Pfaehlen + Gelaender, 2 Ruderboote
+                              (3 Lagen gestapelt)
+  Hochsitz_Jagdhuette         Hochsitz mit Kanzel und Leiter, Jagdhuette, 2 Holzpolter
+  Spielplatz_Schrebergarten   Schaukel, Rutsche, Wippe, Sandkasten, Gartenhaus, 3 Hochbeete, Gewaechshaus,
+                              Gartenzaun
+  Baeume_Hecken_Straeucher    Obstbaeume, Birken (Rinde graviert), Trauerweide, Kiefer, Buche, 3 Straeucher,
+                              2 Hecken (188,3 mm, doppelwandig)
+  --- Technik fuer TiRail ---
+  TiRail_Pi_Gehaeuse          Relaisgebaeude als Gehaeuse fuer Raspberry Pi 4 + CAN/RS485-HAT: Bodenplatte mit
+                              Pi-Lochbild (M2.5, Abstandsbolzen 5 mm) + 4 Befestigungsloechern, Ausschnitte fuer
+                              USB-C/HDMI/Audio, USB/Ethernet, SD-Karte, Kabelschlitz, Lueftungsschlitze,
+                              abnehmbares Dach mit Fuehrungsrahmen. Masse PI (vor dem Schneiden mit der
+                              eigenen Platine/HAT pruefen!)
+  TiRail_Servohalter_SG90     8 Halter zum Anschrauben unter die Anlagenplatte: Grundplatte (2 Schrauben,
+                              Langloch fuer den Stelldraht), Servoplatte mit SG90-Ausschnitt + 2 Loechern,
+                              2 Knotenbleche; Bohrschablone. Besser aus 3 mm. Masse SV
+  TiRail_Stellpult            Pultgehaeuse 300 x 180 mm, Pultplatte mit graviertem Gleisbild (Flaechengravur),
+                              Loecher fuer 7-mm-Taster und 5-mm-LEDs, Kabeldurchfuehrung. Gleisbild in GBS
+                              (Raster 20 mm: gleise, taster_pos, led_pos) an die eigene Anlage anpassen
+  Biegeholz (Living Hinge): Teile "Mantel"/"Kuppel" haben Schlitze und lassen sich um die Spanten
+  biegen. Immer aus 1,5 mm schneiden (im 3-mm-Satz auf den 1,5-mm-Platten).
+  Gleismasse in h0_modelle.py: GL = dict(gerade, radius, winkel, abstand, deck_z, deck_b)
+  (z. B. radius=360 fuer R1, deck_z = Hoehe Fahrbahn-Unterkante ueber Grund).
+
+Zusammenbau
+  - Traufwaende und Giebel ueber die Zinken stecken, auf die Bodenplatte kleben.
+  - Fensterrahmen/Tore von innen hinter die Oeffnung kleben, Folie dazwischen.
+  - Dach: "Dach B" ist 1,5 mm breiter und ueberlappt am First.
+    Der Stuetzgiebel (Dreieck) kommt mittig in lange Daecher.
+  - Bahnsteigstuetzen: Teil A (Schlitz unten) und Teil B (Schlitz oben) kreuzweise stecken.
+  - Fachwerk: Balken sind als Schraffur angelegt (Flaechengravur) und dunkeln beim
+    Lasern nach. Gefache bleiben hell - evtl. weiss lasieren.
+  - Wasserrad: Schaufeln mit ihren Laschen in die Schlitze beider Radscheiben stecken,
+    Achse 3 mm (Messingrohr/Rundholz) durch Nabe und Lagerboecke.
+  - Schornstein: Spanten innen einkleben, Fussringe von unten, Kopfkraenze von oben aufschieben.
+
+Anpassen
+  Masse in h0_modelle.py (mm(<Vorbildmass in mm>)).
+  python3 h0_modelle.py                      -> alle Modelle, 1,5 mm
+  python3 h0_modelle.py --t 3                -> alle Modelle, 3 mm
+  python3 h0_modelle.py Stellwerk --t 3      -> nur eines
+  weitere Optionen: --kerf 0.12  --massstab 120 (TT)  --platte 600x400
+  --png erzeugt die 3D-Ansicht zusaetzlich als PNG.
+  Benoetigt: pip install shapely ezdxf cairocffi
+
+----------------------------------------------------------------------
+NEU: Weichenantrieb_SG90
+  Ein SG90-Halter (Grundplatte, Servoplatte, 2 Knotenbleche) mit
+  Servo, Hebel und Stelldraht als Bauansicht. Masse wie beim Block
+  TiRail_Servohalter_SG90 (Parameter SV). Gedacht als Einzelteil zum
+  Nachschneiden und als Vorlage fuer das FreeCAD-Makro.
+
+NEU: Signale_SMD  (fuer vorverdrahtete SMD-LEDs, Parameter SIG / SIGNALTYPEN)
+  Je 2x Ks-Hauptsignal (3 LEDs), Ks-Vorsignal (2 LEDs), Blocksignal
+  (rot/gruen) und Zwergsignal (3 LEDs). Jedes Signal besteht aus 3 Lagen:
+    Rueckwand  - gravierte Rille fuer die Lackdraehte bis zum Fussende
+    LED-Lage   - Taschen fuer die SMD-LED (0603 voreingestellt, 0402 mit
+                 led=(1.0, 0.5))
+    Front      - Lichtpunkte (Durchmesser 'licht'), Ringe, Mastschild
+  dazu je LED eine kleine Schute (Blende) zum Aufkleben.
+  Bau: LED mit Draehten in die Tasche legen, Draehte in der Rille nach
+  unten fuehren, Lagen mit duennem Holzleim verkleben, Schirm schwarz,
+  Mast grau lackieren, Lichtpunkte frei lassen. Der Steckfuss (8 mm)
+  geht durch ein 4-mm-Loch in die Anlagenplatte.
+  Tipp: fuer feine Signale 1,5 mm Material oder duenner nehmen; bei 3 mm
+  wird jedes Signal 9 mm dick (dann anzahl der Lagen beibehalten, aber
+  besser 1 mm Flugzeugsperrholz).
+
+FREECAD-MAKROS  (Ordner freecad_makros/)
+  Fuer jedes Modell eine Datei H0_<Modell>.FCMacro. Oben im Makro
+  stehen MATERIAL, MASSSTAB und PARAMETER (Kopie der Parameter des
+  Modells). Werte aendern, Makro ausfuehren -> neues FreeCAD-Dokument
+  mit allen Teilen als Koerper in Materialstaerke, nach Baugruppen
+  gruppiert und eingefaerbt. Biegeholz-Teile erscheinen als Rundkoerper,
+  Teile ohne feste Lage flach in "Einzelteile flach". Gravuren werden
+  nicht modelliert.
+  Installation: den Inhalt von freecad_makros/ PLUS h0_freecad.py,
+  h0lib.py, h0_modelle.py, zinken.py und drehteile.py in den FreeCAD-Makroordner kopieren
+  (Bearbeiten > Einstellungen > Allgemein > Makro > Makro-Pfad).
+  Beim ersten Start installiert das Makro das Python-Paket 'shapely'
+  in FreeCADs Benutzerordner; klappt das nicht, erscheint eine
+  Anleitung. makros_erzeugen.py baut die Makros nach Aenderungen an
+  h0_modelle.py neu.
+
+----------------------------------------------------------------------
+Weichenantrieb_CGleis  (Sperrholz-Umsetzung von Thingiverse 2155183)
+  Nicht im Repository enthalten. Die Lagen werden aus den Original-STL-Dateien
+  von https://www.thingiverse.com/thing:2155183 erzeugt - siehe README.md,
+  Abschnitt "Weichenantrieb fuer C-Gleis". Ohne weiche_cgleis.json fehlt das
+  Modell in der Liste, alle anderen Modelle funktionieren normal.
+
+--------------------------------------------------------------------------------------------------------------------------------------
+GEAENDERT: Seilbahn - Pendelbahn mit Trag- und Zugseil (Stand 21.12.2026)
+  Zwei Kabinen im Wechselbetrieb: Steht Kabine 1 im Tal, steht Kabine 2
+  am Berg. Der Servo wechselt nach jeder Fahrt die Drehrichtung.
+
+  Seile (je Strang):
+    Tragseil  - fest, in den Rueckwaenden beider Stationen abgespannt
+                (Loch 1,6 mm, aussen Knoten/Klemmhuelse; Tal: Spannen mit
+                kleiner Spannschraube oder Gummiring aussen). Die Kabinen
+                laufen mit dem Laufwerk darauf.
+    Zugseil   - endlos um Antriebsscheibe (Tal) und Umlenkscheibe (Berg),
+                12 mm unter dem Tragseil, an jedem Laufwerk geklemmt.
+  Profil: Das Tragseil steigt leicht gewoelbt (Ueberhoehung 3 mm), damit es
+  auf allen Kufen sicher aufliegt; in der Talstation faellt es nach hinten
+  ab, in der Bergstation laeuft es waagerecht.
+
+  Kufen / Seilumlenkungen (an beiden Stuetzen und beiden Einfahrten):
+    Seilschuh = Kufe (Tragseilschuh, 28 mm lang, Oberkante als Bogen mit
+    der Umlenkung) + Futter + Traeger + 2 Zugseilrollen (Bord + Lauf).
+    Die Kufe-Oberkante mit einer Nadelfeile leicht einkerben (Seilrille).
+    Alles sitzt auf der Innenseite; das Laufwerk faehrt aussen vorbei.
+    Einfahrten: Querjoch auf 2 Pfosten im Stationsinneren.
+  Laufwerk (je Kabine): Innen- und Aussenwange, 2 Kaufteil-Seilrollen
+    (Riemenscheibe 9 x 4 mm, Bohrung 3 mm) auf 3-mm-Achsen (Stahl- oder
+    Messingstift, ca. 10 mm lang, in den Wangen eingeklebt; die Rolle
+    dreht sich frei). Masse der Rolle im Parameter laufrolle - die
+    Rillenbreite muss groesser als 1,5 mm sein, damit die Kufe zwischen
+    die Borde passt. Gehaengearm pendelnd auf
+    1-mm-Draht, Gehaengefuss auf dem Kabinendach. Die Kabine haengt
+    dadurch immer senkrecht.
+  Zugseilklemme: rechteckiges Unterteil (11 x 4,4 mm) unter dem Fortsatz
+    der Aussenwange, darauf liegt das Zugseil (gravierte Linie). Ein
+    U-Buegel in Seilrichtung - Steg ueber dem Seil, Schenkel vorn und
+    hinten - wird von oben uebergestuelpt. Die Innenhoehe ist 0,15 mm
+    kleiner als Unterteil + Seil: der Steg presst das Seil auf 11 mm Laenge
+    auf das Unterteil, die Schenkel sitzen stramm an den Stirnseiten.
+    Montage: Unterteil unter den Fortsatz kleben, Seil auflegen und
+    spannen, Buegel aufdruecken, je ein Tropfen Sekundenkleber an die
+    Schenkel. Zum Nachstellen Buegel abziehen.
+    Die Klemme haelt das Zugseil 4 mm hoeher als die Zugseilrollen
+    (klemme_hub). Kurz vor und hinter dem Laufwerk hebt das Seil daher von
+    den Rollen ab, und die Klemme faehrt mit 2 mm Luft ueber die Rollen
+    und mit 0,5 mm Luft unter der Kufe hindurch.
+    Tipp: Buegel aus Birken-Sperrholz, nicht aus MDF schneiden.
+  Bodenfuehrung statt Abweiser (je Station und Strang) - die Bahnsteige
+    neben den Kabinen bleiben frei zum Aus- und Einsteigen:
+    Unter jeder Kabine sitzt ein Fuehrungsschwert (24 x 5 mm). Auf dem
+    Stationsboden liegt ein Kanal (2,1 mm breit) mit Einlauftrichter
+    (10 mm) aus 2 Lagen (Tal) bzw. 3 Lagen (Berg) 1,5-mm-Material, so dass
+    das Schwert ca. 2 mm eintaucht. Das geschlossene Kanalende ist der
+    mechanische Anschlag.
+    Endschalter in Fahrtrichtung: Am offenen Kanalende steht der
+    Mikroschalter hochkant, Hebel zur Kabine. Das Schwert (24 mm lang, fast
+    so lang wie die Kabine) drueckt direkt auf den Hebel; der Halter
+    daneben hat Langloecher in Fahrtrichtung zum Einstellen. Halt in der
+    Bergstation 36 mm vor der Scheibenachse (halt_berg), damit der Schalter
+    vor dem Seilspanner Platz hat.
+  Antrieb in der Talstation:
+    MG996R 360 Grad steht im Antriebsbock (2 Wangen, Servobruecke,
+    Lagerplatte), Ritzel 15 Z. auf dem Rundhorn, Zahnrad 36 Z. direkt
+    unter der Antriebsscheibe.
+    Zahnraeder (Ritzel und Zahnrad) immer aus 3 mm: bei 1,5-mm-Material auf
+    eigener Platte "Seilbahn_Zahnraeder_3mm".
+    Fuehrungsscheiben: Das Ritzel sitzt zwischen 2 Scheiben (1,5 mm, Ø 20 mm),
+    die 3,5 mm ueber das Zahnrad greifen und es in der Hoehe fuehren.
+    Stapel auf dem Horn: Scheibe, Ritzel, Scheibe, Hornschraube M3 x 10.
+    Das Zahnrad sitzt dafuer 1,8 mm tiefer unter der Antriebsscheibe.
+    Hornschraube bei 3-mm-Ritzel: M3 x 12. Die Welle ist dreifach gefuehrt:
+    Lagerplatte (direkt unter dem Zahnrad, mit Stellring), Servobruecke
+    (gibt zugleich den Achsabstand vor) und Stationsboden.
+    Der Servo ragt durch ein Fenster im Boden in den nur noch 8 mm hohen
+    Talsockel.
+  Niederhalter (Tal): Eine Rolle drueckt 20 mm vor der Antriebsscheibe von
+    oben auf das Zugseil; ab dort laeuft es waagerecht in die Scheibe ein
+    (Joch auf Pfosten in der Stationsmitte, unter dem Zahnrad). In der
+    Bergstation laeuft das Zugseil ohnehin waagerecht ein.
+  Kugellager: Beide Scheibenwellen laufen in je 2 Kugellagern 623ZZ
+    (3 x 10 x 4 mm). Lagersitz = Platte + 2 Ringe (bei 3 mm Material: 1 Ring)
+    mit 10-mm-Bohrung (Presssitz, ggf. mit Schleifpapier anpassen), darunter
+    ein Deckelring mit 6,5-mm-Bohrung, der nur den Aussenring abstuetzt.
+      Tal:  Lagerplatte (unter dem Zahnrad) und Servobruecke - die Bruecke
+            haelt damit weiter den Zahnrad-Achsabstand.
+      Berg: Lagerplatte oben und Schlitten unten (Ringe und Deckel dort
+            oben auf dem Schlitten).
+    Welle (3 mm Silberstahl) mit Loctite/Sekundenkleber in die
+    Innenringe kleben, Scheibe und Zahnrad auf die Welle kleben; der
+    Stellring auf der oberen Lagerplatte liegt auf dem Innenring auf.
+  Seilspanner Bergstation (Zugseil): Die Umlenkscheibe sitzt auf einem
+    Lagerbock (2 trapezfoermige Wangen, unten 24 mm breit, + Lagerplatte,
+    Welle zweifach gefuehrt). Gesteckt: Die Lagerplatte hat je Seite 2 Zapfen
+    in Schlitzen der Wangen, die Wangen je 2 Zapfen unten in Schlitzen des
+    Schlittens. Je Wange 4 Knotenbleche (8 x 8 mm) innen:
+    2 oben unter der Lagerplatte, 2 unten auf dem Schlitten. auf dem
+    Schlitten. Der Schlitten gleitet zwischen zwei Fuehrungsleisten
+    (Distanzleiste + Deckleiste, die 2 mm ueber den Schlittenrand greift)
+    auf dem Stationsboden, Spannweg ca. 14 mm. Am Spannbock hinten sitzt
+    eine M3-Gewindestange (2 Muttern), sie geht durch die Rueckwand. Aussen:
+    Unterlegscheibe, Druckfeder (ca. 5 x 10 mm), Raendelmutter. Mutter
+    anziehen = Feder spannt den Schlitten nach hinten = Zugseil gespannt;
+    die Feder haelt die Spannung, wenn sich das Seil laengt.
+    Schlitten und Leisten-Gleitflaechen mit Wachs/Graphit einreiben.
+
+  Zukaufteile:
+    MG996R 360 Grad ("continuous rotation") mit Rundhorn, 4x M3x12
+    Netzteil 5-6 V, mind. 3 A (an V+ der PCA9685, nicht ueber den Pi)
+    Wellen 3 mm (Silberstahl): Tal ca. 35 mm, Berg ca. 50 mm
+    4 Kugellager 623ZZ (3 x 10 x 4 mm)
+    4 Seilrollen 9 x 4 mm, Bohrung 3 mm (2 je Kabine) + 4 Achsstifte 3 x 10 mm
+    Messingdraht 1 mm (Gehaengebolzen, Zugseilrollen an Stuetzen/Einfahrten)
+    Seil: Dyneema/Angelschnur 0,4-0,5 mm fuer Trag- und Zugseil
+    4 Mikroschalter mit Hebel (SS-5GL o. ae.), 2x M2x10 je Schalter
+    M3-Gewindestange ca. 110 mm, 3 Muttern M3, 1 Raendelmutter M3,
+       Druckfeder ca. 5 x 10 mm (Innen-Ø > 3 mm), Unterlegscheibe
+    Sekundenkleber
+  Steuerung: seilbahn_steuerung.py (Endschalter TAL_1/TAL_2, optional BERG_1/BERG_2).
+
+  Detailansichten: Seilbahn_Detail_Antrieb, _Stuetze, _Bergstation.
+
+----------------------------------------------------------------------
+NEU: KIRMES (Stand 21.12.2026)
+
+Riesenrad  (Parameter RR)
+  Rad 22 m Durchmesser (253 mm), 12 Gondeln, Gesamthoehe ca. 31 cm.
+  2 Radkraenze (Aussen- und Innenring, 24 Speichen, Diagonalen) in einem
+  Stueck, Abstand 46 mm. Die 12 Gondelachsen (Messing 2 mm, ca. 50 mm)
+  gehen durch beide Kraenze und halten sie auf Abstand. Gondeln: Seitenwand
+  und Aufhaengung sind ein Teil (Arm in Wandmitte bis zum Drehpunkt, Dach
+  mit Aussparung fuer die Arme) - die Gondel pendelt auf ihrer Achse.
+  A-Boecke (Fachwerk) stecken in der Grundplatte (2 Lagen, Plattenpflaster),
+  4 Seitenstreben; Einstiegspodest unter der untersten Gondel.
+  Antrieb (antrieb=True): MG996R 360 Grad an A-Bock 1 auf einer Servoplatte
+  mit 2 Distanzstuecken (auf dem Verstaerkungsring um den Horn-Durchbruch
+  geklebt). Ritzel 12 Z. auf dem Rundhorn, Zahnkranz 90 Z. (Modul 1) aussen
+  am Radkranz 1 auf 2 Distanzscheiben -> Untersetzung 1:7,5.
+  Fuehrungsscheiben: Das Ritzel sitzt zwischen 2 Scheiben (Ø 17,3 mm), die
+  3,5 mm ueber den Zahnkranz greifen und ihn seitlich fuehren - er kann nicht
+  vom Ritzel abwandern. Stapel auf dem Horn: Fuehrungsscheibe, Ritzel,
+  Fuehrungsscheibe, mit Kleber und der Hornschraube M3 x 10 (statt der
+  kurzen Originalschraube; mit 3-mm-Ritzel M3 x 12). Zahnkranz und Ritzel
+  immer aus 3 mm (bei 1,5-mm-Material eigene Platte "Riesenrad_Zahnraeder_3mm"),
+  Fuehrungs- und Distanzscheiben immer aus 1,5 mm Birken-Sperrholz. Das Rad laeuft mit 2 Kugellagern
+  623ZZ (Sitz in den Kranznaben, Zahnkranz bzw. Nabe 2 als zweite Lage) auf
+  der festen 3-mm-Achse; die Achse wird in die A-Boecke geklebt, ein
+  Messingrohr 4 x 0,45 mm zwischen den Lagern haelt den Kranzabstand.
+  Seitenstreben auf der Antriebsseite tiefer angesetzt (Platz fuer Servo).
+  Steuerung: riesenrad_steuerung.py (Dauerbetrieb oder Einsteigetakt).
+  Hinweis: Speichen 2 mm breit - fuer die Kraenze Birken-Sperrholz nehmen.
+
+Karussell  (Parameter KA)
+  Pferdekarussell, Drehscheibe 12 m (138 mm). Sockel 2 Lagen, Drehscheibe
+  mit gravierten Dielen, achteckige Mittelsaeule mit Spiegelfeldern,
+  12 Pferde im Galopp (Maehne, Schweif, Sattel mit Schabracke, Zaumzeug,
+  Zuegel graviert), je 3 Lagen: zwei Aussenlagen mit Gravur, Mittellage mit
+  Schlitz - die Messingstange 1,5 mm laeuft mitten durch das Pferd.
+  Abwechselnd hoch/tief. Decke,
+  achteckiges Zeltdach (8 Dreiecke mit Streifen), Behang mit Bogenkante,
+  Spitze mit Wimpel, Stufe.
+  Tipp: Dach und Behang bunt lackieren (rot/weiss im Wechsel).
+
+Achterbahn  (Parameter AB)
+  Holzachterbahn auf Grundplatte 388 x 184 mm (gravierte Bahnlinie und
+  Positionen aller Stuetzboecke). Fahrbahn aus Einzelstuecken mit
+  gravierten Schienen (Spur 12 mm) und Schwellen, Kette am Lifthuegel.
+  Verlauf: Bahnhof -> Lifthuegel 120 mm -> Kurve oben -> grosse Abfahrt ->
+  Kamelbuckel -> Kurve mit Huegel -> Bahnhof. Unter jedem Fahrbahnstoss
+  ein Holzfachwerk-Bock (quer zur Fahrtrichtung, Hoehe = Fahrbahnhoehe).
+  Offene Bahnhofshalle, Zug aus 3 Wagen.
+  Aufbau: Boecke auf die Markierungen der Grundplatte kleben, dann die
+  Fahrbahnstuecke der Reihe nach (Nummern 01, 02 ...) auflegen.
+
+----------------------------------------------------------------------
+NEU: STECKVERBINDUNGEN UND ACHSEN (Stand 23.12.2026)
+----------------------------------------------------------------------
+Fingerzinken / Zapfen (zinken.py)
+  Beim Erzeugen jedes Modells (Kommandozeile und FreeCAD-Makro) sucht zinken.py
+  im fertig aufgestellten 3D-Modell alle rechtwinkligen Stoesse zweier Platten,
+  die noch nicht verzahnt sind:
+  - Platte stoesst an die KANTE der anderen (z. B. Wand auf Bodenplatte, Ebene an
+    Seitenwand im Parkhaus): Fingerzinken, beide Teile werden passend ausgeklinkt.
+  - Platte stoesst MITTEN auf die Flaeche der anderen: Zapfen an der Kante,
+    Schlitze in der Flaeche.
+  Fingerteilung nach FINGER in h0lib.py (Standard 8 mm), Mindeststosslaenge 8 mm.
+  Vorhandene Verzahnungen (Hausecken, gekreuzte Baeume usw.) bleiben unveraendert.
+  Ausgenommen sind Kleinteile, Daecher, Fenster, Tueren, Tore, Zahnraeder, Scheiben,
+  Gondeln und Pferde.
+  Ausschalten: h0_modelle.aufbauen(name, zinken_an=False) bzw. in zinken.py
+  MIN_KANTE / AUSNAHMEN anpassen.
+  Probelauf ohne Aenderung, Liste aller Stoesse je Modell:  python3 zinken.py
+
+Achsen drehender Teile (drehteile.py, Funktionen ach_* in h0_modelle.py)
+  Jede Achse wird als Gerade ins Modell gelegt. Alle Platten, die sie kreuzt,
+  bekommen automatisch die Bohrung:
+    "fest"  = Bohrung genau d  -> Stab einkleben (Teil dreht mit bzw. Achse steht)
+    Lager   = Bohrung d + 0,25 -> Teil dreht leicht
+  Stellringe sind gelaserte Scheiben mit Bohrung d (aufkleben).
+  Ueberblick (d = Stabdurchmesser):
+    Windrad       Rotorwelle 3 mm Stahl/Messing, fest in Rotor + Naben, Lager in beiden
+                  Giebeln des Maschinenhauses, 2 Stellringe.
+                  Gondel-Drehzapfen 3 mm: fest im Maschinenhausboden, dreht in der
+                  Mast-Kopfplatte (Gondel laesst sich in den Wind drehen).
+    Wassermuehle  Welle 3 mm fest in beiden Radscheiben, Lager in beiden Lagerboecken,
+                  Stellring aussen am hinteren Bock.
+    Drehscheibe   Koenigszapfen 3 mm fest in Grubenboden + Koenigsstuhl (3 Lagen,
+                  jetzt auf dem Boden gestapelt), Buehne dreht, Stellring oben.
+    Windmuehle    Fluegelwelle 3 mm fest in Fluegeln + Wellenkoepfen (Fluegel haben
+                  dafuer eine runde Nabe), Lager in beiden Giebeln der Kappe, Stellring innen.
+    Zeche         Seilscheiben auf 2-mm-Messingachse, fest im Lagerbock (Bock oben
+                  breiter), Scheibe dreht, Stellring aussen.
+    Schrankenposten  Schrankenbaum auf 1-mm-Messingdraht, fest im Bock, Baum
+                  schwenkt (Baum sitzt jetzt neben statt im Bock).
+    Hafen         Kran-Drehzapfen 3 mm fest in der Portal-Drehscheibe, Kranhaus dreht,
+                  Stellring innen ueber dem Kranhausboden.
+    Bekohlung     neue Kopfplatte auf der Kransaeule, Drehzapfen 3 mm, Kranhaus dreht
+                  (Kranhaus/Ausleger dafuer um eine Materialstaerke hoeher).
+    Karussell     Mittelachse 3 mm fest im Sockel, Drehscheibe und Decke drehen.
+    Riesenrad, Seilbahn: Achsen, Kugellager 623ZZ und Zahnraeder wie bisher.
+  Die Achsen erscheinen in der 3D-Ansicht und im FreeCAD-Modell (Gruppe
+  "Zubehoer (Dummy)"); Stablaengen siehe Konsolenausgabe beim Erzeugen.
+  Spielplatz (Schaukel, Wippe) bleibt starr: die Teile sind fuer 1-mm-Bohrungen zu schmal.
+
+----------------------------------------------------------------------
+DREHSCHEIBE MIT SCHRITTMOTOR-ANTRIEB FUER TIRAIL (Stand 25.12.2026)
+----------------------------------------------------------------------
+Mechanik (Modell Drehscheibe_Ringlokschuppen, Schalter DS["antrieb"] in h0_modelle.py)
+  - Koenigszapfen 3 mm fest in Buehnenbelag, Anlaufscheibe und Zahnrad; er dreht mit.
+  - Kugellager 623ZZ im Lagersitz unter dem Grubenboden (Boden und Lagerdeckel mit
+    6-mm-Loch halten den Aussenring), unten zweite Fuehrung in der Motorplatte.
+  - Die Anlaufscheibe traegt die Buehne auf dem Koenigsstuhl.
+  - Schrittmotor 28BYJ-48 haengt unter der Motorplatte, Ritzel 12 Z. (D-Bohrung) auf
+    Zahnrad 40 Z., beide 3 mm, Modul 1, Achsabstand 26 mm.
+    4076 Halbschritte x 40/12 = ca. 13590 Schritte je Buehnenumdrehung
+    (0,026 Grad, ca. 0,06 mm am Buehnenende).
+  - Nullpunkt: Magnet 3x2 mm im Zahnrad, Hall-Sensor A3144 flach im Sensorhalter.
+  - Bauraum unter dem Grubenboden: ca. 80 x 56 mm, Tiefe 37 mm (1,5-mm-Satz) bzw.
+    41 mm (3-mm-Satz) -> Ausschnitt in der Anlagenplatte.
+  - Strom fuers Buehnengleis: 2-adrige Litze durch Belag und Grubenboden mit Schlaufe.
+    Die Steuerung dreht die Buehne nie ueber 360 Grad hinaus (kabel_min), deshalb
+    braucht es keinen Schleifer.
+
+Elektrik: siehe Drehscheibe_Schaltplan_Stueckliste.pdf
+  ULN2003 IN1..IN4 = GPIO17, 27, 22, 23; Hall-Sensor OUT = GPIO24 (10 k nach 3,3 V,
+  Sensor an 5 V); Motor an 5 V; GND gemeinsam. CAN-HAT (SPI, GPIO25) und I2C bleiben frei.
+
+Software: drehscheibe_steuerung.py + drehscheibe.json
+  Pakete:  sudo apt install python3-gpiozero python3-lgpio   (Pi 4/5), pip install python-can
+  Einmessen:     python3 drehscheibe_steuerung.py --lernen
+                 (+5 / -0.5 = Grad fahren, g 2 = als Gleis 2 speichern, s = speichern)
+  In TiRail:     from drehscheibe_steuerung import Drehscheibe
+                 ds = Drehscheibe().start(); ds.gleis(2); ds.wenden()
+                 ds.zubehoer(adresse, stellung)   # fuer Magnetartikelbefehle 225..240
+  Am CAN-Bus:    python3 drehscheibe_steuerung.py --can can0
+  can2lan/UDP:   python3 drehscheibe_steuerung.py --udp
+  Test ohne Pi:  python3 drehscheibe_steuerung.py --sim
+  Befehle wie Maerklin 7686 (Belegung wie in Rocrail, Adresse in drehscheibe.json):
+    225 rot End | 226 rot Clear (Nullpunkt), gruen Turn | 227 rot/gruen Step links/rechts
+    228 Drehrichtung | 229..240 Gleis 1/2 ... 23/24
+  Getriebespiel: Ziele werden immer aus derselben Richtung angefahren (spiel_grad).
+  Im Stillstand ist der Motor stromlos.
+
+C-GLEIS AUF DER DREHSCHEIBE (Stand 25.12.2026)
+  DS["cgleis"] = True (Standard) richtet Grube, Buehne und Ringlokschuppen am
+  Maerklin C-Gleis aus:
+  - Buehne 259,1 mm = 24088 Anschlussgleis (Litze direkt anklemmen) + 24071
+    (Boeschung abnehmen), Belag 44 mm breit fuer die 40-mm-Bettung, Buehnenhaus
+    seitlich auf einem Podest neben dem Gleis.
+  - Teilung 15 Grad (bei 7,5 Grad wuerden sich die Bettungen am Grubenrand
+    ueberschneiden). Abgang je Stand: 24071 ohne Boeschung + 24188 = 259,1 mm,
+    Schuppentore entsprechend bei 389,7 mm vom Mittelpunkt; im Stand 24236.
+  - Belag buendig mit dem Grubenrand -> Schienen auf Buehne und Abgang gleich hoch;
+    Schienenluecke 1 mm (Parameter spalt).
+  - Die Grube wird eingelassen: Kreisausschnitt 279 mm, Grubenrand buendig mit der
+    Anlagenoberkante; der Ringlokschuppen steht auf Anlagenniveau.
+  - Gleiswinkel in drehscheibe.json: 90 (Zufahrt/Stand 2), 75, 105 Grad.
+  - DS["cgleis"] = False stellt das alte Modell (7,5 Grad, Bohlenbelag) wieder her.
+  Anpassen der Gleise fuers freie Drehen:
+  - Schienenverbinder an den aeusseren Enden der beiden Buehnengleise und an der
+    Grubenseite jedes Abgangs entfernen (sonst haken sie am Gegengleis).
+  - Die Ecken der 40-mm-Bettung an den Buehnenenden reichen bis Radius 131,1 mm, die
+    Grubenwand liegt bei 130,55 mm: Ecken mit der Feillehre (Teil "Werkzeug -
+    Feillehre Bettung") bis zum Bogen abfeilen, aussen ca. 1,2 mm, ab ca. 10 mm neben
+    der Gleismitte nichts. Schienen und Mittelleiter bleiben unveraendert.
+  - Buehnenbelag hat runde Enden, Haupttraeger sind dafuer etwas kuerzer.
+  - Elektrisch nichts zu aendern: beim Maerklin-3-Leiter-System gibt es beim Wenden
+    keinen Kurzschluss, Trennstellen sind nicht noetig.

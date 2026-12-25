@@ -1,0 +1,51 @@
+# -*- coding: utf-8 -*-
+# =====================================================================
+#  H0-Lasersatz  -  FreeCAD-Makro: {name}
+#  Taxis Instruments
+#
+#  Baut das Modell als 3D-Koerper: jedes Laserteil in Materialstaerke an
+#  seiner Einbauposition. Teile ohne feste Lage (Biegeholz, Spanten ...)
+#  liegen flach daneben in der Gruppe "Einzelteile flach".
+#
+#  Ablage: dieses Makro zusammen mit h0_freecad.py, h0lib.py, zinken.py, drehteile.py und
+#  h0_modelle.py in denselben Ordner (am einfachsten den FreeCAD-
+#  Makroordner). Start: Makro > Makros... > ausfuehren.
+#  Beim ersten Start wird das Python-Paket shapely nachinstalliert.
+# =====================================================================
+
+#  Die Parameter landen im Dokument in der Tabelle "parameter".
+#  Dort aendern und H0_Neu_aufbauen.FCMacro ausfuehren (oder dieses Makro
+#  erneut, solange das Dokument aktiv ist). Die Werte unten sind nur die
+#  Startwerte fuer ein neues Dokument.
+# ------------------------- PARAMETER ---------------------------------
+MATERIAL = 1.5       # Materialstaerke in mm (1.5 Bambus-MDF, 3.0 Sperrholz/MDF)
+MASSSTAB = 87        # 87 = H0, 120 = TT, 160 = N, 45 = 0
+{params}
+# ---------------------------------------------------------------------
+
+import os, sys, traceback
+try:
+    import FreeCAD as App
+    App.Console.PrintMessage("H0-Lasersatz: starte {name} ...\n")
+except Exception:
+    pass
+ordner = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else ""
+if not ordner or not os.path.isfile(os.path.join(ordner, "h0_freecad.py")):
+    import FreeCAD as App
+    ordner = App.getUserMacroDir(True)
+try:
+    if not os.path.isfile(os.path.join(ordner, "h0_freecad.py")):
+        raise FileNotFoundError("h0_freecad.py nicht gefunden in " + ordner +
+                                "\nBitte h0_freecad.py, h0lib.py, h0_modelle.py, zinken.py und drehteile.py in denselben Ordner wie dieses Makro kopieren.")
+    if ordner not in sys.path: sys.path.insert(0, ordner)
+    import importlib, h0_freecad
+    importlib.reload(h0_freecad)
+    h0_freecad.baue("{name}", MATERIAL, MASSSTAB, PARAMETER, ordner)
+except Exception:
+    _tb = traceback.format_exc()
+    print(_tb)
+    try:
+        from PySide import QtGui
+        QtGui.QMessageBox.critical(None, "H0-Lasersatz", _tb[-1500:])
+    except Exception:
+        pass

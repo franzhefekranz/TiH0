@@ -1,0 +1,28 @@
+# -*- coding: utf-8 -*-
+# =====================================================================
+#  H0-Lasersatz  -  Neu aufbauen
+#  Taxis Instruments
+#
+#  Liest die Tabelle "parameter" im aktiven Dokument und baut das Modell
+#  mit diesen Werten neu auf (Tabelle bleibt erhalten).
+#  Ablauf: H0_<Modell>.FCMacro einmal ausfuehren -> Tabelle "parameter"
+#  doppelklicken -> Werte in Spalte B aendern -> dieses Makro ausfuehren.
+# =====================================================================
+import os, sys, traceback
+ordner = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else ""
+if not ordner or not os.path.isfile(os.path.join(ordner, "h0_freecad.py")):
+    import FreeCAD as App
+    ordner = App.getUserMacroDir(True)
+try:
+    if ordner not in sys.path: sys.path.insert(0, ordner)
+    import importlib, h0_freecad
+    importlib.reload(h0_freecad)
+    h0_freecad.neu_aufbauen(ordner)
+except Exception:
+    _tb = traceback.format_exc()
+    print(_tb)
+    try:
+        from PySide import QtGui
+        QtGui.QMessageBox.critical(None, "H0-Lasersatz", _tb[-1500:])
+    except Exception:
+        pass

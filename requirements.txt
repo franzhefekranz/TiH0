@@ -1,0 +1,6 @@
+shapely>=2.0
+ezdxf>=1.0
+cairocffi>=1.6
+numpy>=1.24
+pypdf>=4.0        # nur fuer alles_erzeugen.py --paket
+# Raspberry Pi (steuerung/): gpiozero, lgpio, python-can, adafruit-circuitpython-servokit

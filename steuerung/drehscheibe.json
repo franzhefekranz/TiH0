@@ -1,0 +1,25 @@
+{
+  "pins": {
+    "in1": 17,
+    "in2": 27,
+    "in3": 22,
+    "in4": 23,
+    "hall": 24
+  },
+  "motor_halbschritte": 4076,
+  "ritzel": 12,
+  "rad": 40,
+  "richtung": 1,
+  "takt_ms": 2.5,
+  "takt_start_ms": 6.0,
+  "rampe_schritte": 300,
+  "spiel_grad": 1.5,
+  "null_winkel": 0.0,
+  "kabel_min": -90.0,
+  "gleise": {
+    "1": 90.0,
+    "2": 75.0,
+    "3": 105.0
+  },
+  "adresse": 225
+}

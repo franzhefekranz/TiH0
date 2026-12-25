@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""TiH0 - alle Modelle erzeugen und Release-Pakete packen.
+
+  python3 alles_erzeugen.py                 # alle Modelle in 1,5 und 3 mm, Detailansichten, Makros
+  python3 alles_erzeugen.py --t 1.5         # nur eine Materialstaerke
+  python3 alles_erzeugen.py Kirche Bahnhof  # nur einzelne Modelle
+  python3 alles_erzeugen.py --paket         # zusaetzlich ZIP-/PDF-Pakete in dist/ (fuer GitHub-Releases)
+
+Ergebnis: ausgabe_1.5mm/, ausgabe_3mm/, freecad_makros/, docs/Drehscheibe_Schaltplan_Stueckliste.pdf
+          und mit --paket: dist/TiH0_Lasersatz_1.5mm.zip, dist/TiH0_Lasersatz_3mm.zip,
+          dist/TiH0_FreeCAD_Makros.zip, dist/TiH0_3D_Uebersicht_1.5mm.pdf
+"""
+import argparse, glob, os, shutil, subprocess, sys, zipfile
+
+HIER = os.path.dirname(os.path.abspath(__file__))
+PY = sys.executable
+MODULE = ["h0lib.py", "h0_modelle.py", "zinken.py", "drehteile.py", "h0_freecad.py"]
+
+def lauf(*args):
+    print("+", " ".join(args), flush=True)
+    subprocess.run([PY, *args], cwd=HIER, check=True)
+
+def zippe(ziel, dateien, basis=HIER):
+    with zipfile.ZipFile(ziel, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+        for d in dateien:
+            z.write(d, os.path.relpath(d, basis))
+    print("  ->", os.path.relpath(ziel, HIER), f"{os.path.getsize(ziel) / 1e6:.1f} MB")
+
+def main():
+    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    a.add_argument("modelle", nargs="*")
+    a.add_argument("--t", type=float, action="append", help="Materialstaerke (mehrfach moeglich), Standard 1.5 und 3")
+    a.add_argument("--paket", action="store_true", help="ZIP-/PDF-Pakete fuer ein GitHub-Release in dist/ packen")
+    a = a.parse_args()
+    staerken = a.t or [1.5, 3.0]
+    for t in staerken:
+        lauf("h0_modelle.py", "--t", f"{t:g}", "--png", *a.modelle)
+        if not a.modelle or "Seilbahn" in a.modelle: lauf("seilbahn_detail.py", f"{t:g}")
+        if not a.modelle or "Drehscheibe_Ringlokschuppen" in a.modelle: lauf("drehscheibe_detail.py", f"{t:g}")
+    lauf("drehscheibe_schaltplan.py")
+    for f in ("Drehscheibe_Schaltplan_Stueckliste.pdf", "Drehscheibe_Schaltplan.png", "Drehscheibe_Schaltplan_Stueckliste.png"):
+        if os.path.exists(os.path.join(HIER, f)): shutil.move(os.path.join(HIER, f), os.path.join(HIER, "docs", f))
+    lauf("makros_erzeugen.py")
+    if not a.paket: return
+    dist = os.path.join(HIER, "dist"); os.makedirs(dist, exist_ok=True)
+    doku = [os.path.join(HIER, p) for p in ("README.md", "LICENSE", "docs/Anleitung.txt", "docs/Drehscheibe_Schaltplan_Stueckliste.pdf")]
+    for t in staerken:
+        ordner = os.path.join(HIER, f"ausgabe_{t:g}mm")
+        dateien = [f for f in glob.glob(os.path.join(ordner, "**", "*"), recursive=True) if os.path.isfile(f) and not f.endswith(".png")]
+        zippe(os.path.join(dist, f"TiH0_Lasersatz_{t:g}mm.zip"), dateien + doku)
+    makros = glob.glob(os.path.join(HIER, "freecad_makros", "*.FCMacro"))
+    zippe(os.path.join(dist, "TiH0_FreeCAD_Makros.zip"), makros + [os.path.join(HIER, m) for m in MODULE] + doku)
+    try:
+        import pypdf
+        w = pypdf.PdfWriter()
+        t = staerken[0]
+        for f in sorted(glob.glob(os.path.join(HIER, f"ausgabe_{t:g}mm", "*", "*_3D.pdf"))): w.append(f)
+        ziel = os.path.join(dist, f"TiH0_3D_Uebersicht_{t:g}mm.pdf"); w.write(ziel)
+        print("  ->", os.path.relpath(ziel, HIER))
+    except ImportError:
+        print("  (pypdf fehlt - keine Uebersichts-PDF; pip install pypdf)")
+
+if __name__ == "__main__":
+    main()

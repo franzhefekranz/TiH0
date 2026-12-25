@@ -1,0 +1,12 @@
+# erzeugte Dateien (mit alles_erzeugen.py jederzeit neu)
+ausgabe_*/
+freecad_makros/
+dist/
+docs/Drehscheibe_Schaltplan_Stueckliste.png
+# abgeleitete Daten aus Thingiverse 2155183 (siehe README)
+weiche_cgleis.json
+*.stl
+# Python
+__pycache__/
+*.pyc
+.venv/

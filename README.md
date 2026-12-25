@@ -1,0 +1,122 @@
+# TiH0 – Laserschnitt-Modelle für die Modellbahn H0
+
+Parametrischer Python-Generator für Gebäude, Industrieanlagen, Bahnbetrieb und Kirmes im Maßstab **1:87**,
+zum Lasern aus **1,5 mm Bambus-MDF** oder **3 mm Sperrholz/MDF**.
+
+Für jedes Modell entstehen:
+
+- Laserplatten als **SVG und DXF** (Schnitt rot, Gravur blau, Plattengröße einstellbar)
+- eine **3D-Ansicht** als PDF/PNG
+- ein **parametrierbares FreeCAD-Makro** (Parameter in der Tabelle `parameter`)
+
+Steckverbindungen (Fingerzinken, Zapfen/Schlitze) und Achsbohrungen für drehende Teile werden automatisch
+ergänzt. Fertige Laserdateien gibt es unter **[Releases](../../releases)** – dafür braucht man kein Python.
+
+© 2026 Taxis Instruments
+
+## Modelle
+
+| Bereich | Modelle |
+|---|---|
+| Bahnbetrieb | Bahnhof, Bahnsteige (gerade/Kurve), Stellwerk, Brückenstellwerk, Lokschuppen, Drehscheibe mit Ringlokschuppen (mit Schrittmotor-Antrieb), Bekohlung, Wasserkran/Schlackegrube, Güterschuppen, Schrankenposten, Signalbrücke, Prellböcke/Gleissperren, Oberleitung, Lokleitung Bw, Laderampe |
+| Kunstbauten | Tunnelportale (1-/2-gleisig), Brücke gerade, Brücke Kurve R2, Bogenviadukt, Fußgängerüberführung |
+| Industrie | Werkhalle (Blech/Klinker), Kesselhaus mit Schornstein, Silo mit Verladebrücke, Sägewerk, Wassermühle, Kraftwerk, Stahlwerk mit Hochofen, Portalkran, Container, Gasometer, Kühlturm, Zeche, Ziegelei, Brauerei, Hafen, Tanklager |
+| Stadt und Dorf | Einfamilienhaus, Stadthaus, Häuserzeile, Fachwerkhaus, Hochhaus, Rathaus, Schule/Post/Polizei, Läden, Kirche, Tankstelle, Feuerwehr, Autowerkstatt/Garagen, Parkhaus, Gasthaus, Kiosk, Bushaltestelle |
+| Land und Landschaft | Schwarzwaldhof, Bauernhof-Nebengebäude, Windmühle, Windrad, Wasserturm, Fernsehturm, Schloss, Burgruine, Kapelle/Wegkreuz/Bildstock, Bootshaus/Steg, Hochsitz/Jagdhütte, Spielplatz/Schrebergarten, Felswände/Stützmauern, Zäune/Geländer, Masten/Trafoturm, Bäume, Bäume/Hecken/Sträucher |
+| Funktionsmodelle | Seilbahn (Pendelbahn, MG996R, Endschalter), Riesenrad (MG996R), Karussell, Achterbahn |
+| Technik für TiRail | Pi-Gehäuse, Servohalter SG90, Stellpult, Weichenantrieb SG90, Signale für SMD-LEDs |
+
+## Installation
+
+```bash
+git clone https://github.com/franzhefekranz/TiH0.git
+cd TiH0
+pip install -r requirements.txt
+```
+
+## Benutzung
+
+```bash
+python3 h0_modelle.py --help                 # alle Optionen
+python3 h0_modelle.py Kirche Bahnhof --png   # einzelne Modelle, 1,5 mm
+python3 h0_modelle.py --t 3 Schloss          # 3 mm Material
+python3 alles_erzeugen.py                    # alles in 1,5 und 3 mm + Detailansichten + Makros
+python3 alles_erzeugen.py --paket            # zusätzlich Release-Pakete in dist/
+```
+
+Die Ausgabe landet in `ausgabe_1.5mm/<Modell>/` bzw. `ausgabe_3mm/<Modell>/`. Zahnräder sind immer 3 mm stark,
+Kleinteile wie Fensterrahmen oder Gondeln immer 1,5 mm. Sie kommen bei Bedarf auf eigene Platten
+(`_Zahnraeder_3mm`, `_Fenster_Gondeln_1.5mm`).
+
+Die Maße stehen als Parameter-Dictionaries in `h0_modelle.py` (z. B. `SB` Seilbahn, `RR` Riesenrad,
+`DS` Drehscheibe).
+
+## FreeCAD
+
+```bash
+python3 makros_erzeugen.py
+```
+
+Dann den Inhalt von `freecad_makros/` **und** `h0_freecad.py`, `h0lib.py`, `h0_modelle.py`, `zinken.py`,
+`drehteile.py` in den FreeCAD-Makroordner kopieren (Bearbeiten → Einstellungen → Allgemein → Makro).
+Beim ersten Start installiert das Makro `shapely` in FreeCADs Benutzerordner. Mit `H0_Neu_aufbauen`
+wird ein Modell nach Änderungen in der Tabelle `parameter` neu erzeugt.
+
+## Steckverbindungen und Achsen
+
+- `zinken.py` sucht im aufgestellten 3D-Modell alle rechtwinkligen Stöße und setzt Fingerzinken
+  (Stoß an der Kante) oder Zapfen mit Schlitzen (Stoß auf der Fläche). Probelauf: `python3 zinken.py`
+- `drehteile.py` bohrt alle Platten, die eine Achse kreuzt (fest = Bohrung d, Lager = d + 0,25),
+  und setzt Stellringe. Achsen gibt es u. a. für Windrad, Wassermühle, Windmühle, Drehscheibe, Zeche,
+  Schranken, Kräne und Karussell.
+
+## Drehscheibe mit Schrittmotor (für TiRail)
+
+- Antrieb 28BYJ-48 mit ULN2003, Ritzel 12 Z. auf Zahnrad 40 Z., Kugellager 623ZZ, Nullpunkt über Hall-Sensor A3144
+- Bühne und Abgänge passen zum **Märklin C-Gleis** (24088 + 24071 auf der Bühne, Teilung 15°)
+- Schaltplan, Stückliste und Einbau: [`docs/Drehscheibe_Schaltplan_Stueckliste.pdf`](docs/Drehscheibe_Schaltplan_Stueckliste.pdf)
+- Steuerung: [`steuerung/drehscheibe_steuerung.py`](steuerung/drehscheibe_steuerung.py), Befehle wie Märklin 7686,
+  Anbindung an TiRail, CAN (`--can can0`) oder can2lan/UDP
+
+Weitere Steuerskripte in `steuerung/`: Seilbahn (Endschalter, Wechselbetrieb) und Riesenrad (Dauer-/Taktbetrieb).
+
+## Weichenantrieb für C-Gleis (Thingiverse 2155183)
+
+Das Modell `Weichenantrieb_CGleis` ist eine Sperrholz-Umsetzung des Servo-Weichenantriebs
+**[Thingiverse 2155183](https://www.thingiverse.com/thing:2155183)**. Die daraus abgeleiteten Daten sind
+**nicht** im Repository enthalten. Wer das Modell nutzen möchte, lädt die STL-Dateien dort herunter
+(Lizenz und Urheber auf Thingiverse beachten) und erzeugt die Lagen selbst:
+
+```bash
+pip install trimesh numpy
+python3 werkzeuge/stl_zu_laser.py weiche_cgleis.json \
+    grundplatte_L=ServoL_Schraube_Beilagscheibe.stl \
+    grundplatte_R=ServoR_Schraube_Beilagscheibe.stl \
+    deckel=Bovendeel.stl \
+    arm=arm0.stl \
+    arm_varianten=arm_1.0.-1.-2.stl
+```
+
+Mit `weiche_cgleis.json` im Hauptordner erscheint das Modell automatisch in der Liste. Ohne die Datei fehlt
+es, alle anderen Modelle funktionieren normal.
+
+## Aufbau des Repositorys
+
+| Pfad | Inhalt |
+|---|---|
+| `h0lib.py` | Grundlagen: Teile, Texturen, Fenster/Türen, Gebäude, Plattenlayout, SVG/DXF-Export |
+| `h0_modelle.py` | alle Modelle, Parameter und Kommandozeile |
+| `h03d.py` | 3D-Ansichten (PDF/PNG) |
+| `zinken.py`, `drehteile.py` | Steckverbindungen und Achsen |
+| `h0_freecad.py`, `makro_*.txt`, `makros_erzeugen.py` | FreeCAD-Anbindung |
+| `seilbahn_detail.py`, `drehscheibe_detail.py`, `drehscheibe_schaltplan.py` | Detailansichten, Schaltplan |
+| `alles_erzeugen.py` | Gesamtlauf und Release-Pakete |
+| `steuerung/` | Raspberry-Pi-Skripte (Drehscheibe, Seilbahn, Riesenrad) |
+| `werkzeuge/` | STL-Zerlegung in Laserlagen |
+| `docs/` | ausführliche Anleitung, Schaltplan |
+
+Alle Python-Module liegen bewusst in einem Ordner, weil die FreeCAD-Makros sie neben sich erwarten.
+
+## Lizenz
+
+GNU General Public License v3.0, siehe [LICENSE](LICENSE). Copyright © 2026 Taxis Instruments.
