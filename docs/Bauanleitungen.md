@@ -711,9 +711,33 @@ Bei beleuchteten Gebaeuden alle Innenseiten erst schwarz, dann weiss oder hellgr
 
 ## Bogenviadukt
 
+110 Laserteile.
+
+**Aus 3 mm Sperrholz** (Platten `_Sperrholz_3mm`): Bogenviadukt - Feld Fahrbahn, Bogenviadukt - Pfeiler Schott, Bogenviadukt - Widerlager Fahrbahn, Bogenviadukt - Widerlager Schott.
+
+**Bei 1,5 mm Finnkarton besser aus Sperrholz** (Platten `_Sperrholz_1.5mm`): Bogenviadukt - Pfeiler Fuss, Bogenviadukt - Pfeiler Seite links, Bogenviadukt - Pfeiler Seite rechts, Bogenviadukt - Pfeiler Stirn aussen, Bogenviadukt - Pfeiler Stirn innen.
+
+### Bauschritte
+
+1. **Grundplatte / Unterbau:** Boden- bzw. Grundplatte oder Unterbau (Pfeiler, Fahrbahn) aufbauen. Sie ist die Lehre fuer alles andere: Waende in die Schlitze stecken, noch nicht leimen.  
+   Teile: Pfeiler Stirn aussen, Pfeiler Stirn innen, Pfeiler Seite links, Pfeiler Seite rechts, Pfeiler Schott, Pfeiler Fuss.
+2. **Zubehoer:** Restliche Teile anbauen.  
+   Teile: Feld Stirnwand aussen, Feld Gesims aussen, Feld Stirnwand innen, Feld Gesims innen, Feld Fahrbahn, Feld Bruestung aussen, Feld Bruestung innen, Feld Leibung, Widerlager Stirn aussen, Widerlager Stirn innen und 8 weitere.
+
+### Funktionshinweise
+
+- Erst das Gelaende: die Fuesse der Pfeiler stehen auf unterschiedlichen Hoehen (Talprofil). Fuesse auf das Gelaende kleben, Abstand mit der Fahrbahnplatte pruefen.
+- Pfeiler als Kasten: Stirn aussen/innen, beide Seiten (leicht schraeg, Anlauf), Schott in der Mitte.
+- Je Feld die beiden Stirnwaende auf die Pfeilerkoepfe setzen, Leibung von unten einbiegen (Finnkarton: Rillen nach innen, oder ohne Schnitte vorbiegen).
+- Fahrbahnplatten (3 mm) auflegen, Hoehe mit Wasserwaage kontrollieren, dann Gesims und Bruestungen.
+- Gleis: C-Gleis R9 (24912) oder Flexgleis; Bogenzahl und Radius in VG einstellbar.
+- Bemalen: Beton grau-beige (Vallejo 70.884 Stone Grey + etwas Ocker), Betonierfugen mit stark verduenntem Dunkelgrau, Kalkfahnen unter dem Gesims hell.
+
+## Natursteinviadukt
+
 10 Laserteile.
 
-**Bei 1,5 mm Finnkarton besser aus Sperrholz** (Platten `_Sperrholz_1.5mm`): Bogenviadukt - Fahrbahn.
+**Bei 1,5 mm Finnkarton besser aus Sperrholz** (Platten `_Sperrholz_1.5mm`): Natursteinviadukt - Fahrbahn.
 
 ### Bauschritte
 

@@ -434,9 +434,16 @@ def fachwerk_loecher(breite, hoehe, rand=2.2, feld=14.0, stab=1.4):
     return f
 
 # ---------------- Biegeholz (Living Hinge) ----------------
+BIEGUNG = "schlitze"   # "rillen" = Kerbbiegung fuer Finnkarton: Gravurrillen statt Durchbruechen
+
 def biege_rechteck(name, breite, hoehe, laenge=16.0, luecke=3.0, abstand=1.1, rand=2.0):
-    """Rechteck mit versetzten Schlitzen parallel zur Hoehe -> laesst sich um einen Zylinder biegen."""
+    """Rechteck mit versetzten Schlitzen parallel zur Hoehe -> laesst sich um einen Zylinder biegen.
+       Bei BIEGUNG == "rillen": durchgehende Gravurrillen (Innenseite!), fuer Finnkarton."""
     t = Teil(name, box(0, 0, breite, hoehe))
+    if BIEGUNG == "rillen":
+        t.engrave = fl([[(x, 0.3), (x, hoehe - 0.3)] for x in frange(rand, breite - rand, abstand * 1.4)])
+        t.innen_rillen = True
+        return t
     k = 0
     for x in frange(rand, breite - rand, abstand):
         off = 0 if k % 2 == 0 else (laenge + luecke) / 2
@@ -459,6 +466,11 @@ def biege_kegel(name, r1, r2, h, laenge=14.0, luecke=3.0, abstand=1.1, teile=1):
           [(R2 * math.cos(th * i / n), R2 * math.sin(th * i / n)) for i in range(n, -1, -1)]
     t = Teil(name, Polygon(pts))
     m = int(th * R2 / abstand)
+    if BIEGUNG == "rillen":
+        t.engrave = fl([[(R2 * math.cos(th * k / m) * 1.0 + 0.3 * math.cos(th * k / m), R2 * math.sin(th * k / m) + 0.3 * math.sin(th * k / m)),
+                         ((R1 - 0.3) * math.cos(th * k / m), (R1 - 0.3) * math.sin(th * k / m))] for k in range(1, m, 1)])
+        t.innen_rillen = True
+        return t
     for k in range(1, m):
         a = th * k / m
         off = 0 if k % 2 == 0 else (laenge + luecke) / 2

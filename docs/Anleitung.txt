@@ -27,6 +27,12 @@ Material-Platten (Dateiname):
                       Seilhalter). Karton knickt dort oder franst aus.
   Finnkarton allgemein: Laser mit Luftunterstuetzung, eher mehrere schnelle
   Durchgaenge; vor dem Bemalen grundieren (siehe docs/Bauanleitungen.md).
+Biegeteile (Bogenleibungen, Kegel) bei Finnkarton:
+  python3 generator/h0_modelle.py --biegung rillen   (Ausgabe in ausgabe_1.5mm_finnkarton)
+  Statt Living-Hinge-Schlitzen werden Rillen graviert. Teil mit den Rillen nach
+  INNEN biegen. Finnpappe reisst bei Living Hinges leicht; grosse Radien (ab ca.
+  50 mm) lassen sich auch ganz ohne Schnitte ueber Flasche/Rohr vorbiegen,
+  leicht angefeuchtet.
 Bauanleitungen, Beleuchtung, Strassenlampen und Bemalhinweise:
   docs/Bauanleitungen.md bzw. docs/Bauanleitungen.pdf
 Kerf-Ausgleich ist eingerechnet: 0,10 mm (1,5 mm) bzw. 0,15 mm (3 mm).
@@ -85,9 +91,22 @@ Modelle
                               rot/weiss graviert, Betriebsgebaeude. Masse in FT = dict(...)
   Treppen (Brueckenstellwerk, Fussgaengerueberfuehrung): echte Treppen parallel zu den Gleisen -
   Saegezahn-Wangen, einzelne Trittstufen (Steigung 18 cm, Auftritt 28 cm), Gelaender.
-  Bogenviadukt                Modul mit 2 Bogen (Spannweite 8 m, Pfeiler 3 m), Hoehe 110 mm, Stirnwaende mit
-                              Bogensteinen, Bogenleibung als Biegeholz, Schotte, Fahrbahn, Bruestungen.
-                              Module aneinanderreihen; Masse in VD = dict(...)
+  Bogenviadukt                nach Art des Glenfinnan-Viadukts (Stampfbeton, 1898): eingleisig, im
+                              Gleisbogen, Boegen 15,24 m Spannweite, schlanke Pfeiler mit Anlauf 1:50,
+                              Talprofil (Pfeiler in der Mitte am hoechsten, bis 30 m = 345 mm),
+                              Betonierfugen, Gesimsband, Bruestung, Widerlager an beiden Enden.
+                              Einstellbar in VG = dict(...): boegen (Standard 7, Vorbild 21),
+                              radius (Standard 1114,6 mm = C-Gleis R9; 0 = gerade), hoehe, ende.
+                              Die Felder sind gerade Sehnenstuecke; Fahrbahn 56 mm breit, damit
+                              ein gebogenes Gleis (R9-C-Gleis oder Flexgleis) Platz hat.
+                              7 Boegen bei R9: 74 Grad und ca. 1,45 m zwischen den Widerlagerachsen,
+                              mit Widerlagern ca. 1,5 m.
+                              Bau: Fuesse auf das Talgelaende, Pfeiler als Kasten (Stirnen, Seiten,
+                              Schott), dann je Feld Stirnwaende + Leibung, zuletzt Fahrbahn,
+                              Gesims und Bruestung. Pfeiler erst nach dem Aufstellen aller Fuesse
+                              auf Hoehe ausrichten (Fahrbahn mit Wasserwaage pruefen).
+  Natursteinviadukt           der bisherige Bogenviadukt: Modul mit 2 Bogen (8 m, Pfeiler 3 m), Hoehe
+                              110 mm, Bruchstein-Stirnwaende, Bogenleibung als Biegeholz. Masse in VD.
   Gasthaus                    14 x 11 m, Putz-EG + Fachwerk-OG, Vordach, Wirtshausschild am Ausleger,
                               2 Biergarten-Garnituren (Tisch + 2 Baenke)
   Schwarzwaldhof              22 x 14 m, Bretterverschalung, tief gezogenes Krueppelwalmdach (50 Grad),

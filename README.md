@@ -19,7 +19,7 @@ ergänzt. Fertige Laserdateien gibt es unter **[Releases](../../releases)** – 
 | Bereich | Modelle |
 |---|---|
 | Bahnbetrieb | Bahnhof, Bahnsteige (gerade/Kurve), Stellwerk, Brückenstellwerk, Lokschuppen, Drehscheibe mit Ringlokschuppen (mit Schrittmotor-Antrieb), Bekohlung, Wasserkran/Schlackegrube, Güterschuppen, Schrankenposten, Signalbrücke, Prellböcke/Gleissperren, Oberleitung, Lokleitung Bw, Laderampe |
-| Kunstbauten | Tunnelportale (1-/2-gleisig), Brücke gerade, Brücke Kurve R2, Bogenviadukt, Fußgängerüberführung |
+| Kunstbauten | Tunnelportale (1-/2-gleisig), Brücke gerade, Brücke Kurve R2, Bogenviadukt (nach Glenfinnan, im Gleisbogen), Natursteinviadukt, Fußgängerüberführung |
 | Industrie | Werkhalle (Blech/Klinker), Kesselhaus mit Schornstein, Silo mit Verladebrücke, Sägewerk, Wassermühle, Kraftwerk, Stahlwerk mit Hochofen, Portalkran, Container, Gasometer, Kühlturm, Zeche, Ziegelei, Brauerei, Hafen, Tanklager |
 | Stadt und Dorf | Einfamilienhaus, Stadthaus, Häuserzeile, Fachwerkhaus, Hochhaus, Rathaus, Schule/Post/Polizei, Läden, Kirche, Tankstelle, Feuerwehr, Autowerkstatt/Garagen, Parkhaus, Gasthaus, Kiosk, Bushaltestelle |
 | Land und Landschaft | Schwarzwaldhof, Bauernhof-Nebengebäude, Windmühle, Windrad, Wasserturm, Fernsehturm, Schloss, Burgruine, Kapelle/Wegkreuz/Bildstock, Bootshaus/Steg, Hochsitz/Jagdhütte, Spielplatz/Schrebergarten, Felswände/Stützmauern, Zäune/Geländer, Masten/Trafoturm, Bäume, Bäume/Hecken/Sträucher |
@@ -63,6 +63,7 @@ Wer alles aus Sperrholz schneidet, schneidet die `_Sperrholz_1.5mm`-Platten einf
 **Bauanleitungen und Bemalhinweise** für alle Modelle: [`docs/Bauanleitungen.md`](docs/Bauanleitungen.md)
 (auch als PDF). Dort stehen die Bauschritte je Modell, welche Teile aus Sperrholz sein sollten, die
 Gebäudebeleuchtung mit 3-mm-LEDs und Farbempfehlungen (Grundierung für Finnkarton, Acrylfarben, Altern).
+Für Finnkarton erzeugt `--biegung rillen` die Biegeteile mit Gravurrillen statt Living-Hinge-Schlitzen.
 Die Straßenlampen (`Strassenlampen`: Peitsche, Pilz, Kandelaber, Wand- und Doppelleuchte) nehmen SMD-LEDs
 0603/0402 auf.
 

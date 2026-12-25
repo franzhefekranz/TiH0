@@ -1456,7 +1456,7 @@ def viadukt_masse():
     xs = [pf / 2 + i * (sp + pf) + r for i in range(n)]
     return z, W, sp, pf, n, r, ys, L, xs
 
-def bogenviadukt():
+def natursteinviadukt():
     z, W, sp, pf, n, r, ys, L, xs = viadukt_masse()
     t = []
     for k in (1, 2):
@@ -1478,29 +1478,29 @@ def bogenviadukt():
         eng += [[(0, z - 4), (L, z - 4)]]
         for cx in xs:                                   # Kaempfersteine
             eng += [[(cx - r - 4, ys), (cx - r, ys)], [(cx + r, ys), (cx + r + 4, ys)]]
-        t.append(Teil(f"Bogenviadukt - Stirnwand {k}", g, [], eng))
+        t.append(Teil(f"Natursteinviadukt - Stirnwand {k}", g, [], eng))
     for i, cx in enumerate(xs, 1):
-        bl = biege_rechteck(f"Bogenviadukt - Leibung Mantel {i}", math.pi * r, W - 2 * T)
+        bl = biege_rechteck(f"Natursteinviadukt - Leibung Mantel {i}", math.pi * r, W - 2 * T)
         bl.engrave = [[(x, 0.5), (x, W - 2 * T - 0.5)] for x in frange(6, math.pi * r - 2, 6)]
         t.append(bl)
     schotten = [0.0] + [cx + r + pf / 2 for cx in xs[:-1]] + [L]
     for i, x in enumerate(schotten, 1):
         hh = ys if 0 < i < len(schotten) else z - T
-        t.append(Teil(f"Bogenviadukt - Schott {i}", box(0, 0, W - 2 * T, z - T - 0.2)))
+        t.append(Teil(f"Natursteinviadukt - Schott {i}", box(0, 0, W - 2 * T, z - T - 0.2)))
     p = box(0, 0, L, W + 6)
-    t.append(Teil("Bogenviadukt - Fahrbahn", p, [], [[(0, 3), (L, 3)], [(0, W + 3), (L, W + 3)]]))
+    t.append(Teil("Natursteinviadukt - Fahrbahn", p, [], [[(0, 3), (L, 3)], [(0, W + 3), (L, W + 3)]]))
     for k in (1, 2):
         br = box(0, 0, L, 11)
-        t.append(Teil(f"Bogenviadukt - Bruestung {k}", br, [], textur(box(0, 0, L, 8), "naturstein") + [[(0, 8.5), (L, 8.5)]]))
+        t.append(Teil(f"Natursteinviadukt - Bruestung {k}", br, [], textur(box(0, 0, L, 8), "naturstein") + [[(0, 8.5), (L, 8.5)]]))
     return t
 
-def lay_bogenviadukt(t):
+def lay_natursteinviadukt(t):
     z, W, sp, pf, n, r, ys, L, xs = viadukt_masse()
-    for k in finde(t, "Bogenviadukt - Stirnwand 1"): setze(k, lambda x, y: (x, 0.0, y), (0, -1, 0))
-    for k in finde(t, "Bogenviadukt - Stirnwand 2"): setze(k, lambda x, y: (L - x, W, y), (0, 1, 0))
-    for k in finde(t, "Bogenviadukt - Fahrbahn"): setze(k, lambda x, y: (x, y - 3, z), (0, 0, 1))
-    for k in finde(t, "Bogenviadukt - Bruestung 1"): setze(k, lambda x, y: (x, -3.0, z + T + y), (0, -1, 0))
-    for k in finde(t, "Bogenviadukt - Bruestung 2"): setze(k, lambda x, y: (L - x, W + 3.0, z + T + y), (0, 1, 0))
+    for k in finde(t, "Natursteinviadukt - Stirnwand 1"): setze(k, lambda x, y: (x, 0.0, y), (0, -1, 0))
+    for k in finde(t, "Natursteinviadukt - Stirnwand 2"): setze(k, lambda x, y: (L - x, W, y), (0, 1, 0))
+    for k in finde(t, "Natursteinviadukt - Fahrbahn"): setze(k, lambda x, y: (x, y - 3, z), (0, 0, 1))
+    for k in finde(t, "Natursteinviadukt - Bruestung 1"): setze(k, lambda x, y: (x, -3.0, z + T + y), (0, -1, 0))
+    for k in finde(t, "Natursteinviadukt - Bruestung 2"): setze(k, lambda x, y: (L - x, W + 3.0, z + T + y), (0, 1, 0))
     for i, cx in enumerate(xs):
         m = 16
         for j in range(m):
@@ -1509,6 +1509,190 @@ def lay_bogenviadukt(t):
             f = lambda u, v, B0=B0, B1=B1: (B0[0] + (B1[0] - B0[0]) * u, T + v * (W - 2 * T), B0[2] + (B1[2] - B0[2]) * u)
             q = Teil(f"Leibung 3D {i}.{j}", box(0, 0, 1, 1)); q.pose = f; q.nur3d = True
             am = (a0 + a1) / 2; q.aussen = (-math.cos(am), 0, -math.sin(am)); t.append(q)
+
+
+# ---------- Bogenviadukt nach Art des Glenfinnan-Viadukts ----------
+# Vorbild: Glenfinnan (West Highland Line, 1898, Stampfbeton): 21 Boegen je 50 ft (15,24 m),
+# bis 30 m hoch, eingleisig, im Bogen von 12 chains (241 m) verlegt.
+# Modell: Bogenzahl, Gleisradius und Hoehe einstellbar; die Spannfelder sind gerade
+# Sehnenstuecke, die Pfeiler keilfoermig und leicht angezogen (Anlauf).
+VG = dict(boegen=7,               # Anzahl Boegen (Vorbild 21)
+          radius=1114.6,          # Gleisradius Mitte in mm (Maerklin C-Gleis R9 = 1114,6; 0 = gerade)
+          hoehe=mm(30000),        # Fahrbahn-Oberkante ueber tiefstem Talgrund
+          ende=mm(13000),         # Hoehe an den Widerlagern (Talflanken)
+          spannweite=mm(15240),   # lichte Weite je Bogen
+          pfeiler=mm(2700),       # Pfeilerbreite am Kaempfer (laengs)
+          anlauf=50.0,            # Pfeiler-Anzug 1:anlauf je Seite
+          breite=56.0,            # Aussenbreite der Stirnwaende
+          scheitel=mm(1300),      # Beton ueber dem Bogenscheitel bis Fahrbahn-Unterkante
+          bruestung=mm(1100), gesims=5.0, widerlager=40.0)
+
+def glenfinnan_masse():
+    v = VG
+    R = v["radius"] if v["radius"] > 0 else 1e6
+    sp, pw, W = v["spannweite"], v["pfeiler"], v["breite"]
+    n = int(v["boegen"]); r = sp / 2
+    th = (sp + pw) / R                                     # Winkel je Feld (Bogenlaenge in Gleismitte)
+    phis = [th * (k - n / 2) for k in range(n + 1)]        # Pfeiler- bzw. Widerlagerachsen
+    H = v["hoehe"]; ys = H - TA() - v["scheitel"] - r       # Kaempferhoehe
+    ende = max(v["ende"], H - ys + 15.0)                   # Widerlager muss unter den Kaempfer reichen
+    def grund(s):                                          # Talprofil, s = 0..1
+        return (H - ende) * (2 * s - 1) ** 2
+    G = [grund(k / n) for k in range(n + 1)]
+    return R, sp, pw, W, n, r, th, phis, H, ys, G
+
+def _pol(R, rho, phi, z=0.0):
+    """Punkt auf Radius rho beim Winkel phi (Kruemmungsmittelpunkt bei (0, R))."""
+    return (rho * math.sin(phi), R - rho * math.cos(phi), z)
+
+def bogenviadukt():
+    R, sp, pw, W, n, r, th, phis, H, ys, G = glenfinnan_masse()
+    v = VG; ta = TA(); tf = T
+    t = []
+    ro, ri = R + W / 2, R - W / 2
+    hd = lambda rho: (2 * rho * math.sin(th / 2) - sp) / 2  # halbe Pfeilerbreite oben auf Radius rho
+    zd = H - ta                                             # Unterkante Fahrbahnplatte
+    hs = zd - ys                                            # Hoehe Bogenzwickel
+    def lift(g, y0=0.0):                                    # Betonierfugen (Schalungsabsaetze)
+        return textur(g, "beton")
+    # --- Bogenfelder: Stirnwaende aussen/innen, Leibung, Fahrbahn, Gesims, Bruestung
+    for k in range(n):
+        p0, p1 = phis[k], phis[k + 1]; pm = (p0 + p1) / 2
+        for seite, rho in (("aussen", ro), ("innen", ri)):
+            A = _pol(R, rho, p0); B = _pol(R, rho, p1)
+            Lc = math.dist(A[:2], B[:2]); cx = Lc / 2
+            g = box(0, 0, Lc, hs).difference(Point(cx, 0).buffer(r, 128))
+            ring = Point(cx, 0).buffer(r + mm(900), 128).difference(Point(cx, 0).buffer(r, 128))
+            eng = lift(g.difference(ring.buffer(0.6)))
+            eng += [[(cx + (r + mm(900)) * math.cos(math.pi * j / 60), (r + mm(900)) * math.sin(math.pi * j / 60)) for j in range(61)]]
+            q = Teil(f"Bogenviadukt - Feld {k + 1} Stirnwand {seite}", g, [], eng)
+            ex, ey = (B[0] - A[0]) / Lc, (B[1] - A[1]) / Lc
+            nrm = (math.sin(pm), -math.cos(pm), 0) if seite == "aussen" else (-math.sin(pm), math.cos(pm), 0)
+            if seite == "aussen":
+                setze(q, lambda x, y, A=A, ex=ex, ey=ey: (A[0] + x * ex, A[1] + x * ey, ys + y), nrm)
+            else:
+                setze(q, lambda x, y, B=B, ex=ex, ey=ey: (B[0] - x * ex, B[1] - x * ey, ys + y), nrm)
+            t.append(q)
+            # Gesimsband unter der Fahrbahn
+            gs = Teil(f"Bogenviadukt - Feld {k + 1} Gesims {seite}", box(0, 0, Lc + 2 * tf * math.tan(th / 2), v["gesims"]), [], [])
+            o = tf * math.tan(th / 2)
+            if seite == "aussen":
+                A2 = (A[0] + nrm[0] * tf, A[1] + nrm[1] * tf)
+                setze(gs, lambda x, y, A=A2, ex=ex, ey=ey, o=o: (A[0] + (x - o) * ex, A[1] + (x - o) * ey, zd - v["gesims"] + y), nrm)
+            else:
+                B2 = (B[0] + nrm[0] * tf, B[1] + nrm[1] * tf)
+                setze(gs, lambda x, y, B=B2, ex=ex, ey=ey, o=o: (B[0] - (x - o) * ex, B[1] - (x - o) * ey, zd - v["gesims"] + y), nrm)
+            t.append(gs)
+        # Fahrbahnplatte (Trapez zwischen den Sehnen, Ueberstand = Gesims)
+        ov = tf
+        pts = [_pol(R, ri - ov, p0), _pol(R, ro + ov, p0), _pol(R, ro + ov, p1), _pol(R, ri - ov, p1)]
+        P0 = pts[0]; e1 = ((pts[3][0] - P0[0]), (pts[3][1] - P0[1])); l1 = math.hypot(*e1); e1 = (e1[0] / l1, e1[1] / l1)
+        e2 = (-e1[1], e1[0])
+        loc = [((p[0] - P0[0]) * e1[0] + (p[1] - P0[1]) * e1[1], (p[0] - P0[0]) * e2[0] + (p[1] - P0[1]) * e2[1]) for p in pts]
+        fb = Teil(f"Bogenviadukt - Feld {k + 1} Fahrbahn", Polygon(loc).buffer(0), [], [])
+        if loc[1][1] < 0:                                  # e2 soll nach aussen zeigen
+            loc = [(x, -y) for x, y in loc]; fb.outer = Polygon(loc).buffer(0); e2 = (-e2[0], -e2[1])
+        setze(fb, lambda x, y, P0=P0, e1=e1, e2=e2: (P0[0] + x * e1[0] + y * e2[0], P0[1] + x * e1[1] + y * e2[1], zd), (0, 0, 1))
+        trag(fb); t.append(fb)
+        # Bruestungen
+        for seite, rho in (("aussen", ro + ov), ("innen", ri - ov)):
+            A = _pol(R, rho, p0); B = _pol(R, rho, p1); Lc = math.dist(A[:2], B[:2])
+            ex, ey = (B[0] - A[0]) / Lc, (B[1] - A[1]) / Lc
+            nrm = (math.sin(pm), -math.cos(pm), 0) if seite == "aussen" else (-math.sin(pm), math.cos(pm), 0)
+            hb = v["bruestung"]
+            br = Teil(f"Bogenviadukt - Feld {k + 1} Bruestung {seite}", box(0, 0, Lc, hb), [],
+                      [[(0, hb - 1.2), (Lc, hb - 1.2)]] + [[(x, 0.5), (x, hb - 1.6)] for x in frange(Lc / 4, Lc - 1, Lc / 4)])
+            if seite == "aussen":
+                setze(br, lambda x, y, A=A, ex=ex, ey=ey: (A[0] + x * ex, A[1] + x * ey, H + y), nrm)
+            else:
+                setze(br, lambda x, y, B=B, ex=ex, ey=ey: (B[0] - x * ex, B[1] - x * ey, H + y), nrm)
+            t.append(br)
+        # Leibung (Bogenunterseite) als Biegeteil + 3D-Facetten
+        bl = biege_rechteck(f"Bogenviadukt - Feld {k + 1} Leibung", math.pi * r, W - 2 * tf)
+        t.append(bl)
+        Ao, Bo = _pol(R, ro - tf, p0), _pol(R, ro - tf, p1); Ai, Bi = _pol(R, ri + tf, p0), _pol(R, ri + tf, p1)
+        Mo = ((Ao[0] + Bo[0]) / 2, (Ao[1] + Bo[1]) / 2); Mi = ((Ai[0] + Bi[0]) / 2, (Ai[1] + Bi[1]) / 2)
+        ex, ey = math.cos(pm), math.sin(pm)
+        m_ = 16
+        for j in range(m_):
+            a0, a1 = math.pi * j / m_, math.pi * (j + 1) / m_
+            P = lambda M, a: (M[0] - r * math.cos(a) * ex, M[1] - r * math.cos(a) * ey, ys + r * math.sin(a))
+            q0, q1, q2 = P(Mi, a0), P(Mi, a1), P(Mo, a0)
+            f = lambda u, w, q0=q0, q1=q1, q2=q2: tuple(q0[i] + (q1[i] - q0[i]) * u + (q2[i] - q0[i]) * w for i in range(3))
+            q = Teil(f"Leibung 3D {k}.{j}", box(0, 0, 1, 1)); q.pose = f; q.nur3d = True
+            am = (a0 + a1) / 2; q.aussen = (math.cos(am) * ex, math.cos(am) * ey, -math.sin(am)); t.append(q)
+    # --- Pfeiler (k = 1..n-1) und Widerlager (k = 0, n)
+    for k in range(n + 1):
+        phi = phis[k]; tg = (math.cos(phi), math.sin(phi)); rd = (math.sin(phi), -math.cos(phi))
+        g0 = G[k]; hp_ = ys - g0
+        wl = k in (0, n)
+        sg = -1 if k == 0 else 1                           # Widerlager liegt aussen
+        tap = hp_ / v["anlauf"]
+        nm = f"Bogenviadukt - Pfeiler {k}" if not wl else f"Bogenviadukt - Widerlager {1 if k == 0 else 2}"
+        for seite, rho in (("aussen", ro), ("innen", ri)):
+            h = hd(rho); C = _pol(R, rho, phi)
+            nrm = (rd[0], rd[1], 0) if seite == "aussen" else (-rd[0], -rd[1], 0)
+            if not wl:
+                poly = Polygon([(-h - tap, 0), (h + tap, 0), (h, hp_), (-h, hp_)])
+            else:
+                La = v["widerlager"]
+                # Richtung zur Bruecke: +x fuer Widerlager 1, -x fuer 2; lokal immer x>0 = Bruecke
+                poly = Polygon([(-La, 0), (h + tap, 0), (h, hp_), (0, hp_), (0, H - ta - g0), (-La, H - ta - g0)])
+            eng = textur(poly, "beton")
+            ox = -poly.bounds[0]
+            q = Teil(f"{nm} Stirn {seite}", affinity.translate(poly, ox, 0), [], [[(x + ox, y) for x, y in l] for l in eng])
+            d = 1 if (not wl or k == 0) else -1              # lokal +x = Richtung Bruecke
+            setze(q, lambda x, y, C=C, ox=ox, d=d, g0=g0: (C[0] + d * (x - ox) * tg[0], C[1] + d * (x - ox) * tg[1], g0 + y), nrm)
+            t.append(q)
+        # Laibungsseiten (zum Bogen hin), schraeg im Grundriss und mit Anlauf
+        Lw = W - 2 * tf
+        for sd in ((-1, 1) if not wl else ((1,) if k == 0 else (-1,))):
+            hi, ho = hd(ri + tf), hd(ro - tf)
+            Lb = math.hypot(hp_, tap)
+            Ci = _pol(R, ri + tf, phi); Co = _pol(R, ro - tf, phi)
+            def f(a, b, Ci=Ci, Co=Co, hi=hi, ho=ho, sd=sd, tap=tap, Lb=Lb, hp_=hp_, g0=g0):
+                u = a / Lw; xo = (hi + (ho - hi) * u) + tap * (1 - b / Lb)
+                bx, by = Ci[0] + (Co[0] - Ci[0]) * u, Ci[1] + (Co[1] - Ci[1]) * u
+                return (bx + sd * xo * tg[0], by + sd * xo * tg[1], g0 + b * hp_ / Lb)
+            q = Teil(f"{nm} Seite {'links' if sd < 0 else 'rechts'}", box(0, 0, Lw, Lb), [], textur(box(0, 0, Lw, Lb), "beton"))
+            setze(q, f, (sd * tg[0], sd * tg[1], 0)); t.append(q)
+        # Schott in der Achse (verbindet Pfeiler und Bogenzwickel, traegt die Fahrbahn)
+        sh = zd - g0 - tf
+        q = Teil(f"{nm} Schott", box(0, 0, Lw, sh))
+        Ci = _pol(R, ri + tf, phi)
+        setze(q, lambda a, b, Ci=Ci, g0=g0: (Ci[0] + a * rd[0] - tf / 2 * tg[0], Ci[1] + a * rd[1] - tf / 2 * tg[1], g0 + tf + b), tg)
+        trag(q); t.append(q)
+        # Fuss
+        h = hd(ro); fb = 2 * (h + tap) + 4 if not wl else v["widerlager"] + hd(ro) + tap + 4
+        q = Teil(f"{nm} Fuss", box(0, 0, fb, W + 4))
+        x0 = -(h + tap) - 2 if not wl else (-(v["widerlager"]) - 2 if k == 0 else -(hd(ro) + tap) - 2)
+        Cm = _pol(R, ri - 2, phi)
+        setze(q, lambda a, b, Cm=Cm, x0=x0, g0=g0: (Cm[0] + (a + x0) * tg[0] + b * rd[0], Cm[1] + (a + x0) * tg[1] + b * rd[1], g0 - tf), (0, 0, 1))
+        t.append(q)
+        if wl:
+            La = v["widerlager"]; dx = -La if k == 0 else La
+            # Abschlusswand
+            Ci = _pol(R, ri + tf, phi)
+            q = Teil(f"{nm} Rueckwand", box(0, 0, Lw, H - ta - g0), [], textur(box(0, 0, Lw, H - ta - g0), "beton"))
+            setze(q, lambda a, b, Ci=Ci, dx=dx, g0=g0: (Ci[0] + dx * tg[0] + a * rd[0], Ci[1] + dx * tg[1] + a * rd[1], g0 + b),
+                  (-tg[0], -tg[1], 0) if k == 0 else tg)
+            t.append(q)
+            # Fahrbahn und Bruestung auf dem Widerlager
+            Pi = _pol(R, ri - tf, phi)
+            q = Teil(f"{nm} Fahrbahn", box(0, 0, La, W + 2 * tf))
+            x0 = -La if k == 0 else 0.0
+            setze(q, lambda a, b, Pi=Pi, x0=x0: (Pi[0] + (a + x0) * tg[0] + b * rd[0], Pi[1] + (a + x0) * tg[1] + b * rd[1], zd), (0, 0, 1))
+            trag(q); t.append(q)
+            for seite, rho in (("aussen", ro + tf), ("innen", ri - tf)):
+                Pq = _pol(R, rho, phi); nrm = (rd[0], rd[1], 0) if seite == "aussen" else (-rd[0], -rd[1], 0)
+                hb = v["bruestung"]
+                q = Teil(f"{nm} Bruestung {seite}", box(0, 0, La, hb), [], [[(0, hb - 1.2), (La, hb - 1.2)]])
+                setze(q, lambda a, b, Pq=Pq, x0=x0: (Pq[0] + (a + x0) * tg[0], Pq[1] + (a + x0) * tg[1], H + b), nrm)
+                t.append(q)
+    return t
+
+def lay_bogenviadukt(t):
+    pass
 
 # ---------- Gasthaus, Schwarzwaldhof, Bushaltestelle ----------
 def flaeche3d(name, pts, art=None, oben=True):
@@ -4580,7 +4764,7 @@ LAYOUT = {"Kesselhaus_Schornstein": lay_kesselhaus, "Silo_Verladebruecke": lay_s
           "Bruecke_gerade": lay_bruecke_gerade, "Bruecke_Kurve_R2": lay_bruecke_kurve,
           "Fussgaengerueberfuehrung": lay_fussgaenger,
           "Kirche": lay_kirche, "Tankstelle": lay_tankstelle, "Baeume": lay_baeume, "Windrad": lay_windrad,
-          "Portalkran": lay_portalkran, "Burgruine": lay_burgruine, "Bogenviadukt": lay_bogenviadukt,
+          "Portalkran": lay_portalkran, "Burgruine": lay_burgruine, "Bogenviadukt": lay_bogenviadukt, "Natursteinviadukt": lay_natursteinviadukt,
           "Kiosk": lay_kiosk,
           "Weichenantrieb_SG90": lay_weichenantrieb, "Signale_SMD": lay_signale, "Weichenantrieb_CGleis": lay_weichenantrieb_cgleis,
           "Riesenrad": lay_riesenrad, "Strassenlampen": lay_strassenlampen, "Karussell": lay_karussell, "Achterbahn": lay_achterbahn,
@@ -4943,6 +5127,7 @@ MODELLE = {
     "Burgruine": burgruine,
     "Fernsehturm": fernsehturm,
     "Bogenviadukt": bogenviadukt,
+    "Natursteinviadukt": natursteinviadukt,
     "Gasthaus": gasthaus,
     "Schwarzwaldhof": schwarzwaldhof,
     "Bushaltestelle": bushaltestelle,
@@ -5094,14 +5279,17 @@ if __name__ == "__main__":
     ap.add_argument("--platte", default="400x300", help="Plattengroesse BxH mm")
     ap.add_argument("--ordner", default=None)
     ap.add_argument("--png", action="store_true", help="3D-Ansicht auch als PNG")
+    ap.add_argument("--biegung", choices=("schlitze", "rillen"), default="schlitze",
+                    help="Biegeteile: Living-Hinge-Schlitze (Sperrholz) oder Gravurrillen (Finnkarton)")
     a = ap.parse_args()
     h0lib.T = a.t
     h0lib.KERF = a.kerf if a.kerf is not None else (0.10 if a.t <= 2 else 0.15)
     h0lib.M = a.massstab
     h0lib.FINGER = 8.0 if a.t <= 2 else 10.0
     h0lib.PLATTE = tuple(float(v) for v in a.platte.lower().split("x"))
+    h0lib.BIEGUNG = a.biegung
     globals().update(T=h0lib.T)
-    ordner = a.ordner or f"ausgabe_{a.t:g}mm"
+    ordner = a.ordner or f"ausgabe_{a.t:g}mm" + ("_finnkarton" if a.biegung == "rillen" else "")
     import os, h03d
     for name in (a.modelle or list(MODELLE)):
         print(name)
