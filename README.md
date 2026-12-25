@@ -76,8 +76,10 @@ wird ein Modell nach Änderungen in der Tabelle `parameter` neu erzeugt.
 - Antrieb 28BYJ-48 mit ULN2003, Ritzel 12 Z. auf Zahnrad 40 Z., Kugellager 623ZZ, Nullpunkt über Hall-Sensor A3144
 - Bühne und Abgänge passen zum **Märklin C-Gleis** (24088 + 24071 auf der Bühne, Teilung 15°)
 - Schaltplan, Stückliste und Einbau: [`docs/Drehscheibe_Schaltplan_Stueckliste.pdf`](docs/Drehscheibe_Schaltplan_Stueckliste.pdf)
-- Steuerung: [`steuerung/drehscheibe_steuerung.py`](steuerung/drehscheibe_steuerung.py), Befehle wie Märklin 7686,
-  Anbindung an TiRail, CAN (`--can can0`) oder can2lan/UDP
+- Steuerung: in **[TiRail](https://github.com/franzhefekranz/TiRail)** eingebaut, sobald [Pull-Request #1](https://github.com/franzhefekranz/TiRail/pull/1) übernommen ist (Eintrag `turntables` in `config.json`,
+  Bedienung im Browser und über Magnetartikel-Adressen wie die Märklin-Drehscheibe 7686).
+  Ohne TiRail: [`steuerung/drehscheibe_steuerung.py`](steuerung/drehscheibe_steuerung.py) mit CAN (`--can can0`) oder can2lan/UDP
+- Anschluss: ULN2003 IN1–IN4 an GPIO 5, 12, 13, 19, Hall-Sensor an GPIO 26
 
 Weitere Steuerskripte in `steuerung/`: Seilbahn (Endschalter, Wechselbetrieb) und Riesenrad (Dauer-/Taktbetrieb).
 

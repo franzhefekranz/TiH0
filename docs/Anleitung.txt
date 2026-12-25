@@ -468,7 +468,7 @@ Mechanik (Modell Drehscheibe_Ringlokschuppen, Schalter DS["antrieb"] in h0_model
     braucht es keinen Schleifer.
 
 Elektrik: siehe Drehscheibe_Schaltplan_Stueckliste.pdf
-  ULN2003 IN1..IN4 = GPIO17, 27, 22, 23; Hall-Sensor OUT = GPIO24 (10 k nach 3,3 V,
+  ULN2003 IN1..IN4 = GPIO5, 12, 13, 19; Hall-Sensor OUT = GPIO26 (10 k nach 3,3 V,
   Sensor an 5 V); Motor an 5 V; GND gemeinsam. CAN-HAT (SPI, GPIO25) und I2C bleiben frei.
 
 Software: drehscheibe_steuerung.py + drehscheibe.json

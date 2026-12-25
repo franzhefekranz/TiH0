@@ -1,10 +1,10 @@
 {
   "pins": {
-    "in1": 17,
-    "in2": 27,
-    "in3": 22,
-    "in4": 23,
-    "hall": 24
+    "in1": 5,
+    "in2": 12,
+    "in3": 13,
+    "in4": 19,
+    "hall": 26
   },
   "motor_halbschritte": 4076,
   "ritzel": 12,

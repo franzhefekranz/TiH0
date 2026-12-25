@@ -37,8 +37,8 @@ def seite_schaltplan(c):
     # --- Raspberry Pi
     px, py = 40, 120
     kasten(c, px, py, 175, 250, "Raspberry Pi (TiRail)", unter="40-pol. Stiftleiste, BCM-Nummern")
-    pins = [("Pin 1  3,3 V", 150), ("Pin 2  5 V", 170), ("Pin 6  GND", 190), ("Pin 11 GPIO17", 220), ("Pin 13 GPIO27", 240),
-            ("Pin 15 GPIO22", 260), ("Pin 16 GPIO23", 280), ("Pin 18 GPIO24", 310)]
+    pins = [("Pin 1  3,3 V", 150), ("Pin 2  5 V", 170), ("Pin 6  GND", 190), ("Pin 29 GPIO5", 220), ("Pin 32 GPIO12", 240),
+            ("Pin 33 GPIO13", 260), ("Pin 35 GPIO19", 280), ("Pin 37 GPIO26", 310)]
     P = {}
     for n, y in pins:
         pin(c, px + 175, py + y - 120 + 30, n, links=False); P[n] = (px + 175, py + y - 120 + 30)
@@ -65,7 +65,7 @@ def seite_schaltplan(c):
     for i, n in enumerate(("A", "B", "C", "D", "+")):
         y = uy + 50 + i * 18; pin(c, ux + 120, y, n, links=False); U["M" + n] = (ux + 120, y)
     # Pi -> ULN
-    for (pn, un), xo in zip((("Pin 11 GPIO17", "IN1"), ("Pin 13 GPIO27", "IN2"), ("Pin 15 GPIO22", "IN3"), ("Pin 16 GPIO23", "IN4")), (250, 262, 274, 286)):
+    for (pn, un), xo in zip((("Pin 29 GPIO5", "IN1"), ("Pin 32 GPIO12", "IN2"), ("Pin 33 GPIO13", "IN3"), ("Pin 35 GPIO19", "IN4")), (250, 262, 274, 286)):
         a, b = P[pn], U[un]
         draht(c, [a, (xo, a[1]), (xo, b[1]), b], BLAU)
     # --- Motor
@@ -91,7 +91,7 @@ def seite_schaltplan(c):
     text(c, rx - 10, hy + 4, "R1 10 k", 7, rechts=True)
     draht(c, [P["Pin 1  3,3 V"], (238, P["Pin 1  3,3 V"][1]), (238, hy - 30), (rx, hy - 30), (rx, hy - 12)], ROT)
     draht(c, [(rx, hy + 14), (rx, S["3"][1]), S["3"]], GRUEN); punkt(c, rx, S["3"][1])
-    draht(c, [P["Pin 18 GPIO24"], (226, P["Pin 18 GPIO24"][1]), (226, S["3"][1]), (rx, S["3"][1])], GRUEN)
+    draht(c, [P["Pin 37 GPIO26"], (226, P["Pin 37 GPIO26"][1]), (226, S["3"][1]), (rx, S["3"][1])], GRUEN)
     # C1 100 nF zwischen VCC und GND
     cx = 318
     draht(c, [(cx, S["1"][1]), (cx, S["1"][1] + 8)], SCHW, 1); draht(c, [(cx - 7, S["1"][1] + 8), (cx + 7, S["1"][1] + 8)], SCHW, 1.6)
@@ -163,8 +163,8 @@ MONTAGE = [
     "   Grube die Schienenverbinder herausziehen; an den Buehnenenden die Bettungsecken mit der",
     "   gelaserten Feillehre bis zum Bogen abfeilen (ca. 1,2 mm aussen, Schienen bleiben",
     "   unberuehrt). Luecke Buehne - Abgang 1 mm. Keine Trennstellen noetig (3-Leiter).",
-    "9. Einmessen: python3 drehscheibe_steuerung.py --lernen  (Gleise anfahren, 'g N' speichern, 's').",
-    "10. Betrieb: in TiRail einbinden oder  --can can0  (Maerklin-App: Drehscheibe 7686, Adresse 225).",
+    "9. Einmessen: python3 steuerung/drehscheibe_steuerung.py --lernen  (Gleise anfahren, 'g N' speichern, 's').",
+    "10. Betrieb: in TiRail ist die Drehscheibe eingebaut (config.json, turntables); ohne TiRail mit  --can can0  (Maerklin-App: Drehscheibe 7686, Adresse 225).",
 ]
 
 def seite_stueckliste(c):

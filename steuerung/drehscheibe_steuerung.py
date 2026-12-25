@@ -12,8 +12,11 @@ in drehscheibe.json aenderbar):
   228 rot = Richtung links      228 gruen = Richtung rechts
   229..240 rot/gruen = Gleis 1/2, 3/4 ... 23/24 direkt
 
+TiRail bekommt die Drehscheibe eingebaut (Pull-Request #1: server/turntable.py, "turntables" in config.json).
+Dieses Skript ist fuer den Betrieb ohne TiRail oder zum Testen.
+
 Anbindung:
-  1. In TiRail:     from drehscheibe_steuerung import Drehscheibe
+  1. Aus eigenem Python-Code:     from drehscheibe_steuerung import Drehscheibe
                     ds = Drehscheibe(); ds.start()          # faehrt den Nullpunkt an
                     ds.zubehoer(adresse, stellung)          # adresse 1-basiert, stellung 0=rot, 1=gruen
                     ds.gleis(3); ds.wenden(); ds.schritt(+1)
@@ -31,7 +34,7 @@ import json, math, os, socket, struct, sys, threading, time
 DATEI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "drehscheibe.json")
 
 STANDARD = {
-    "pins": {"in1": 17, "in2": 27, "in3": 22, "in4": 23, "hall": 24},   # BCM-Nummern
+    "pins": {"in1": 5, "in2": 12, "in3": 13, "in4": 19, "hall": 26},   # BCM-Nummern (wie in TiRail)
     "motor_halbschritte": 4076,     # 28BYJ-48 im Halbschritt je Motorumdrehung (64:1 Getriebe)
     "ritzel": 12, "rad": 40,
     "richtung": 1,                  # -1, falls die Buehne falsch herum dreht
