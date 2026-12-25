@@ -44,6 +44,10 @@ python3 alles_erzeugen.py                    # alles in 1,5 und 3 mm + Detailans
 python3 alles_erzeugen.py --paket            # zusätzlich Release-Pakete in dist/
 ```
 
+**Neues Release:** Auf GitHub unter „Releases“ → „Draft a new release“ einen Tag wie `v1.1` anlegen und
+veröffentlichen. Der Workflow „Release-Pakete“ erzeugt dann alle Modelle und hängt die ZIP-Pakete und die
+3D-Übersicht automatisch an das Release an.
+
 Die Ausgabe landet in `ausgabe_1.5mm/<Modell>/` bzw. `ausgabe_3mm/<Modell>/`. Zahnräder sind immer 3 mm stark,
 Kleinteile wie Fensterrahmen oder Gondeln immer 1,5 mm. Sie kommen bei Bedarf auf eigene Platten
 (`_Zahnraeder_3mm`, `_Fenster_Gondeln_1.5mm`).

@@ -1,0 +1,37 @@
+# Baut alle Modelle und haengt die Pakete an das GitHub-Release an.
+# Ausloesen: auf GitHub ein Release veroeffentlichen (z. B. Tag v1.0) - oder von Hand unter Actions.
+name: Release-Pakete
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  pakete:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Abhaengigkeiten
+        run: |
+          sudo apt-get update && sudo apt-get install -y libcairo2
+          pip install -r requirements.txt
+      - name: Alle Modelle erzeugen und packen
+        run: python alles_erzeugen.py --paket
+      - name: An das Release anhaengen
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" dist/* --clobber
+      - name: Als Artefakt ablegen (Start von Hand)
+        if: github.event_name != 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: TiH0-Pakete
+          path: dist/*
