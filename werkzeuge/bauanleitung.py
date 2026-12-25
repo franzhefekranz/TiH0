@@ -1,0 +1,248 @@
+#!/usr/bin/env python3
+"""Erzeugt docs/Bauanleitungen.md (und, wenn pandoc + wkhtmltopdf da sind,
+docs/Bauanleitungen.pdf) aus den Modelldaten des Generators.
+
+Die Bauschritte werden aus den Teilenamen abgeleitet (Bodenplatte -> Waende ->
+Innenteile -> Dach -> Fenster/Tueren -> Anbauten -> Mechanik -> Zubehoer).
+Fuer die Funktionsmodelle kommen eigene Hinweise dazu.
+
+    python3 werkzeuge/bauanleitung.py
+"""
+import contextlib, io, os, re, shutil, subprocess, sys
+
+HIER = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(HIER)
+sys.path.insert(0, os.path.join(REPO, "generator"))
+import h0lib                     # noqa: E402
+import h0_modelle as M           # noqa: E402
+
+# ---------------------------------------------------------------- Phasen
+PHASEN = [
+    ("Grundplatte / Unterbau", "Boden- bzw. Grundplatte oder Unterbau (Pfeiler, Fahrbahn) aufbauen. Sie ist die Lehre fuer alles andere: "
+     "Waende in die Schlitze stecken, noch nicht leimen.",
+     ("Bodenplatte", "Grundplatte", "Fundament", "Sockel", "Ebene", "Fussplatte", "Boden",
+      "Kaimauer", "Grube", "Bussteig", "Fundamentplatte", "Fahrbahn", "Pfeiler", "Segment",
+      "Lasche", "Schwellenrost", "Bahnsteig")),
+    ("Waende", "Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, "
+     "dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.",
+     ("Traufwand", "Giebel", "Wand", "Seite", "Stirn", "Laengswand", "Querwand", "Mantel",
+      "Rueckwand", "Front", "Wandfeld", "Seitenwand", "Stirnwand", "Aussen", "Innen", "Schaft",
+      "Leibung", "Pfeilervorlage", "Fluegelmauer", "Relief", "Felswand", "Stuetzmauer")),
+    ("Innenteile", "Zwischendecken, Spanten und Stuetzgiebel einsetzen. Sie halten die Waende "
+     "im Winkel und tragen spaeter das Dach.",
+     ("Spant", "Rippe", "Zwischendecke", "Decke", "Trennwand", "Dach-Stuetzgiebel",
+      "Roehrenspant", "Kopfkranz", "Fussring", "Kopfring", "Abstandhalter")),
+    ("Dach", "Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend "
+     "verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.",
+     ("Dach", "Dachflaeche", "Kuppel", "Helm", "Spitze", "Abdeckung", "Mauerabdeckung", "Deckel")),
+    ("Fenster und Tueren", "Fensterrahmen und Tueren von aussen in die Oeffnungen kleben. "
+     "Vorher die Rueckseite mit Klarsichtfolie (Fensterglas) bekleben, wenn gewuenscht.",
+     ("Fensterrahmen", "Tuer", "Tor", "Rolltor", "Holztor", "Schaufenster")),
+    ("Anbauten", "Vordaecher, Treppen, Rampen, Gelaender und Schornsteine anbauen.",
+     ("Vordach", "Treppe", "Stufe", "Rampe", "Galerie", "Gelaender", "Bruestung", "Markise",
+      "Schornstein", "Kamin", "Podest", "Konsole", "Kopfband", "Laube", "Wehrgang", "Steg")),
+    ("Mechanik", "Bewegliche Teile zuletzt und ohne Leim an den Lagerstellen einbauen "
+     "(siehe Funktionshinweise unten).",
+     ("Achse", "Welle", "Rad", "Kugellager", "Antrieb", "Servo", "SG", "Schrittmotor",
+      "Hallsensor", "Seil", "Zugseil", "Tragseil", "Rolle", "Lager", "Stellring",
+      "Endschalter", "Druckfeder", "Raendelmutter", "Motor", "Zahnrad", "Fluegel", "Rotor",
+      "Nabe", "Laufwerk", "Gondel", "Spann", "Fuehrung", "Ablenk", "Bordscheibe", "Scheibe",
+      "Umlenk", "Seilhalter")),
+]
+
+FUNKTION = {
+    "Seilbahn": [
+        "Stationen und Stuetzen zuerst komplett bauen und auf der Anlage ausrichten; erst dann das Seil spannen.",
+        "Antrieb (MG996R 360 Grad) in der Bergstation: Servobruecke und Wangen sind aus 3 mm, Welle in den Kugellagern nicht verleimen.",
+        "Seilspanner in der Talstation: Schlitten muss sich leicht verschieben lassen; Druckfeder erst nach dem Einlegen des Seils vorspannen.",
+        "Gondeln zuletzt mit den Seilklemmen einhaengen; gleichmaessig verteilen.",
+    ],
+    "Riesenrad": [
+        "A-Boecke (3 mm) senkrecht auf die Grundplatte leimen und 24 h trocknen lassen, bevor das Rad eingesetzt wird.",
+        "Radkraenze und Speichen paarweise verleimen, Achse durchstecken, Gondeln pendelnd einhaengen (nicht kleben).",
+        "Servo auf der Servoplatte festschrauben, Rad von Hand drehen und auf Unwucht pruefen.",
+    ],
+    "Drehscheibe_Ringlokschuppen": [
+        "Grube und Koenigsstuhl zuerst; den Koenigszapfen (3 mm Achse) im 623ZZ-Lager pruefen, bevor die Buehne aufgesetzt wird.",
+        "Buehne mit C-Gleis 24088 + 24071 belegen (siehe Abschnitt Drehscheibe), Feillehre zum Anpassen der Gleisenden nutzen.",
+        "Antrieb 28BYJ-48 an der Motorplatte (3 mm) befestigen, Hall-Sensor A3144 so einbauen, dass der Magnet an der Buehne 1-2 mm daran vorbeilaeuft.",
+        "Ringlokschuppen staendeweise bauen; Dachflaechen sind je Stand geteilt.",
+    ],
+    "Standseilbahn": [
+        "Fahrbahnsegmente (3 mm) mit den Laschen verbinden, auf die Pfeiler setzen und die Neigung mit der Schablone pruefen.",
+        "Messing-Vierkantschienen 2 x 2 mm in die Schwellenroste kleben (Sekundenkleber), Spur 12 mm mit Spurlehre halten.",
+        "Abt'sche Ausweiche: Wagen mit Bordscheibe aussen laufen geradeaus, die anderen werden ueber die flachen Raeder umgeleitet. Vor dem Kleben beide Wagen von Hand durchschieben.",
+        "Antrieb MG996R in der Bergstation, Spannschlitten in der Talstation; Endschalter erst ganz zum Schluss justieren.",
+    ],
+    "Windmuehle": ["Fluegelwelle nicht verleimen, nur die Fluegel auf der Welle; die Kappe ist drehbar aufgesetzt."],
+    "Windrad": ["Rotorwelle und Gondel-Drehzapfen nur stecken, nicht kleben, damit Rotor und Gondel frei drehen."],
+    "Wassermuehle": ["Wasserrad auf der Welle verleimen, die Welle in den Lagerboecken frei laufen lassen."],
+    "Zeche": ["Seilscheiben auf ihren Achsen frei drehbar lassen; Foerderseil aus Zwirn zum Schluss."],
+    "Schrankenposten": ["Schrankenbaeume mit 1-mm-Draht drehbar lagern; Gegengewicht so ankleben, dass der Baum leicht offen steht."],
+    "Hafen": ["Hafenkran auf dem Drehzapfen drehbar lassen."],
+    "Bekohlung": ["Kranhaus auf dem Drehzapfen drehbar lassen."],
+    "Karussell": ["Drehteller und Achse nur stecken; Antrieb (falls eingebaut) vor dem Dach testen."],
+    "Strassenlampen": [
+        "Je Lampe: Rueckwand (mit Kabelkanal) - LED-Lage(n) - Front. SMD-LED (0603 oder 0402, am besten fertig mit Kupferlackdraht) in die Tasche der LED-Lage legen, Draehte durch den Kanal nach unten fuehren.",
+        "Lagen mit wenig Weissleim deckungsgleich aufeinanderkleben (Zahnstocher als Ausrichtstift durch die Fuss-Bohrung).",
+        "Kandelaber: hinter die Fensteroeffnungen der Front ein Stueck Klarsichtfolie kleben.",
+        "Vorwiderstand: an 12 V etwa 1 kOhm, an 5 V etwa 330 Ohm je LED (warmweiss).",
+        "Aus 1,5 mm Sperrholz schneiden: die schlanken Masten brechen in Karton leicht.",
+    ],
+    "Bootshaus_Steg": [
+        "Boote: die Rumpflagen von unten nach oben stapeln (Lage 1 ist der volle Boden), Duchten und Heckbank einkleben, Dollen auf den Bordrand.",
+        "Riemen bzw. Paddel lose ins Boot legen. Boote innen holzfarben, aussen weiss oder dunkelgruen streichen.",
+    ],
+    "Weichenantrieb_SG90": ["Servohalter (3 mm) unter die Anlagenplatte schrauben, Stelldraht 0,8 mm Federstahl."],
+    "TiRail_Servohalter_SG90": ["Servohalter (3 mm) unter die Anlagenplatte schrauben, Stelldraht 0,8 mm Federstahl."],
+}
+
+ALLGEMEIN = """\
+## Allgemeine Bauhinweise
+
+- **Erst trocken stecken, dann leimen.** Alle Zinken und Zapfen passen ohne Gewalt. Klemmt etwas, die Kante mit feinem Schleifpapier (240er) nachschleifen.
+- **Leim:** Weissleim (Holzleim express) duenn mit Zahnstocher auftragen. Fuer Messing und Metall Sekundenkleber, fuer Klarsichtfolie Bastelkleber, der nicht ausblueht (z. B. UHU Por oder Kontaktkleber fuer Folie).
+- **Brandkanten:** bei Sperrholz und Finnkarton mit 400er Schleifpapier leicht abziehen, sonst schlagen sie durch die Farbe.
+- **Reihenfolge:** Grundplatte - Waende - Innenteile - Dach - Fenster/Tueren - Anbauten - Mechanik. Bemalen am besten **vor** dem Zusammenbau, solange die Teile flach sind (siehe Bemalhinweise).
+- **Gravur:** blau = Liniengravur (Ziegel, Fugen), gruen = Flaechengravur (Fachwerkbalken), rot = Schnitt.
+- **Material:** Teile mit Hinweis *3 mm* liegen auf den Platten `_Sperrholz_3mm`. Bei 1,5 mm Finnkarton gehoeren die Teile auf `_Sperrholz_1.5mm` aus Sperrholz geschnitten (duenne Masten, Gelaender, Fachwerk-Gitter, Treppen, Fahrbahnen, Speichen).
+
+"""
+
+
+def gruppe(name):
+    s = name.split(" - ")[-1]
+    for nr, (_, _, keys) in enumerate(PHASEN):
+        for k in keys:
+            if re.match(rf"{k}\b", s) or s.startswith(k):
+                return nr
+    return len(PHASEN)
+
+
+def kurz(name):
+    s = re.sub(r"\s+\d+(\.\d+)?\b", "", name)
+    return s
+
+
+def anleitung(modell):
+    with contextlib.redirect_stdout(io.StringIO()):
+        teile = M.aufbauen(modell)
+    kauf = [t for t in teile if getattr(t, "nur3d", False)]
+    teile = [t for t in teile if not getattr(t, "nur3d", False)]
+    z: list = [f"## {modell.replace('_', ' ')}", ""]
+    KW = ("Kugellager", "MG996R", "SG90", "Servo", "Schrittmotor", "28BYJ", "ULN2003", "Hallsensor",
+          "Endschalter", "Druckfeder", "Raendelmutter", "Magnet")
+    kn = sorted({k for t in kauf for k in KW if k in t.name})
+    z.append(f"{len(teile)} Laserteile." + (f" Kaufteile (siehe Stueckliste/3D-Ansicht): {', '.join(kn)}." if kn else ""))
+    drei = sorted({kurz(t.name) for t in teile if h0lib.ist_3mm(t)})
+    sh = sorted({kurz(t.name) for t in teile if h0lib.ist_sperrholz(t) and not h0lib.ist_3mm(t)})
+    if drei:
+        z.append(f"\n**Aus 3 mm Sperrholz** (Platten `_Sperrholz_3mm`): {', '.join(drei[:12])}{' ...' if len(drei) > 12 else ''}.")
+    if sh:
+        z.append(f"\n**Bei 1,5 mm Finnkarton besser aus Sperrholz** (Platten `_Sperrholz_1.5mm`): {', '.join(sh[:12])}{' ...' if len(sh) > 12 else ''}.")
+    if any(t.name.endswith("Bodenplatte") and len(t.holes) and h0lib.LICHT["an"] for t in teile):
+        z.append("\n**Beleuchtung:** Die Bodenplatte hat Bohrungen fuer 3-mm-LEDs (siehe Abschnitt Beleuchtung).")
+    z.append("\n### Bauschritte\n")
+    from collections import Counter
+    haupt = Counter(t.name.split(" - ")[0] for t in teile if " - " in t.name).most_common(1)
+    haupt = haupt[0][0] + " - " if haupt else None
+    schritte = {}
+    for t in teile:
+        schritte.setdefault(gruppe(t.name), []).append(t)
+    n = 0
+    for nr in sorted(schritte):
+        titel, text = (PHASEN[nr][0], PHASEN[nr][1]) if nr < len(PHASEN) else ("Zubehoer", "Restliche Teile anbauen.")
+        namen = []
+        for t in schritte[nr]:
+            k = kurz(t.name[len(haupt):] if haupt and t.name.startswith(haupt) else t.name)
+            if k not in namen:
+                namen.append(k)
+        n += 1
+        liste = ", ".join(namen[:10]) + (f" und {len(namen) - 10} weitere" if len(namen) > 10 else "")
+        z.append(f"{n}. **{titel}:** {text}  \n   Teile: {liste}.")
+    if modell in FUNKTION:
+        z.append("\n### Funktionshinweise\n")
+        z += [f"- {s}" for s in FUNKTION[modell]]
+    z.append("")
+    return "\n".join(z)
+
+
+BELEUCHTUNG = """\
+## Beleuchtung der Gebaeude
+
+- Jede Gebaeude-Bodenplatte hat Bohrungen fuer **3-mm-LEDs** (Raster etwa 60 mm, 12 mm Abstand zum Rand). Die LED wird von unten durchgesteckt und mit einem Tropfen Heisskleber gesichert; 5-mm-LEDs passen nach Aufbohren.
+- Farbe: **warmweiss** fuer Wohnhaeuser und Bahnhof, **kaltweiss** fuer Hallen und Werkstaetten, einzelne gelbe/orange LEDs fuer Gasthaus-Stimmung.
+- Versorgung: eigene Gleichspannung (z. B. 12 V Netzteil), **nicht** die Gleisspannung. Je LED ein Vorwiderstand: 12 V -> 470 Ohm (heller) bis 1 kOhm (gedaempft); 5 V -> 150-330 Ohm. Mehrere LEDs parallel, jede mit eigenem Widerstand.
+- Damit das Licht nicht durch die Waende scheint: **Innenseiten schwarz**, danach weiss oder hellgrau streichen (reflektiert). Bei Finnkarton ist das Schwarz Pflicht.
+- Bodenbeleuchtung erhellt vor allem das Erdgeschoss. Fuer Obergeschosse eine LED an die Zwischendecke kleben oder einen Lichtschacht aus Karton einbauen. Fenster mit Transparentpapier hinterlegen, das streut das Licht und verbirgt die LED.
+- Die Ausnahmen ohne Bohrungen: Sockel, Schornsteine, Pfeiler, Tunnel und Fundamente.
+
+"""
+
+BEMALEN = """\
+## Bemalhinweise
+
+### Vorbereitung
+
+- **Finnkarton:** saugt stark und quillt. Zuerst **grundieren**: Acryl-Sprühgrundierung (grau oder weiss, z. B. Vallejo Surface Primer, Revell Spray Primer) duenn aus 25 cm Abstand, oder Schellack bzw. 1:1 mit Wasser verduennter Weissleim mit dem Pinsel. Kanten besonders gruendlich, dort zieht der Karton am meisten.
+- **Sperrholz:** leicht anschleifen, Brandkanten abziehen. Fuer Holzoptik reicht Beize oder verduennte Acrylfarbe als Lasur; fuer deckende Farbe grundieren.
+- Moeglichst **vor dem Zusammenbau** und flach liegend malen; Leimflaechen (Zinken, Zapfen, Klebeflaechen) farbfrei halten.
+- Gegen Verziehen: duenne Teile beidseitig grundieren und unter einem Buch trocknen lassen.
+
+### Farben
+
+Wasserbasierte Acrylfarben: Vallejo Model Color / Model Air, Revell Aqua Color, Tamiya Acryl, AK Interactive. Matt verwenden, glaenzende Stellen ganz zum Schluss mit Mattlack abdecken.
+
+| Oberflaeche | Grundfarbe | Akzent / Trick |
+|---|---|---|
+| Klinker, Ziegel | Rotbraun (Vallejo 70.982 Cavalry Brown, Revell 36137) | duennes Hellgrau ueber die Flaeche wischen, sofort abziehen: Fugen bleiben hell |
+| Putz | Sandbeige, Hellgrau, Ocker, Altweiss | mit verduenntem Dunkelgrau von oben nach unten "Regenspuren" ziehen |
+| Naturstein | Mittelgrau, Graubraun | einzelne Steine in leicht anderen Toenen, trocken mit Hellgrau buersten |
+| Fachwerk-Balken | Dunkelbraun bis Schwarzbraun, Ochsenblutrot | Gefache hell (Altweiss, Ocker), Balken zuletzt mit feinem Pinsel nachziehen |
+| Dachziegel | Ziegelrot, Braunrot; Biberschwanz auch dunkelbraun | einzelne Ziegel dunkler, Moos mit gruenem Pigment an der Traufe |
+| Schiefer | Anthrazit, Blaugrau | trocken mit Grau buersten |
+| Holz (Bretter, Bohlen) | Holzbraun, verwittert Silbergrau | Lasur statt deckender Farbe, Maserung bleibt sichtbar |
+| Blech, Trapezblech | Grau, Silber, Wellblech auch Rostbraun | Rost mit Orange/Braun-Pigment an Kanten und Schrauben |
+| Beton | Hellgrau mit etwas Ocker | Schalungsfugen mit verduenntem Dunkelgrau betonen |
+| Fensterrahmen | Weiss, Dunkelgruen, Dunkelbraun | Glas: Klarsichtfolie, fuer Industriefenster leicht milchig |
+| Tueren, Tore | Holzbraun, Dunkelgruen, Bahn-Rotbraun (RAL 8012) | Beschlaege mit Silber tupfen |
+
+### Altern (Weathering)
+
+- **Washing:** stark verduennte braun-schwarze Farbe in Fugen und Ecken laufen lassen, Ueberschuss abtupfen.
+- **Trockenmalen (Drybrush):** fast trockener Pinsel mit heller Farbe ueber Kanten und Gravuren, das hebt Ziegel und Bretter hervor.
+- **Pigmente:** Rost, Russ (Schornsteine, Lokschuppen, Bekohlung), Staub an der Wandunterkante.
+- Weniger ist mehr: in H0 wirken kraeftige Farben schnell spielzeughaft, Farbtoene lieber etwas heller und grauer mischen ("Massstabsfarbe").
+
+### Innenseiten
+
+Bei beleuchteten Gebaeuden alle Innenseiten erst schwarz, dann weiss oder hellgrau streichen, damit kein Licht durch Karton oder Sperrholz scheint.
+
+"""
+
+
+def main():
+    teile = ["# TiH0 - Bauanleitungen und Bemalhinweise", "",
+             "Automatisch aus den Modelldaten erzeugt (werkzeuge/bauanleitung.py). "
+             "Die 3D-Ansichten im Ordner jedes Modells zeigen den fertigen Zusammenbau.", "",
+             ALLGEMEIN, BELEUCHTUNG, BEMALEN, "# Modelle", ""]
+    for m in M.MODELLE:
+        teile.append(anleitung(m))
+    ziel = os.path.join(REPO, "docs", "Bauanleitungen.md")
+    open(ziel, "w").write("\n".join(teile))
+    print("geschrieben:", ziel)
+    if shutil.which("pandoc") and shutil.which("wkhtmltopdf"):
+        html = ziel[:-3] + ".html"
+        css = ("<style>body{font-family:DejaVu Sans,sans-serif;font-size:10.5pt;max-width:180mm;margin:auto}"
+               "table{border-collapse:collapse}td,th{border:1px solid #999;padding:3px 6px;font-size:9.5pt}"
+               "h2{border-bottom:1px solid #888;margin-top:1.4em;page-break-after:avoid}code{font-size:9pt}</style>")
+        subprocess.run(["pandoc", ziel, "-s", "--metadata", "title=TiH0 Bauanleitungen", "-o", html], check=True)
+        s = open(html).read().replace("</head>", css + "</head>")
+        open(html, "w").write(s)
+        subprocess.run(["wkhtmltopdf", "-q", html, ziel[:-3] + ".pdf"], check=False)
+        os.remove(html)
+        print("geschrieben:", ziel[:-3] + ".pdf")
+
+
+if __name__ == "__main__":
+    main()

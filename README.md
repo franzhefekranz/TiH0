@@ -48,9 +48,23 @@ python3 alles_erzeugen.py --paket            # zusätzlich Release-Pakete in dis
 veröffentlichen. Der Workflow „Release-Pakete“ erzeugt dann alle Modelle und hängt die ZIP-Pakete und die
 3D-Übersicht automatisch an das Release an.
 
-Die Ausgabe landet in `ausgabe_1.5mm/<Modell>/` bzw. `ausgabe_3mm/<Modell>/`. Zahnräder sind immer 3 mm stark,
-Kleinteile wie Fensterrahmen oder Gondeln immer 1,5 mm. Sie kommen bei Bedarf auf eigene Platten
-(`_Zahnraeder_3mm`, `_Fenster_Gondeln_1.5mm`).
+Die Ausgabe landet in `ausgabe_1.5mm/<Modell>/` bzw. `ausgabe_3mm/<Modell>/`. Zahnräder und beanspruchte
+Teile (Antriebe, Lager, Servohalter, Fahrbahnen, Pfeiler) sind immer 3 mm stark, Kleinteile wie Fensterrahmen oder
+Gondeln immer 1,5 mm. Sie kommen bei Bedarf auf eigene Platten:
+
+| Plattenname | Material |
+|---|---|
+| `_Sperrholz_3mm` | 3 mm Sperrholz: Zahnräder und tragende Teile (auch im 1,5-mm-Satz) |
+| `_Sperrholz_1.5mm` | 1,5 mm Sperrholz: filigrane oder belastete Teile, wenn der Rest aus **Finnkarton** geschnitten wird (Masten, Geländer, Gitter, Treppen, Speichen, Fahrbahnen) |
+| `_Fenster_Gondeln_1.5mm` | 1,5 mm: Fenster, Türen, Gondeln im 3-mm-Satz |
+
+Wer alles aus Sperrholz schneidet, schneidet die `_Sperrholz_1.5mm`-Platten einfach mit.
+
+**Bauanleitungen und Bemalhinweise** für alle Modelle: [`docs/Bauanleitungen.md`](docs/Bauanleitungen.md)
+(auch als PDF). Dort stehen die Bauschritte je Modell, welche Teile aus Sperrholz sein sollten, die
+Gebäudebeleuchtung mit 3-mm-LEDs und Farbempfehlungen (Grundierung für Finnkarton, Acrylfarben, Altern).
+Die Straßenlampen (`Strassenlampen`: Peitsche, Pilz, Kandelaber, Wand- und Doppelleuchte) nehmen SMD-LEDs
+0603/0402 auf.
 
 Die Maße stehen als Parameter-Dictionaries in `generator/h0_modelle.py` (z. B. `SB` Seilbahn, `RR` Riesenrad,
 `DS` Drehscheibe).

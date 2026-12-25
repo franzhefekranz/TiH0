@@ -3326,7 +3326,7 @@ def lay_bootshaus(t):
         for q in finde(t, f"Steg - Pfahl {k}"): setze(q, lambda a, b, x=x, y=y: (x + a, y, -4 + b), (0, -1, 0))
     for k, y in ((1, y0), (2, y0 + Bs)):
         for q in finde(t, f"Steg - Gelaender {k}"): setze(q, lambda a, b, y=y: (-30 + a, y, 10 + T + b), (0, -1, 0))
-    for b, (x, y, dr) in enumerate(((20.0, -40.0, 8.0), (62.0, -44.0, -5.0), (40.0, -62.0, 15.0)), 1):
+    for b, (x, y, dr) in enumerate(((-22.0, -35.5, 1.5), (40.0, -35.0, -1.0), (100.0, -34.5, 2.0)), 1):
         platziere(gruppe(t, f"Boot {b}"), x, y, 0.6, dr)
 
 # ---------- Hochsitz, Jagdhuette, Holzpolter ----------

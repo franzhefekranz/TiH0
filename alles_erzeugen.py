@@ -41,9 +41,10 @@ def main():
     for f in ("Drehscheibe_Schaltplan_Stueckliste.pdf", "Drehscheibe_Schaltplan.png", "Drehscheibe_Schaltplan_Stueckliste.png"):
         if os.path.exists(os.path.join(HIER, f)): shutil.move(os.path.join(HIER, f), os.path.join(HIER, "docs", f))
     lauf("freecad/makros_erzeugen.py")
+    lauf("werkzeuge/bauanleitung.py")
     if not a.paket: return
     dist = os.path.join(HIER, "dist"); os.makedirs(dist, exist_ok=True)
-    doku = [os.path.join(HIER, p) for p in ("README.md", "LICENSE", "LICENSE-MODELLE.md", "docs/Anleitung.txt", "docs/Drehscheibe_Schaltplan_Stueckliste.pdf")]
+    doku = [os.path.join(HIER, p) for p in ("README.md", "LICENSE", "LICENSE-MODELLE.md", "docs/Anleitung.txt", "docs/Drehscheibe_Schaltplan_Stueckliste.pdf", "docs/Bauanleitungen.pdf", "docs/Bauanleitungen.md")]
     for t in staerken:
         ordner = os.path.join(HIER, f"ausgabe_{t:g}mm")
         dateien = [f for f in glob.glob(os.path.join(ordner, "**", "*"), recursive=True) if os.path.isfile(f) and not f.endswith(".png")]

@@ -18,6 +18,17 @@ Je Modell ein Ordner mit <Modell>_3D.pdf (zusammengebaute Ansichten) und je Plat
                          oder nur die Umrisse waehlen und auf "Fuellen" stellen.
                          Ergebnis: Balken liegen sichtbar tiefer/dunkler als
                          die Gefache - gut fuer Lasur und Bemalung.
+Material-Platten (Dateiname):
+  *_Sperrholz_3mm_*   tragende Teile und Zahnraeder, immer 3 mm Sperrholz
+  *_Sperrholz_1.5mm_* nur im 1,5-mm-Satz: filigrane/belastete Teile. Wer
+                      1,5 mm FINNKARTON nimmt, schneidet diese Platten aus
+                      1,5 mm Sperrholz (Masten, Gelaender, Fachwerk-Gitter,
+                      Treppen, Leitern, Speichen, Fahrbahnen, Lampen,
+                      Seilhalter). Karton knickt dort oder franst aus.
+  Finnkarton allgemein: Laser mit Luftunterstuetzung, eher mehrere schnelle
+  Durchgaenge; vor dem Bemalen grundieren (siehe docs/Bauanleitungen.md).
+Bauanleitungen, Beleuchtung, Strassenlampen und Bemalhinweise:
+  docs/Bauanleitungen.md bzw. docs/Bauanleitungen.pdf
 Kerf-Ausgleich ist eingerechnet: 0,10 mm (1,5 mm) bzw. 0,15 mm (3 mm).
 Bei 3 mm liegen Fensterrahmen, Tore und Tueren auf eigenen Platten
 (*_Fenster_Gondeln_1.5mm_*, inkl. Biegeholz-Maentel) - die aus 1,5 mm oder duenner schneiden.
@@ -297,8 +308,9 @@ GEAENDERT: Seilbahn - Pendelbahn mit Trag- und Zugseil (Stand 21.12.2026)
     MG996R 360 Grad steht im Antriebsbock (2 Wangen, Servobruecke,
     Lagerplatte), Ritzel 15 Z. auf dem Rundhorn, Zahnrad 36 Z. direkt
     unter der Antriebsscheibe.
-    Zahnraeder (Ritzel und Zahnrad) immer aus 3 mm: bei 1,5-mm-Material auf
-    eigener Platte "Seilbahn_Zahnraeder_3mm".
+    Zahnraeder und Antriebsteile (Servobruecke, Lagerplatten, Wangen,
+    Spannschlitten) immer aus 3 mm: bei 1,5-mm-Material auf eigener Platte
+    "Seilbahn_Sperrholz_3mm".
     Fuehrungsscheiben: Das Ritzel sitzt zwischen 2 Scheiben (1,5 mm, Ø 20 mm),
     die 3,5 mm ueber das Zahnrad greifen und es in der Hoehe fuehren.
     Stapel auf dem Horn: Scheibe, Ritzel, Scheibe, Hornschraube M3 x 10.
@@ -375,7 +387,7 @@ Riesenrad  (Parameter RR)
   vom Ritzel abwandern. Stapel auf dem Horn: Fuehrungsscheibe, Ritzel,
   Fuehrungsscheibe, mit Kleber und der Hornschraube M3 x 10 (statt der
   kurzen Originalschraube; mit 3-mm-Ritzel M3 x 12). Zahnkranz und Ritzel
-  immer aus 3 mm (bei 1,5-mm-Material eigene Platte "Riesenrad_Zahnraeder_3mm"),
+  immer aus 3 mm (bei 1,5-mm-Material eigene Platte "Riesenrad_Sperrholz_3mm", dazu A-Boecke und Servoplatte),
   Fuehrungs- und Distanzscheiben immer aus 1,5 mm Birken-Sperrholz. Das Rad laeuft mit 2 Kugellagern
   623ZZ (Sitz in den Kranznaben, Zahnkranz bzw. Nabe 2 als zweite Lage) auf
   der festen 3-mm-Achse; die Achse wird in die A-Boecke geklebt, ein
