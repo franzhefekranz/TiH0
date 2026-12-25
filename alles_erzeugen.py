@@ -14,7 +14,6 @@ import argparse, glob, os, shutil, subprocess, sys, zipfile
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 PY = sys.executable
-MODULE = ["h0lib.py", "h0_modelle.py", "zinken.py", "drehteile.py", "h0_freecad.py"]
 
 def lauf(*args):
     print("+", " ".join(args), flush=True)
@@ -34,22 +33,22 @@ def main():
     a = a.parse_args()
     staerken = a.t or [1.5, 3.0]
     for t in staerken:
-        lauf("h0_modelle.py", "--t", f"{t:g}", "--png", *a.modelle)
-        if not a.modelle or "Seilbahn" in a.modelle: lauf("seilbahn_detail.py", f"{t:g}")
-        if not a.modelle or "Drehscheibe_Ringlokschuppen" in a.modelle: lauf("drehscheibe_detail.py", f"{t:g}")
-    lauf("drehscheibe_schaltplan.py")
+        lauf("generator/h0_modelle.py", "--t", f"{t:g}", "--png", *a.modelle)
+        if not a.modelle or "Seilbahn" in a.modelle: lauf("detail/seilbahn_detail.py", f"{t:g}")
+        if not a.modelle or "Drehscheibe_Ringlokschuppen" in a.modelle: lauf("detail/drehscheibe_detail.py", f"{t:g}")
+    lauf("detail/drehscheibe_schaltplan.py")
     for f in ("Drehscheibe_Schaltplan_Stueckliste.pdf", "Drehscheibe_Schaltplan.png", "Drehscheibe_Schaltplan_Stueckliste.png"):
         if os.path.exists(os.path.join(HIER, f)): shutil.move(os.path.join(HIER, f), os.path.join(HIER, "docs", f))
-    lauf("makros_erzeugen.py")
+    lauf("freecad/makros_erzeugen.py")
     if not a.paket: return
     dist = os.path.join(HIER, "dist"); os.makedirs(dist, exist_ok=True)
-    doku = [os.path.join(HIER, p) for p in ("README.md", "LICENSE", "docs/Anleitung.txt", "docs/Drehscheibe_Schaltplan_Stueckliste.pdf")]
+    doku = [os.path.join(HIER, p) for p in ("README.md", "LICENSE", "LICENSE-MODELLE.md", "docs/Anleitung.txt", "docs/Drehscheibe_Schaltplan_Stueckliste.pdf")]
     for t in staerken:
         ordner = os.path.join(HIER, f"ausgabe_{t:g}mm")
         dateien = [f for f in glob.glob(os.path.join(ordner, "**", "*"), recursive=True) if os.path.isfile(f) and not f.endswith(".png")]
         zippe(os.path.join(dist, f"TiH0_Lasersatz_{t:g}mm.zip"), dateien + doku)
-    makros = glob.glob(os.path.join(HIER, "freecad_makros", "*.FCMacro"))
-    zippe(os.path.join(dist, "TiH0_FreeCAD_Makros.zip"), makros + [os.path.join(HIER, m) for m in MODULE] + doku)
+    makros = [f for f in glob.glob(os.path.join(HIER, "freecad_makros", "*")) if not f.endswith("weiche_cgleis.json")]
+    zippe(os.path.join(dist, "TiH0_FreeCAD_Makros.zip"), makros + doku)
     try:
         import pypdf
         w = pypdf.PdfWriter()

@@ -1,4 +1,6 @@
 """Detailansichten Drehscheibe: Schrittmotor-Antrieb unter der Grube."""
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))), "generator"))
 import sys, h0lib
 T = float(sys.argv[1]) if len(sys.argv) > 1 else 1.5
 h0lib.T = T

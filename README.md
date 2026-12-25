@@ -37,9 +37,9 @@ pip install -r requirements.txt
 ## Benutzung
 
 ```bash
-python3 h0_modelle.py --help                 # alle Optionen
-python3 h0_modelle.py Kirche Bahnhof --png   # einzelne Modelle, 1,5 mm
-python3 h0_modelle.py --t 3 Schloss          # 3 mm Material
+python3 generator/h0_modelle.py --help                 # alle Optionen
+python3 generator/h0_modelle.py Kirche Bahnhof --png   # einzelne Modelle, 1,5 mm
+python3 generator/h0_modelle.py --t 3 Schloss          # 3 mm Material
 python3 alles_erzeugen.py                    # alles in 1,5 und 3 mm + Detailansichten + Makros
 python3 alles_erzeugen.py --paket            # zusätzlich Release-Pakete in dist/
 ```
@@ -48,24 +48,25 @@ Die Ausgabe landet in `ausgabe_1.5mm/<Modell>/` bzw. `ausgabe_3mm/<Modell>/`. Za
 Kleinteile wie Fensterrahmen oder Gondeln immer 1,5 mm. Sie kommen bei Bedarf auf eigene Platten
 (`_Zahnraeder_3mm`, `_Fenster_Gondeln_1.5mm`).
 
-Die Maße stehen als Parameter-Dictionaries in `h0_modelle.py` (z. B. `SB` Seilbahn, `RR` Riesenrad,
+Die Maße stehen als Parameter-Dictionaries in `generator/h0_modelle.py` (z. B. `SB` Seilbahn, `RR` Riesenrad,
 `DS` Drehscheibe).
 
 ## FreeCAD
 
 ```bash
-python3 makros_erzeugen.py
+python3 freecad/makros_erzeugen.py
 ```
 
-Dann den Inhalt von `freecad_makros/` **und** `h0_freecad.py`, `h0lib.py`, `h0_modelle.py`, `zinken.py`,
-`drehteile.py` in den FreeCAD-Makroordner kopieren (Bearbeiten → Einstellungen → Allgemein → Makro).
+Der Ordner `freecad_makros/` enthält danach die Makros **und** alle benötigten Module. Seinen Inhalt in den
+FreeCAD-Makroordner kopieren (Bearbeiten → Einstellungen → Allgemein → Makro). Fertig gepackt gibt es ihn
+auch als `TiH0_FreeCAD_Makros.zip` im Release.
 Beim ersten Start installiert das Makro `shapely` in FreeCADs Benutzerordner. Mit `H0_Neu_aufbauen`
 wird ein Modell nach Änderungen in der Tabelle `parameter` neu erzeugt.
 
 ## Steckverbindungen und Achsen
 
 - `zinken.py` sucht im aufgestellten 3D-Modell alle rechtwinkligen Stöße und setzt Fingerzinken
-  (Stoß an der Kante) oder Zapfen mit Schlitzen (Stoß auf der Fläche). Probelauf: `python3 zinken.py`
+  (Stoß an der Kante) oder Zapfen mit Schlitzen (Stoß auf der Fläche). Probelauf: `python3 generator/zinken.py`
 - `drehteile.py` bohrt alle Platten, die eine Achse kreuzt (fest = Bohrung d, Lager = d + 0,25),
   und setzt Stellringe. Achsen gibt es u. a. für Windrad, Wassermühle, Windmühle, Drehscheibe, Zeche,
   Schranken, Kräne und Karussell.
@@ -89,7 +90,7 @@ Das Modell `Weichenantrieb_CGleis` ist eine Sperrholz-Umsetzung des Servo-Weiche
 
 ```bash
 pip install trimesh numpy
-python3 werkzeuge/stl_zu_laser.py weiche_cgleis.json \
+python3 werkzeuge/stl_zu_laser.py generator/weiche_cgleis.json \
     grundplatte_L=ServoL_Schraube_Beilagscheibe.stl \
     grundplatte_R=ServoR_Schraube_Beilagscheibe.stl \
     deckel=Bovendeel.stl \
@@ -97,26 +98,28 @@ python3 werkzeuge/stl_zu_laser.py weiche_cgleis.json \
     arm_varianten=arm_1.0.-1.-2.stl
 ```
 
-Mit `weiche_cgleis.json` im Hauptordner erscheint das Modell automatisch in der Liste. Ohne die Datei fehlt
+Mit `generator/weiche_cgleis.json` erscheint das Modell automatisch in der Liste. Ohne die Datei fehlt
 es, alle anderen Modelle funktionieren normal.
 
 ## Aufbau des Repositorys
 
-| Pfad | Inhalt |
+| Ordner | Inhalt |
 |---|---|
-| `h0lib.py` | Grundlagen: Teile, Texturen, Fenster/Türen, Gebäude, Plattenlayout, SVG/DXF-Export |
-| `h0_modelle.py` | alle Modelle, Parameter und Kommandozeile |
-| `h03d.py` | 3D-Ansichten (PDF/PNG) |
-| `zinken.py`, `drehteile.py` | Steckverbindungen und Achsen |
-| `h0_freecad.py`, `makro_*.txt`, `makros_erzeugen.py` | FreeCAD-Anbindung |
-| `seilbahn_detail.py`, `drehscheibe_detail.py`, `drehscheibe_schaltplan.py` | Detailansichten, Schaltplan |
-| `alles_erzeugen.py` | Gesamtlauf und Release-Pakete |
+| `generator/` | `h0lib.py` (Teile, Texturen, Gebäude, Plattenlayout, SVG/DXF-Export), `h0_modelle.py` (alle Modelle, Parameter, Kommandozeile), `h03d.py` (3D-Ansichten), `zinken.py`, `drehteile.py` |
+| `freecad/` | `h0_freecad.py`, Makrovorlagen, `makros_erzeugen.py` |
+| `detail/` | Detailansichten Seilbahn und Drehscheibe, Schaltplan/Stückliste der Drehscheibe |
 | `steuerung/` | Raspberry-Pi-Skripte (Drehscheibe, Seilbahn, Riesenrad) |
 | `werkzeuge/` | STL-Zerlegung in Laserlagen |
 | `docs/` | ausführliche Anleitung, Schaltplan |
+| `alles_erzeugen.py` | Gesamtlauf und Release-Pakete |
 
-Alle Python-Module liegen bewusst in einem Ordner, weil die FreeCAD-Makros sie neben sich erwarten.
+Erzeugt werden `ausgabe_1.5mm/`, `ausgabe_3mm/`, `freecad_makros/` und `dist/` im Hauptordner
+(nicht im Repository, siehe `.gitignore`).
 
 ## Lizenz
 
-GNU General Public License v3.0, siehe [LICENSE](LICENSE). Copyright © 2026 Taxis Instruments.
+- **Programmcode:** GNU General Public License v3.0, siehe [LICENSE](LICENSE)
+- **Modelle** (Laserdateien, 3D-Ansichten, Modellentwürfe, Anleitungen): Creative Commons
+  **CC BY-NC-SA 4.0**, siehe [LICENSE-MODELLE.md](LICENSE-MODELLE.md) – privat frei nutzbar, Verkauf nur mit Erlaubnis
+
+Copyright © 2026 Taxis Instruments

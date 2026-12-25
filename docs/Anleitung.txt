@@ -1,3 +1,8 @@
+Hinweis zum Repository TiH0: Die Skripte liegen in Unterordnern - h0_modelle.py, h0lib.py,
+zinken.py, drehteile.py in generator/, FreeCAD-Dateien in freecad/, Detailansichten in detail/,
+Pi-Skripte in steuerung/. Befehle also z. B. als  python3 generator/h0_modelle.py ...  aufrufen.
+Lizenz: Code GPL v3 (LICENSE), Modelle CC BY-NC-SA 4.0 (LICENSE-MODELLE.md).
+
 H0-Gebaeude fuer 1,5 mm Bambus-MDF - Taxis Instruments
 =========================================================
 Zwei Saetze: ausgabe_1.5mm (1,5 mm Bambus-MDF) und ausgabe_3mm (3 mm Sperrholz/MDF).
