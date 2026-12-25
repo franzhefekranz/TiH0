@@ -4440,6 +4440,316 @@ LAYOUT = {"Kesselhaus_Schornstein": lay_kesselhaus, "Silo_Verladebruecke": lay_s
           "Prellboecke_Gleissperren": lay_prellboecke, "Oberleitung": lay_oberleitung, "Lokleitung_Bw": lay_lokleitung, "Bahnsteige": lay_bahnsteige, "Bahnsteige_Kurve": lay_bahnsteige_kurve,
           "Gasthaus": lay_gasthaus, "Schwarzwaldhof": lay_schwarzwaldhof, "Bushaltestelle": lay_bushaltestelle, "Fernsehturm": lay_fernsehturm, "Container": lay_container, "Schloss": lay_schloss, "Stahlwerk_Hochofen": lay_stahlwerk}
 
+# ======================= STANDSEILBAHN mit Abt'scher Ausweiche =======================
+SSB = dict(hoehe=300.0, neigung=25.0, spur=12.0, schiene=2.0,
+           wagen_l=90.0, wagen_b=26.0, wagen_h=30.0, achsstand=50.0, abteile=3,
+           e_max=17.0, uebergang=240.0, parallel=200.0, e_start=2.3,
+           seil_ab=4.0, rinne=1.6, scheibe=36.0, ablenk=45.0, ende=85.0,
+           z_tal=25.0, pfeiler_abst=110.0, rand=6.0, segment=360.0, breite_station=60.0,
+           schwelle_abst=6.0, schwelle_b=2.5,
+           lager=dict(D=10.0, B=4.0, bund_D=11.5, bund_B=1.0, bez="623ZZ / F623ZZ"),
+           halle_tal=170.0, halle_berg=170.0, halle_h=58.0)
+# hoehe = Hoehenunterschied zwischen den Schienenenden (mm), neigung = Steigung in Grad (25 Grad = 47 %)
+# spur = Spurweite (H0m 12 mm), schiene = Messing-Vierkant 2 x 2 mm
+# e_max = halber Gleisabstand in der Ausweiche, uebergang = Laenge je Uebergangsbogen, parallel = Laenge
+#   der Parallelstrecke (mind. 2 x Wagenlaenge), e_start = Beginn der Innenschienen (halber Gleisabstand)
+# seil_ab = Seil seitlich der Wagenmitte (Wagen 1 links, Wagen 2 rechts) - kreuzt so keine Schiene
+# rinne = Breite der Seilrinne im Schwellenrost, scheibe = Antriebs-/Spannscheibe, ablenk = Abstand
+#   Ablenkrollen - Scheibe, ende = Fahrbahn ueber die Schienenenden hinaus (Scheiben, Rollen)
+# Raeder: Aussen F623ZZ (Bund = Spurkranz innen) + gelaserte Bordscheibe aussen, innen 2 x 623ZZ (8 mm breit)
+
+def ssb_geo():
+    p = SSB; a = math.radians(p["neigung"]); c, sn = math.cos(a), math.sin(a)
+    Lr = p["hoehe"] / sn
+    U, P = p["uebergang"], p["parallel"]
+    if Lr / 2 < P / 2 + U + 10:
+        U = max(120.0, Lr / 2 - P / 2 - 10)
+        print(f"  Hinweis Standseilbahn: Uebergangsbogen auf {U:.0f} mm verkuerzt (Strecke zu kurz)")
+    S = Lr + 2 * p["ende"]
+    sr0, sr1 = p["ende"], p["ende"] + Lr
+    sm = (sr0 + sr1) / 2
+    rm = (p["spur"] + p["schiene"]) / 2                  # Schienenmitte ab Gleismitte
+    z0 = p["z_tal"]
+    W = lambda s, y, n=0.0: (s * c - n * sn, y, z0 + s * sn + n * c)   # n ab Fahrbahn-Unterseite
+    def e(s):
+        d = abs(s - sm)
+        if d <= P / 2: return p["e_max"]
+        if d <= P / 2 + U: return p["e_max"] * (1 + math.cos(math.pi * (d - P / 2) / U)) / 2
+        return 0.0
+    lw = p["wagen_l"]
+    sb, st = sr0 + 8 + lw / 2, sr1 - 8 - lw / 2           # Wagenmitte im Tal / am Berg
+    n_dk = T; n_rs = T + L15; n_rt = n_rs + p["schiene"]  # Fahrbahn oben, Schwellenrost oben, Schienenoberkante
+    return dict(a=a, c=c, sn=sn, Lr=Lr, U=U, P=P, S=S, sr0=sr0, sr1=sr1, sm=sm, rm=rm, z0=z0, W=W, e=e,
+                sb=sb, st=st, n_dk=n_dk, n_rs=n_rs, n_rt=n_rt,
+                n_ax=n_rt + p["lager"]["D"] / 2, n_fl=n_rt + 11.5)
+
+def ssb_schienen(g):
+    """Schienen-Mittellinien als Polylinien (s, y): Aussen 1/2 durchgehend, Innen nur in der Ausweiche."""
+    p = SSB; rm = g["rm"]; ss = list(frange(g["sr0"], g["sr1"], 2.0))
+    if ss[-1] < g["sr1"]: ss.append(g["sr1"])
+    out = {"Aussen 1": [(s, -g["e"](s) - rm) for s in ss], "Aussen 2": [(s, g["e"](s) + rm) for s in ss]}
+    for k, sg in (("Innen 1", 1), ("Innen 2", -1)):        # Innen 1 = rechte Schiene von Wagen 1
+        stuecke, cur = [], []
+        for s in ss:
+            if g["e"](s) >= p["e_start"]:
+                cur.append((s, sg * (rm - g["e"](s))))
+            elif cur:
+                stuecke.append(cur); cur = []
+        if cur: stuecke.append(cur)
+        for i, st_ in enumerate(stuecke, 1): out[f"{k}.{i}"] = st_
+    return out
+
+def ssb_seile(g):
+    p = SSB; ss = list(frange(0, g["S"], 2.0))
+    return {1: [(s, -g["e"](s) - p["seil_ab"]) for s in ss], 2: [(s, g["e"](s) + p["seil_ab"]) for s in ss]}
+
+def ssb_zapfen_y(g, s):
+    w = g["e"](s) + g["rm"] + 1
+    return (-w + 2, w - 8)
+
+def ssb_umriss(g, s0, s1, rand):
+    """Umriss der Fahrbahn zwischen s0 und s1 (lokal s, y)."""
+    p = SSB; pts_l, pts_r = [], []
+    for s in list(frange(s0, s1, 4.0)) + [s1]:
+        w = g["e"](s) + g["rm"] + 1 + rand
+        if s < g["sr0"] + 20 or s > g["sr1"] - 20: w = max(w, p["breite_station"] / 2)
+        pts_l.append((s, -w)); pts_r.append((s, w))
+    return Polygon(pts_l + pts_r[::-1]).buffer(0)
+
+def ssb_wagen(nr, g, s_c):
+    """Wagen nr (1 = links, 2 = rechts) mit Mitte bei s_c. Stufenwagen mit senkrechten Waenden."""
+    p = SSB; t = []; W = g["W"]; c, sn = g["c"], g["sn"]
+    yc = -g["e"](s_c) if nr == 1 else g["e"](s_c)
+    sg = -1 if nr == 1 else 1                              # Seite der Aussenschiene
+    lw, bw, hw, ab = p["wagen_l"], p["wagen_b"], p["wagen_h"], p["achsstand"]
+    N = f"Wagen {nr}"
+    # Rahmenwangen (parallel zur Fahrbahn, senkrecht dazu stehend), Achsen bei +-ab/2
+    nw0, nw1 = g["n_ax"] - 3.0, g["n_fl"]
+    for k, yw in ((1, -2.5), (2, 1.0)):
+        q = Teil(f"{N} - Rahmenwange {k}", box(-lw / 2 + 6, nw0, lw / 2 - 6, nw1),
+                 [Point(x, g["n_ax"]).buffer(1.5, 24) for x in (-ab / 2, ab / 2)])
+        setze(q, lambda a_, b_, yw=yw: W(s_c + a_, yc + yw, b_), (0, -1, 0))
+        t.append(q)
+    # Wagenboden parallel zur Fahrbahn
+    q = Teil(f"{N} - Untergestell", box(-lw / 2, -bw / 2, lw / 2, bw / 2), [], [[(-lw / 2 + 2, y), (lw / 2 - 2, y)] for y in (-bw / 2 + 2, bw / 2 - 2)])
+    setze(q, lambda a_, b_: W(s_c + a_, yc + b_, g["n_fl"]), (-sn, 0, c)); t.append(q)
+    # Seilhalter unter dem Boden an beiden Enden (Messinghaken 1 mm bis in die Seilrinne)
+    for k, x in ((1, -lw / 2 + 3), (2, lw / 2 - 7)):
+        q = Teil(f"{N} - Seilhalter {k}", box(0, g["n_fl"] - 6, 4, g["n_fl"]), [Point(2, g["n_fl"] - 3.5).buffer(0.55, 12)])
+        setze(q, lambda a_, b_, x=x: W(s_c + x + a_, yc + sg * p["seil_ab"] + 0.75, b_), (0, 1, 0)); t.append(q)
+    # Wagenkasten: Stufenwagen, Seitenwaende senkrecht, Unterkante = Wagenboden, Dach parallel
+    P0 = W(s_c - lw / 2, 0, g["n_fl"] + T); P1 = W(s_c + lw / 2, 0, g["n_fl"] + T)
+    x0, z0_, x1, z1_ = P0[0], P0[2], P1[0], P1[2]
+    dz = hw / c
+    umr = Polygon([(x0, z0_), (x1, z1_), (x1, z1_ + dz), (x0, z0_ + dz)])
+    ab_l = (x1 - x0) / p["abteile"]
+    fenster = []
+    for i in range(p["abteile"]):
+        xa = x0 + i * ab_l + 3; xb = xa + ab_l - 6
+        za = z0_ + (xa - x0) * (z1_ - z0_) / (x1 - x0)
+        zb = z0_ + (xb - x0) * (z1_ - z0_) / (x1 - x0)
+        fenster.append(Polygon([(xa, za + dz * 0.4), (xb, zb + dz * 0.4), (xb, zb + dz - 4), (xa, za + dz - 4)]))
+    for k, ys in ((1, -bw / 2), (2, bw / 2)):
+        q = Teil(f"{N} - Seitenwand {k}", translate(umr, -x0, -z0_), [translate(f, -x0, -z0_) for f in fenster],
+                 textur(translate(umr, -x0, -z0_).difference(unary_union([translate(f, -x0, -z0_).buffer(1) for f in fenster])), "bretter"))
+        setze(q, lambda a_, b_, ys=ys: (x0 + a_, yc + ys, z0_ + b_), (0, 1 if ys > 0 else -1, 0)); t.append(q)
+    # Stirnwaende senkrecht
+    for k, (xx, zz) in ((1, (x0, z0_)), (2, (x1, z1_))):
+        g2 = box(-bw / 2 + T, 0, bw / 2 - T, dz)
+        q = Teil(f"{N} - Stirnwand {k}", g2, [box(-bw / 2 + 5, dz * 0.4, bw / 2 - 5, dz - 4)], [])
+        setze(q, lambda a_, b_, xx=xx, zz=zz: (xx, yc + a_, zz + b_), (-1 if k == 1 else 1, 0, 0)); t.append(q)
+    # Stufenboeden (waagrecht) je Abteil
+    for i in range(p["abteile"]):
+        xa = x0 + i * ab_l; xb = xa + ab_l
+        zt = z0_ + (xb - x0) * (z1_ - z0_) / (x1 - x0)
+        q = Teil(f"{N} - Stufe {i+1}", box(0, -bw / 2 + T, ab_l, bw / 2 - T), [], [])
+        setze(q, lambda a_, b_, xa=xa, zt=zt: (xa + a_, yc + b_, zt), (0, 0, 1)); t.append(q)
+    # Dach
+    q = Teil(f"{N} - Dach", box(-lw / 2 - 2, -bw / 2 - 2, lw / 2 + 2, bw / 2 + 2), [], [[(-lw / 2, y), (lw / 2, y)] for y in frange(-bw / 2 + 2, bw / 2 - 2, 3)])
+    setze(q, lambda a_, b_: W(s_c + a_, yc + b_, g["n_fl"] + T + hw), (-sn, 0, c)); t.append(q)
+    # Raeder, Achsen (Kaufteile, nur 3D) + Bordscheiben/Stellringe (Laser)
+    L = p["lager"]; rm = g["rm"]
+    quer = lambda ctr: (lambda a_, b_: (ctr[0] + a_ * c - b_ * sn, ctr[1], ctr[2] + a_ * sn + b_ * c))
+    for k, xa in ((1, -ab / 2), (2, ab / 2)):
+        yo = yc + sg * rm; yi = yc - sg * rm
+        Pa = lambda y: W(s_c + xa, y, g["n_ax"])
+        t += drehteile.stab3d(f"{N} - Achse {k}", Pa(yc + sg * 10.5), Pa(yc - sg * 12.5), 1.5, n=8)
+        t += drehteile.stab3d(f"{N} - Rad aussen {k} (F623ZZ)", Pa(yo - sg * 2.5), Pa(yo + sg * 1.5), L["D"] / 2)
+        t += drehteile.stab3d(f"{N} - Rad innen {k} (2x 623ZZ)", Pa(yi - 4), Pa(yi + 4), L["D"] / 2)
+        q = Teil(f"{N} - Bordscheibe {k}", Point(0, 0).buffer(L["bund_D"] / 2, 48), [Point(0, 0).buffer(4.1, 48)])
+        setze(q, quer(Pa(yo + sg * 3.0)), (0, sg, 0)); t.append(q)       # aussen auf den Lageraussenring geklebt
+        for j, yy, au in ((1, yo + sg * 3.0, sg), (2, yi - sg * 5.5, -sg)):
+            q = Teil(f"{N} - Stellring {k}.{j}", Point(0, 0).buffer(3.0, 32), [Point(0, 0).buffer(1.5, 24)])
+            setze(q, quer(Pa(yy)), (0, au, 0)); t.append(q)
+    return t
+
+def standseilbahn():
+    p = SSB; g = ssb_geo(); W = g["W"]; c, sn = g["c"], g["sn"]; t = []
+    S = g["S"]; rails = ssb_schienen(g); seile = ssb_seile(g)
+    # ---- Fahrbahn in Segmenten, darauf der Schwellenrost (Schienenauflage mit Seilrinnen)
+    grenzen = [0.0]
+    while grenzen[-1] + p["segment"] < S - 40: grenzen.append(grenzen[-1] + p["segment"])
+    grenzen.append(S)
+    rinnen = unary_union([LineString(pl).buffer(p["rinne"] / 2, cap_style=2) for pl in seile.values()])
+    strg = unary_union([LineString(pl).buffer(p["schiene"] / 2, cap_style=2) for pl in rails.values()] +
+                       [LineString([(g["sr0"], 0), (g["sr1"], 0)]).buffer(0.6, cap_style=2)])
+    s_sh_b, s_sh_t = g["sr0"] - 8 - p["ablenk"], g["sr1"] + 8 + p["ablenk"]
+    s_berg = S - p["halle_berg"] / c
+    pfeiler_s = [s for s in frange(25, S - 25, p["pfeiler_abst"]) if not (abs(s - s_sh_t) < 35 or abs(s - s_sh_b) < 30)]
+    for i in range(len(grenzen) - 1):
+        s0, s1 = grenzen[i], grenzen[i + 1]
+        um = ssb_umriss(g, s0, s1, p["rand"])
+        loe = []
+        # Schlitze fuer die Pfeiler-Zapfen
+        for sp in pfeiler_s:
+            if s0 + 5 < sp < s1 - 5:
+                for yy in ssb_zapfen_y(g, sp):
+                    loe.append(box(sp - T / 2 / c - 0.15, yy, sp + T / 2 / c + T * math.tan(g["a"]) + 0.15, yy + 6))
+        if s0 < s_sh_t < s1: loe.append(Point(s_sh_t, 0).buffer(11.0, 48))       # Servohorn
+        q = Teil(f"Fahrbahn - Segment {i+1}", translate(um, -s0, 0), [translate(h, -s0, 0) for h in loe],
+                 [[(g["sr0"] - s0, 0), (g["sr0"] - s0, 3)]] if i == 0 else [])
+        setze(q, lambda a_, b_, s0=s0: W(s0 + a_, b_, 0.0), (-sn, 0, c)); t.append(q)
+        # Lasche unter dem Stoss
+        if i > 0:
+            w = ssb_umriss(g, s0 - 20, s0 + 20, p["rand"] - 2)
+            q = Teil(f"Fahrbahn - Lasche {i}", translate(w, -(s0 - 20), 0), [], [])
+            setze(q, lambda a_, b_, s0=s0: W(s0 - 20 + a_, b_, -T), (-sn, 0, c)); t.append(q)
+        # Schwellenrost
+        r0, r1 = max(s0, g["sr0"] - 4), min(s1, g["sr1"] + 4)
+        if r1 - r0 < 5: continue
+        schw = []
+        for s in frange(r0 + 1, r1 - p["schwelle_b"] - 1, p["schwelle_abst"]):
+            w = g["e"](s + 1) + g["rm"] + 1 + 3
+            schw.append(box(s, -w, s + p["schwelle_b"], w))
+        rost = unary_union(schw + [strg.intersection(box(r0, -60, r1, 60))]).difference(rinnen).intersection(box(r0, -60, r1, 60))
+        teile_r = [x for x in getattr(rost, "geoms", [rost]) if x.area > 3]
+        for j, x in enumerate(teile_r, 1):
+            eng = []
+            for nm, pl in rails.items():
+                ln = LineString(pl).intersection(x)
+                for l in getattr(ln, "geoms", [ln]):
+                    if l.length > 1: eng.append([(a_ - s0, b_) for a_, b_ in l.coords])
+            q = Teil(f"Schwellenrost {i+1}.{j}", translate(x, -s0, 0), [], eng)
+            setze(q, lambda a_, b_, s0=s0: W(s0 + a_, b_, g["n_dk"]), (-sn, 0, c)); t.append(q)
+    # ---- Messing-Schienen und Seil (nur 3D)
+    for nm, pl in rails.items():
+        pts = pl[::5] + ([pl[-1]] if (len(pl) - 1) % 5 else [])
+        for k in range(len(pts) - 1):
+            (sa, ya), (sb_, yb) = pts[k], pts[k + 1]
+            seg = drehteile.stab3d(f"Schiene {nm} 3D {k}", W(sa, ya, g["n_rs"] + 1), W(sb_, yb, g["n_rs"] + 1), 1.0, n=4)
+            for q in seg: q.mat = "metall"
+            t += seg
+    # ---- Pfeiler (senkrecht, quer zur Fahrbahn) mit Zapfen in die Fahrbahn
+    Xb0, _, Zb0 = W(s_berg, 0, 0.0)
+    z_decke = Zb0 - 1.0                                  # Oberkante Bergsockel
+    k = 0
+    for sp in pfeiler_s:
+        X, _, Z = W(sp, 0, 0.0)
+        basis = z_decke if sp > s_berg else 0.0
+        h = Z - basis
+        if h < 8: continue
+        k += 1
+        w = g["e"](sp) + g["rm"] + 1 + p["rand"] - 1
+        th = T / c - 0.2
+        g2 = unary_union([box(-w, 0, w, h)] + [box(yy, h - 0.1, yy + 6, h + th) for yy in ssb_zapfen_y(g, sp)])
+        if h > 45:
+            g2 = g2.difference(Polygon([(-w + 6, 0), (w - 6, 0), (w - 6, h * 0.5), (0, h * 0.5 + (w - 6) * 0.7), (-w + 6, h * 0.5)]))
+        q = Teil(f"Pfeiler {k}", g2, [], textur(box(-w, 0, w, h), "naturstein"))
+        setze(q, lambda a_, b_, X=X, basis=basis: (X + T / 2, a_, basis + b_), (1, 0, 0)); t.append(q)
+    # ---- Antriebsscheibe (Berg, auf dem Servohorn) und Spannscheibe (Tal, auf Spannschlitten)
+    n_sb = g["n_dk"] + 0.5                     # Berg: Scheibe auf dem Servohorn knapp ueber der Fahrbahn
+    n_st = g["n_dk"] + T + 0.5                 # Tal: Scheibe auf dem Spannschlitten
+    for nm, ss, nb in (("Bergstation - Antriebsscheibe", s_sh_t, n_sb), ("Talstation - Spannscheibe", s_sh_b, n_st)):
+        for q in seilscheibe_lagen(nm, p["scheibe"]):
+            lg = int(q.name[-1]); nn = nb + (lg - 1) * L15
+            if "Antrieb" in nm and lg == 1: q.holes = [Point(0, 0).buffer(SB["servo_horn"] / 2 + 0.2, 48)]   # Horn eingelassen
+            elif "Antrieb" in nm: q.holes = [h for h in q.holes if h.area > 20] + [Point(0, 0).buffer(1.6, 24)]
+            else: q.holes = [h for h in q.holes if h.area > 20] + [Point(0, 0).buffer(1.6 + 0.125, 24)]
+            setze(q, lambda a_, b_, ss=ss, nn=nn: W(ss + a_, b_, nn), (-sn, 0, c)); t.append(q)
+    # Ablenkrollen (F623ZZ + Bordscheibe oben, auf 3-mm-Achse senkrecht zur Fahrbahn)
+    for st_, sa, nb in (("Berg", g["sr1"] + 8, n_sb), ("Tal", g["sr0"] - 8, n_st)):
+        for k, sg in ((1, -1), (2, 1)):
+            yy = sg * (p["seil_ab"] + p["lager"]["D"] / 2)
+            t += drehteile.stab3d(f"{st_}station - Ablenkrolle {k} (F623ZZ)", W(sa, yy, nb), W(sa, yy, nb + 4), 5.0)
+            q = Teil(f"{st_}station - Ablenkrolle {k} Bordscheibe", Point(0, 0).buffer(p["lager"]["bund_D"] / 2, 48), [Point(0, 0).buffer(4.1, 48)])
+            setze(q, lambda a_, b_, sa=sa, yy=yy, nb=nb: W(sa + a_, yy + b_, nb + 4), (-sn, 0, c)); t.append(q)
+    # Spannschlitten (Tal): Platte mit Achse, gleitet zwischen zwei Leisten, Zug ueber M3-Gewindestange + Feder
+    ls = 46.0
+    q = Teil("Talstation - Spannschlitten", box(-ls / 2, -ls / 2, ls / 2, ls / 2), [Point(0, 0).buffer(1.5, 24)], [])
+    setze(q, lambda a_, b_: W(s_sh_b + a_, b_, g["n_dk"]), (-sn, 0, c)); t.append(q)
+    for k, yy in ((1, -ls / 2 - 3), (2, ls / 2)):
+        q = Teil(f"Talstation - Fuehrungsleiste {k}", box(-ls / 2 - 12, 0, ls / 2 + 6, 3.0), [], [])
+        setze(q, lambda a_, b_, yy=yy: W(s_sh_b + a_, yy + b_, g["n_dk"]), (-sn, 0, c)); t.append(q)
+    sbk = s_sh_b - ls / 2 - 12
+    q = Teil("Talstation - Spannbock", box(-ls / 2 - 3, 0, ls / 2 + 3, 9.0), [Point(0, 4.0 + T).buffer(1.7, 24)], [])
+    setze(q, lambda a_, b_: W(sbk, a_, g["n_dk"] + b_), (-c, 0, -sn)); t.append(q)
+    t.append(seil("Spannstange M3", W(sbk - 10, 0, g["n_dk"] + 4 + T), W(s_sh_b - ls / 2, 0, g["n_dk"] + 4 + T)))
+    t += drehteile.stab3d("Druckfeder", W(sbk - 9, 0, g["n_dk"] + 4 + T), W(sbk - 1 - T, 0, g["n_dk"] + 4 + T), 2.5, n=8)
+    # Servo MG996R haengt unter der Fahrbahn der Bergstation: zwei Wangen + Bruecke, Welle durch die Fahrbahn
+    sv = SB["servo"]; xs = SB["servo_achse"]
+    s_bc = s_sh_t - (sv[0] / 2 - xs)                     # Mitte Servokoerper (Welle sitzt bergseitig)
+    n_br = -9.0                                         # Oberkante Servobruecke = Auflage der Servolaschen
+    lb = SB["servo_lochabstand"] + 10
+    for k, yy, au in ((1, -sv[1] / 2 - T - 0.3, -1), (2, sv[1] / 2 + T + 0.3, 1)):
+        q = Teil(f"Bergstation - Servohalter {k}", box(-lb / 2, n_br, lb / 2, 0.0), [], [])
+        setze(q, lambda a_, b_, yy=yy: W(s_bc + a_, yy, b_), (0, au, 0)); t.append(q)
+    hl = [box(-sv[0] / 2 - 0.3, -sv[1] / 2 - 0.3, sv[0] / 2 + 0.3, sv[1] / 2 + 0.3)]
+    hl += [Point(sx * SB["servo_lochabstand"] / 2, sy * SB["servo_lochquer"] / 2).buffer(SB["servo_loch"] / 2, 16) for sx in (-1, 1) for sy in (-1, 1)]
+    br = Teil("Bergstation - Servobruecke", box(-lb / 2, -sv[1] / 2 - T - 4, lb / 2, sv[1] / 2 + T + 4), hl, [])
+    setze(br, lambda a_, b_: W(s_bc + a_, b_, n_br - T), (-sn, 0, c)); t.append(br)
+    t += drehteile.stab3d("Servo MG996R 3D", W(s_bc, 0, -1.0), W(s_bc, 0, -1.0 - SB["servo_hoehe"] + 6), 11.0, n=4)
+    # Endschalter an beiden Enden (Mikroschalter auf Halter neben dem Gleis)
+    for st_, se, yy in (("Berg", g["st"] + p["wagen_l"] / 2 + 1, p["wagen_b"] / 2 + 3), ("Tal", g["sb"] - p["wagen_l"] / 2 - 1 - 20, p["wagen_b"] / 2 + 3)):
+        q = Teil(f"{st_}station - Schalterhalter", box(0, 0, 20, 12.0),
+                 [Point(5.25, 6).buffer(1.15, 16), Point(14.75, 6).buffer(1.15, 16)], [])
+        setze(q, lambda a_, b_, se=se, yy=yy: W(se + a_, yy + b_, g["n_dk"]), (-sn, 0, c)); t.append(q)
+    # ---- Seil (nur 3D): beide Straenge um die Scheiben geschlossen
+    for nr, pl in seile.items():
+        pts = [q for q in pl if g["sr0"] - 8 <= q[0] <= g["sr1"] + 8][::10]
+        for k in range(len(pts) - 1):
+            t.append(seil(f"Seil {nr} {k}", W(pts[k][0], pts[k][1], g["n_dk"] + 0.5), W(pts[k + 1][0], pts[k + 1][1], g["n_dk"] + 0.5)))
+    for ss, sa, nb in ((s_sh_t, g["sr1"] + 8, n_sb), (s_sh_b, g["sr0"] - 8, n_st)):
+        for sg in (-1, 1):
+            t.append(seil(f"Seil Scheibe {ss:.0f} {sg}", W(sa, sg * p["seil_ab"], nb + 2.2), W(ss, sg * p["scheibe"] / 2, nb + 2.2)))
+    # ---- Wagen: Wagen 1 im Tal, Wagen 2 am Berg
+    t += ssb_wagen(1, g, g["sb"]) + ssb_wagen(2, g, g["st"])
+    # ---- Stationshallen: senkrechte Seitenwaende, Dach parallel zur Fahrbahn
+    for st_, sa_, sb2 in (("Talstation", 0.0, p["halle_tal"] / c), ("Bergstation", S - p["halle_berg"] / c, S)):
+        Xa, _, Za = W(sa_, 0, 0.0); Xb, _, Zb = W(sb2, 0, 0.0)
+        Za0 = 0.0 if st_ == "Talstation" else Za - 1.0
+        nh = p["halle_h"]
+        top = lambda X, Za=Za, Xa=Xa: Za + (X - Xa) * math.tan(g["a"]) + (nh + T) / c
+        wy = p["breite_station"] / 2 + 1.0
+        for k, yy in ((1, -wy - T), (2, wy + T)):
+            poly = Polygon([(0, 0), (Xb - Xa, 0), (Xb - Xa, top(Xb) - Za0), (0, top(Xa) - Za0)])
+            fe = [box(x, (top(Xa + x) - Za0) * 0.45, x + 12, (top(Xa + x) - Za0) - 10) for x in frange(14, Xb - Xa - 24, 26)]
+            q = Teil(f"{st_} - Seitenwand {k}", poly, fe, textur(poly.difference(unary_union([f.buffer(1.2) for f in fe])), "klinker"))
+            setze(q, lambda a_, b_, yy=yy, Xa=Xa, Za0=Za0: (Xa + a_, yy, Za0 + b_), (0, -1 if k == 1 else 1, 0)); t.append(q)
+        # Dach
+        q = Teil(f"{st_} - Dach", box(-4, -wy - T - 4, (sb2 - sa_) + 4, wy + T + 4), [], textur(box(-4, -wy - T - 4, (sb2 - sa_) + 4, wy + T + 4), "blech"))
+        setze(q, lambda a_, b_, sa_=sa_: W(sa_ + a_, b_, nh + T), (-sn, 0, c)); t.append(q)
+        # Stirnwand an der Talseite (Tal: mit Tuer), Bergseite der Bergstation geschlossen
+        if st_ == "Talstation":
+            hgt = top(Xa) - Za0
+            q = Teil(f"{st_} - Stirnwand", box(-wy - T, 0, wy + T, hgt), [box(-8, 0, 8, 26)], textur(box(-wy - T, 0, wy + T, hgt), "klinker"))
+            setze(q, lambda a_, b_: (Xa - 2, a_, Za0 + b_), (-1, 0, 0)); t.append(q)
+        else:
+            hgt = top(Xb) - Za0
+            q = Teil(f"{st_} - Stirnwand", box(-wy - T, 0, wy + T, hgt), [], textur(box(-wy - T, 0, wy + T, hgt), "klinker"))
+            setze(q, lambda a_, b_: (Xb + 2 + T, a_, Za0 + b_), (1, 0, 0)); t.append(q)
+    # Bergsockel unter der Bergstation (bis zum Boden), oben eine Decke
+    Xa, _, Za = W(s_berg, 0, 0.0); Xb = W(S, 0, 0.0)[0]
+    Bs = p["breite_station"] + 2 * T + 2
+    t += gebaeude("Bergsockel", Xb - Xa + 4, Bs, z_decke - T, 0, "naturstein", "glatt", [oeffnung((Xb - Xa) / 2, 0, 16, 26, "tuer")], [], [], [], ueberstand=0, dach=False)
+    platziere(gruppe(t, "Bergsockel"), Xa - 2, -Bs / 2, 0)
+    q = Teil("Bergsockel - Decke", box(0, 0, Xb - Xa + 4, Bs), [], [])
+    setze(q, lambda a_, b_: (Xa - 2 + a_, -Bs / 2 + b_, z_decke - T), (0, 0, 1)); t.append(q)
+    # Spurlehre (Werkzeug): 12 mm Spur, Kerben fuer die 2-mm-Schienen
+    rm = g["rm"]
+    sl = box(-rm - 5, 0, rm + 5, 14).difference(unary_union([box(sg * rm - 1.0 - 0.05, -1, sg * rm + 1.0 + 0.05, 3) for sg in (-1, 1)]))
+    t.append(Teil("Werkzeug - Spurlehre", sl, [], []))
+    return t
+
 MODELLE = {
     "Werkhalle_Blech": lambda: werkhalle(False),
     "Werkhalle_Klinker": lambda: werkhalle(True),
@@ -4521,6 +4831,7 @@ MODELLE = {
     "Signale_SMD": signale,
     "Weichenantrieb_CGleis": weichenantrieb_cgleis,
     "Riesenrad": riesenrad,
+    "Standseilbahn": standseilbahn,
     "Karussell": karussell,
     "Achterbahn": achterbahn,
 }

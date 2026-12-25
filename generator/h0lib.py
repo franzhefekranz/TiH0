@@ -528,7 +528,7 @@ def rings(poly):
         yield list(g.exterior.coords)
         for i in g.interiors: yield list(i.coords)
 
-ZUB_NAMEN = ("Anlaufscheibe", "Stellarm", "Pferd", "Riesenrad - Antrieb ", "Fuehrungsscheibe", "Seilschuh", "Fuehrung", "Schalterhalter", "Fensterrahmen", "Rolltor", "Holztor", "Tuer ", "Gondel", "Mantel", "Kuppel ")
+ZUB_NAMEN = ("Schwellenrost", "Rahmenwange", "Seilhalter", "Bordscheibe", "Anlaufscheibe", "Stellarm", "Pferd", "Riesenrad - Antrieb ", "Fuehrungsscheibe", "Seilschuh", "Fuehrung", "Schalterhalter", "Fensterrahmen", "Rolltor", "Holztor", "Tuer ", "Gondel", "Mantel", "Kuppel ")
 Z3_NAMEN = ("Antrieb - Ritzel", "Antrieb - Zahnrad", "Riesenrad - Antrieb Zahnkranz", "Riesenrad - Antrieb Ritzel")
 G3 = 3.0   # Zahnraeder immer aus 3 mm
 def ist_3mm(t):

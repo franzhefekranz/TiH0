@@ -36,6 +36,7 @@ def main():
         lauf("generator/h0_modelle.py", "--t", f"{t:g}", "--png", *a.modelle)
         if not a.modelle or "Seilbahn" in a.modelle: lauf("detail/seilbahn_detail.py", f"{t:g}")
         if not a.modelle or "Drehscheibe_Ringlokschuppen" in a.modelle: lauf("detail/drehscheibe_detail.py", f"{t:g}")
+        if not a.modelle or "Standseilbahn" in a.modelle: lauf("detail/standseilbahn_detail.py", f"{t:g}")
     lauf("detail/drehscheibe_schaltplan.py")
     for f in ("Drehscheibe_Schaltplan_Stueckliste.pdf", "Drehscheibe_Schaltplan.png", "Drehscheibe_Schaltplan_Stueckliste.png"):
         if os.path.exists(os.path.join(HIER, f)): shutil.move(os.path.join(HIER, f), os.path.join(HIER, "docs", f))

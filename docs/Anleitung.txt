@@ -512,3 +512,25 @@ C-GLEIS AUF DER DREHSCHEIBE (Stand 25.12.2026)
   - Buehnenbelag hat runde Enden, Haupttraeger sind dafuer etwas kuerzer.
   - Elektrisch nichts zu aendern: beim Maerklin-3-Leiter-System gibt es beim Wenden
     keinen Kurzschluss, Trennstellen sind nicht noetig.
+
+----------------------------------------------------------------------
+NEU: STANDSEILBAHN mit Abt'scher Ausweiche (Stand 25.12.2026)
+----------------------------------------------------------------------
+  Parameter SSB in generator/h0_modelle.py:
+    hoehe = Hoehenunterschied der Schienenenden (Standard 300 mm), neigung = 25 Grad
+    -> Schienenlaenge hoehe / sin(neigung) (710 mm), Fahrbahn + 2 x 85 mm
+    spur 12 mm (H0m), Messing-Vierkant 2 x 2 mm, Ausweiche: Gleisabstand 34 mm,
+    Uebergangsboegen 240 mm, Parallelstrecke 200 mm (mind. 2 Wagenlaengen)
+  Fahrbahn in Segmenten (max. 360 mm) mit Laschen auf Pfeilern; darauf der Schwellenrost
+  (immer 1,5 mm) mit gravierten Schienenlinien und Seilrinnen. Die Schienen werden auf
+  die Linien gebogen und geklebt; Seite 2 des Gleisplans ist der Weichenanfang 1:1.
+  Wagen 1 faehrt immer auf der linken Aussenschiene, Wagen 2 auf der rechten. Aussenraeder
+  F623ZZ (Bund innen) + Bordscheibe aussen fuehren beidseitig, Innenraeder (2 x 623ZZ,
+  8 mm breit) tragen nur und rollen ueber die Luecke am Innenschienen-Anfang.
+  Seil (Angelschnur 0,3-0,5 mm) liegt je Wagen 4 mm seitlich der Gleismitte in einer
+  Rinne und kreuzt dadurch keine Schiene; Seilhaken aus 1-mm-Messingdraht an den Wagenenden.
+  Geschlossene Seilschleife: oben ueber die Antriebsscheibe (MG996R 360 Grad auf dem Horn,
+  Servo unter der Fahrbahn der Bergstation), unten ueber die Spannscheibe auf dem
+  Spannschlitten (M3-Gewindestange + Druckfeder).
+  Endschalter oben und unten; steuerung/standseilbahn_steuerung.py faehrt hin und her.
+  Detailansichten, Gleisplan, Stueckliste: python3 detail/standseilbahn_detail.py 1.5

@@ -23,7 +23,7 @@ ergänzt. Fertige Laserdateien gibt es unter **[Releases](../../releases)** – 
 | Industrie | Werkhalle (Blech/Klinker), Kesselhaus mit Schornstein, Silo mit Verladebrücke, Sägewerk, Wassermühle, Kraftwerk, Stahlwerk mit Hochofen, Portalkran, Container, Gasometer, Kühlturm, Zeche, Ziegelei, Brauerei, Hafen, Tanklager |
 | Stadt und Dorf | Einfamilienhaus, Stadthaus, Häuserzeile, Fachwerkhaus, Hochhaus, Rathaus, Schule/Post/Polizei, Läden, Kirche, Tankstelle, Feuerwehr, Autowerkstatt/Garagen, Parkhaus, Gasthaus, Kiosk, Bushaltestelle |
 | Land und Landschaft | Schwarzwaldhof, Bauernhof-Nebengebäude, Windmühle, Windrad, Wasserturm, Fernsehturm, Schloss, Burgruine, Kapelle/Wegkreuz/Bildstock, Bootshaus/Steg, Hochsitz/Jagdhütte, Spielplatz/Schrebergarten, Felswände/Stützmauern, Zäune/Geländer, Masten/Trafoturm, Bäume, Bäume/Hecken/Sträucher |
-| Funktionsmodelle | Seilbahn (Pendelbahn, MG996R, Endschalter), Riesenrad (MG996R), Karussell, Achterbahn |
+| Funktionsmodelle | Seilbahn (Pendelbahn, MG996R, Endschalter), Standseilbahn (Abt'sche Ausweiche, H0m, MG996R), Riesenrad (MG996R), Karussell, Achterbahn |
 | Technik für TiRail | Pi-Gehäuse, Servohalter SG90, Stellpult, Weichenantrieb SG90, Signale für SMD-LEDs |
 
 ## Installation
@@ -86,6 +86,21 @@ wird ein Modell nach Änderungen in der Tabelle `parameter` neu erzeugt.
 - Anschluss: ULN2003 IN1–IN4 an GPIO 5, 12, 13, 19, Hall-Sensor an GPIO 26
 
 Weitere Steuerskripte in `steuerung/`: Seilbahn (Endschalter, Wechselbetrieb) und Riesenrad (Dauer-/Taktbetrieb).
+
+## Standseilbahn
+
+Funktionsfähige Standseilbahn mit zwei Wagen und **Abt'scher Ausweiche** (ohne bewegliche Weichenteile),
+Spur H0m (12 mm), Schienen aus **Messing-Vierkant 2 × 2 mm** auf einem gelaserten Schwellenrost.
+
+- Höhenunterschied und Steigung einstellbar: `SSB["hoehe"]` (Standard 300 mm) und `SSB["neigung"]` (25° = 47 %).
+  Daraus ergeben sich Streckenlänge, Pfeiler und Lage der Ausweiche; ist die Strecke zu kurz, werden die Übergangsbögen verkürzt.
+- Räder aus Kugellagern: außen **F623ZZ** (der Bund ist der Spurkranz) mit gelaserter Bordscheibe, innen 2 × 623ZZ als
+  8 mm breites Rad, das über die Schienenlücken der Ausweiche rollt.
+- Seil in Rinnen des Schwellenrosts, je Wagen seitlich versetzt – so kreuzt es keine Schiene.
+  Antrieb MG996R 360° unter der Fahrbahn der Bergstation, Seilspanner mit Feder in der Talstation, Endschalter.
+- `detail/standseilbahn_detail.py` erzeugt Detailansichten und `Standseilbahn_Gleisplan_Stueckliste.pdf`
+  (Übersicht, Weichenanfang 1:1 als Biegeschablone, Stückliste und Bauschritte).
+- Steuerung: [`steuerung/standseilbahn_steuerung.py`](steuerung/standseilbahn_steuerung.py)
 
 ## Weichenantrieb für C-Gleis (Thingiverse 2155183)
 
