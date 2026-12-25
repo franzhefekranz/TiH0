@@ -9,7 +9,15 @@ Zwei Saetze: ausgabe_1.5mm (1,5 mm Bambus-MDF) und ausgabe_3mm (3 mm Sperrholz/M
 Je Modell ein Ordner mit <Modell>_3D.pdf (zusammengebaute Ansichten) und je Platte
 (400 x 300 mm) einer SVG- und einer DXF-Datei.
   rot  / Layer CUT     = schneiden
-  blau / Layer ENGRAVE = gravieren / ritzen (wenig Leistung, schnell)
+  blau / Layer ENGRAVE = Liniengravur: Dachziegel, Fugen, Bretter ritzen
+                         (wenig Leistung, schnell)
+  gruen/ Layer FLAECHE = Flaechengravur: Fachwerkbalken, Spurrillen,
+                         Lampen-Kabelkanaele. Enthaelt Umriss + Schraffur
+                         (0,2-0,3 mm Abstand). In LightBurn als eigene Ebene
+                         im Modus "Linie" mit etwas mehr Leistung als ENGRAVE,
+                         oder nur die Umrisse waehlen und auf "Fuellen" stellen.
+                         Ergebnis: Balken liegen sichtbar tiefer/dunkler als
+                         die Gefache - gut fuer Lasur und Bemalung.
 Kerf-Ausgleich ist eingerechnet: 0,10 mm (1,5 mm) bzw. 0,15 mm (3 mm).
 Bei 3 mm liegen Fensterrahmen, Tore und Tueren auf eigenen Platten
 (*_Fenster_Gondeln_1.5mm_*, inkl. Biegeholz-Maentel) - die aus 1,5 mm oder duenner schneiden.

@@ -500,6 +500,11 @@ SB = dict(Lt=mm(14000), Bt=mm(10000), Ht=mm(7000), hs=60.0, hst_min=8.0, ueberho
 # hst_min = Mindesthoehe Talsockel (wird erhoeht, wenn der Servo durch den Boden ragt)
 
 L15 = 1.5   # Laufwerk, Kufen, Rollen und Gondeln immer aus 1,5 mm
+def TA():
+    """Staerke tragender/beanspruchter Teile: bei 1,5-mm-Saetzen 3 mm (eigene Sperrholzplatte), sonst T."""
+    return max(T, G3)
+def trag(t):
+    t.trag = True; return t
 
 def sb_geo():
     """Alle Hoehen und Seillinien der Seilbahn (Stationen: Tal bei x=0, Berg ab x=xab)."""
@@ -599,19 +604,20 @@ def sp_mass(g):
     """Masse des Seilspanners in der Bergstation (x in Weltkoordinaten)."""
     sl, sw, bw = 30.0, 40.0, 30.0
     xa = 12.0                                   # Achse ab Schlitten-Anfang
-    hb = g["zZb"] - 1.5 * T - 0.5 - T - (g["zfB"] + T)   # Wangen: Schlitten-Oberkante bis Oberkante Lagerplatte
+    hb = g["zZb"] - 1.5 * T - 0.5 - T - (g["zfB"] + TA())   # Wangen: Schlitten-Oberkante bis Oberkante Lagerplatte
     xl = g["xg"] - xa - 0.5                     # Fuehrungsleisten ab hier
     ll = sl + 16.0                              # Laenge Leisten (Spannweg ca. 14 mm)
     return dict(sl=sl, sw=sw, bw=bw, xa=xa, hb=hb, xl=xl, ll=ll)
 
-def lager_lagen():
-    """Anzahl Zusatzringe, damit der Lagersitz (Platte + Ringe) mindestens so dick wie das Lager ist."""
-    return max(0, math.ceil(SB["kugellager"]["B"] / T - 1e-6) - 1)
+def lager_lagen(tp=None):
+    """Anzahl Zusatzringe, damit der Lagersitz (Platte tp + Ringe) mindestens so dick wie das Lager ist."""
+    tp = TA() if tp is None else tp
+    return max(0, math.ceil((SB["kugellager"]["B"] - tp) / T - 1e-6))
 
 def lagersitz_teile(prefix):
     """Ringe fuer den Lagersitz (Bohrung = Lager-Aussen-Ø, Presssitz) + Deckel, der den Aussenring haelt."""
     D = SB["kugellager"]["D"]; ra = D / 2 + 3.0
-    t = [Teil(f"{prefix} Lagersitz {i}", Point(0, 0).buffer(ra, 48), [Point(0, 0).buffer(D / 2, 48)]) for i in range(1, lager_lagen() + 1)]
+    t = [Teil(f"{prefix} Lagersitz {i}", Point(0, 0).buffer(ra, 48), [Point(0, 0).buffer(D / 2, 48)]) for i in range(1, lager_lagen(TA()) + 1)]
     t.append(Teil(f"{prefix} Lagerdeckel", Point(0, 0).buffer(ra, 48), [Point(0, 0).buffer(D / 2 - 1.75, 48)]))
     return t
 
@@ -662,35 +668,36 @@ def seilbahn():
     br_loch = [box(sx0 - x0 - 0.2, bw / 2 - kb / 2 - 0.2, sx1 - x0 + 0.2, bw / 2 + kb / 2 + 0.2)] + \
               [Point(cxs + sx * la / 2, bw / 2 + sy * p["servo_lochquer"] / 2).buffer(p["servo_loch"] / 2, 16) for sx in (-1, 1) for sy in (-1, 1)] + \
               [Point(xa - x0, bw / 2).buffer(KL / 2, 48)]
-    t.append(Teil("Antrieb - Servobruecke", box(0, 0, xe - x0, bw), br_loch, []))
-    t.append(Teil("Antrieb - Lagerplatte", box(0, 0, 16, bw), [Point(8, bw / 2).buffer(KL / 2, 48)]))
+    t.append(trag(Teil("Antrieb - Servobruecke", box(0, 0, xe - x0, bw), br_loch, [])))
+    t.append(trag(Teil("Antrieb - Lagerplatte", box(0, 0, 16, bw), [Point(8, bw / 2).buffer(KL / 2, 48)])))
     t += lagersitz_teile("Antrieb - oben"); t += lagersitz_teile("Antrieb - unten")
     hw = g["zrad_u"] - T - 0.3 - g["zfT"]               # Wange bis Oberkante Lagerplatte
-    zl = hw - T                                          # Unterkante Lagerplatte ab Boden
-    zb_ = g["zbr"] - g["zfT"] - T
+    zl = hw - TA()                                       # Unterkante Lagerplatte ab Boden
+    zb_ = g["zbr"] - g["zfT"] - TA()
     for k in (1, 2):
         wg = box(0, 0, xe - x0, hw).difference(box(8, 3, sx0 - x0 + 6, max(4.0, zb_ - 4)))   # Fenster zum Einsehen/Verkabeln
-        t.append(Teil(f"Antrieb - Wange {k}", wg, [],
-                      [[(0, zb_), (xe - x0, zb_)], [(xe - x0 - 16, zl), (xe - x0, zl)]]))
+        t.append(trag(Teil(f"Antrieb - Wange {k}", wg, [],
+                      [[(0, zb_), (xe - x0, zb_)], [(xe - x0 - 16, zl), (xe - x0, zl)]])))
     # Seilspanner Bergstation: Schlitten mit Lagerbock fuer die Umlenkscheibe, laeuft zwischen zwei
     # Fuehrungsleisten auf dem Boden; M3-Gewindestange durch die Rueckwand, aussen Druckfeder + Raendelmutter.
     s = sp_mass(g)
     sl, sw, bwk, hb = s["sl"], s["sw"], s["bw"], s["hb"]
     fu = s["xa"] - 8.0                                  # Wangen unten bis an die Schlittenenden verbreitert
-    sz = [box(xx + 4.0, yy - T / 2 - 0.05, xx + 8.0, yy + T / 2 + 0.05)      # Schlitze fuer die Wangenzapfen
-          for xx in (-fu + 1.0, 16 + fu - 5.0) for yy in (sw / 2 - bwk / 2 - T / 2, sw / 2 + bwk / 2 + T / 2)]
-    t.append(Teil("Seilspanner - Schlitten", box(0, 0, sl, sw), [Point(s["xa"], sw / 2).buffer(KL / 2, 48)] + sz,
-                  [[(0, (sw - bwk) / 2 - T / 2), (sl, (sw - bwk) / 2 - T / 2)], [(0, (sw + bwk) / 2 + T / 2), (sl, (sw + bwk) / 2 + T / 2)]]))
-    lp = unary_union([box(0, 0, 16, bwk)] + [box(a0, y0, a0 + 4, y0 + T) for a0 in (3.0, 9.0) for y0 in (-T, bwk)])   # Zapfen in die Wangen
-    t.append(Teil("Seilspanner - Lagerplatte", lp, [Point(8, bwk / 2).buffer(KL / 2, 48)]))
+    ta = TA()
+    sz = [box(xx + 4.0, yy - ta / 2 - 0.05, xx + 8.0, yy + ta / 2 + 0.05)    # Schlitze fuer die Wangenzapfen
+          for xx in (-fu + 1.0, 16 + fu - 5.0) for yy in (sw / 2 - bwk / 2 - ta / 2, sw / 2 + bwk / 2 + ta / 2)]
+    t.append(trag(Teil("Seilspanner - Schlitten", box(0, 0, sl, sw), [Point(s["xa"], sw / 2).buffer(KL / 2, 48)] + sz,
+                  [[(0, (sw - bwk) / 2 - ta / 2), (sl, (sw - bwk) / 2 - ta / 2)], [(0, (sw + bwk) / 2 + ta / 2), (sl, (sw + bwk) / 2 + ta / 2)]])))
+    lp = unary_union([box(0, 0, 16, bwk)] + [box(a0, y0, a0 + 4, y0 + ta) for a0 in (3.0, 9.0) for y0 in (-ta, bwk)])   # Zapfen in die Wangen
+    t.append(trag(Teil("Seilspanner - Lagerplatte", lp, [Point(8, bwk / 2).buffer(KL / 2, 48)])))
     t += lagersitz_teile("Seilspanner - oben"); t += lagersitz_teile("Seilspanner - unten")
     t.append(Teil("Seilspanner - Stellring", Point(0, 0).buffer(4.5, 32), [Point(0, 0).buffer(p["achse"] / 2 + 0.05, 24)]))
     for k in (1, 2):
         wg = Polygon([(-fu, 0), (16 + fu, 0), (16, hb + 1.0), (0, hb + 1.0)])
         wg = wg.difference(Polygon([(-fu + 6, 4), (16 + fu - 6, 4), (12, hb - 6), (4, hb - 6)]))
-        wg = unary_union([wg, box(-fu + 1.0, -T, -fu + 5.0, 0.01), box(16 + fu - 5.0, -T, 16 + fu - 1.0, 0.01)])   # Zapfen in den Schlitten
-        t.append(Teil(f"Seilspanner - Wange {k}", wg,
-                      [box(a0 - 0.05, hb - T - 0.05, a0 + 4.05, hb + 0.05) for a0 in (3.0, 9.0)]))          # Schlitze fuer die Lagerplatte
+        wg = unary_union([wg, box(-fu + 1.0, -ta, -fu + 5.0, 0.01), box(16 + fu - 5.0, -ta, 16 + fu - 1.0, 0.01)])   # Zapfen in den Schlitten
+        t.append(trag(Teil(f"Seilspanner - Wange {k}", wg,
+                      [box(a0 - 0.05, hb - ta - 0.05, a0 + 4.05, hb + 0.05) for a0 in (3.0, 9.0)])))          # Schlitze fuer die Lagerplatte
     t.append(Teil("Seilspanner - Spannbock", box(-bwk / 2, 0, bwk / 2, 12), [Point(0, 6).buffer(1.65, 24)]))
     # Knotenbleche: Wangen innen gegen Lagerplatte (oben) und Schlitten (unten) abgestuetzt
     kn = 8.0
@@ -699,7 +706,7 @@ def seilbahn():
             t.append(Teil(f"Seilspanner - Knotenblech oben {w_}.{k}", Polygon([(0, 0), (kn, 0), (0, -kn)]).buffer(-0.01)))
             t.append(Teil(f"Seilspanner - Knotenblech unten {w_}.{k}", Polygon([(0, 0), (kn, 0), (0, kn)]).buffer(-0.01)))
     for k in (1, 2):
-        t.append(Teil(f"Seilspanner - Distanzleiste {k}", box(0, 0, s["ll"], 4)))
+        t.append(trag(Teil(f"Seilspanner - Distanzleiste {k}", box(0, 0, s["ll"], 4))))
         t.append(Teil(f"Seilspanner - Deckleiste {k}", box(0, 0, s["ll"], 6), [], [[(0, 2), (s["ll"], 2)]]))
     # Stuetzen und Einfahrten: Querjoch + je Strang ein Seilschuh (Kufe + Zugseilrollen)
     kw = 2 * (sp - 0.75 - 2 * L15)
@@ -1995,8 +2002,9 @@ def ds_p():
 def ds_mass():
     """Hoehen des Antriebs unter dem Grubenboden (Boden = z 0..T)."""
     p = DS; kl = p["kugellager"]
-    n_ls = math.ceil(kl["B"] / T - 0.01)               # Lagen Lagersitz
-    z_deckel = -(n_ls + 1) * T                         # Unterkante Lagerdeckel
+    ta = TA()
+    n_ls = math.ceil(kl["B"] / ta - 0.01)              # Lagen Lagersitz (3 mm)
+    z_deckel = -(n_ls + 1) * ta                        # Unterkante Lagerdeckel
     z_rad_o = z_deckel - 0.5; z_rad_u = z_rad_o - G3
     z_mp = z_rad_u - p["motor"]["ritzel_ab_flansch"]   # Oberkante Motorplatte = Motorflansch
     a = (p["ritzel"] + p["rad"]) * p["modul"] / 2     # Achsabstand Rad - Ritzel
@@ -2008,8 +2016,8 @@ def ds_antrieb_teile():
     p = DS; mo = p["motor"]; g = ds_mass(); t = []
     kl = p["kugellager"]
     for k in range(1, g["n_ls"] + 1):
-        t.append(Teil(f"Antrieb - Lagersitz {k}", Point(0, 0).buffer(10, 64), [Point(0, 0).buffer(kl["D"] / 2 - 0.05, 64)]))
-    t.append(Teil("Antrieb - Lagerdeckel", Point(0, 0).buffer(10, 64), [Point(0, 0).buffer(3.0, 48)]))
+        t.append(trag(Teil(f"Antrieb - Lagersitz {k}", Point(0, 0).buffer(10, 64), [Point(0, 0).buffer(kl["D"] / 2 - 0.05, 64)])))
+    t.append(trag(Teil("Antrieb - Lagerdeckel", Point(0, 0).buffer(10, 64), [Point(0, 0).buffer(3.0, 48)])))
     rad = zahnrad("Antrieb - Zahnrad", p["rad"], p["modul"], 3.0)
     rad.holes.append(Point(-p["magnet_r"], 0).buffer(1.55, 24))           # Magnet 3x2 mm fuer den Nullpunkt
     t.append(rad)
@@ -2023,33 +2031,33 @@ def ds_antrieb_teile():
     hl = [Point(a, 0).buffer(mo["bund"] / 2 + 0.3, 48)]
     hl += [Point(xm, s * mo["lochabstand"] / 2).buffer(mo["loch"] / 2, 32) for s in (-1, 1)]
     hl += [box(-p["magnet_r"] - 0.6, -2.0, -p["magnet_r"] + 0.6, 2.0)]   # Schlitz fuer die Beinchen des Hall-Sensors
-    t.append(Teil("Antrieb - Motorplatte", mp, hl, [[(xm - 14, 0), (xm + 14, 0)], [(xm, -14), (xm, 14)]]))
+    t.append(trag(Teil("Antrieb - Motorplatte", mp, hl, [[(xm - 14, 0), (xm + 14, 0)], [(xm, -14), (xm, 14)]])))
     n_s = max(1, int((mo["ritzel_ab_flansch"] - 1.5 - 1.5) // T))
     for k in range(1, n_s + 1):
         t.append(Teil(f"Antrieb - Sensorhalter {k}", box(-4, -4, 4, 4), [box(-0.6, -2.0, 0.6, 2.0)]))
-    h = -(g["z_mp"] - T)
+    h = -(g["z_mp"] - TA())
     for k in (1, 2):
-        t.append(Teil(f"Antrieb - Wange {k}", box(0, 0, g["x1"] - g["x0"], h), [], []))
+        t.append(trag(Teil(f"Antrieb - Wange {k}", box(0, 0, g["x1"] - g["x0"], h), [], [])))
     return t
 
 def lay_ds_antrieb(t):
     p = DS; mo = p["motor"]; g = ds_mass(); kl = p["kugellager"]
     for k in range(1, g["n_ls"] + 1):
-        for q in finde(t, f"Antrieb - Lagersitz {k}"): setze(q, lambda x, y, k=k: (x, y, -k * T), (0, 0, 1))
+        for q in finde(t, f"Antrieb - Lagersitz {k}"): setze(q, lambda x, y, k=k: (x, y, -k * TA()), (0, 0, 1))
     for q in finde(t, "Antrieb - Lagerdeckel"): setze(q, lambda x, y: (x, y, g["z_deckel"]), (0, 0, 1))
     for q in finde(t, "Antrieb - Zahnrad"): setze(q, lambda x, y: (x, y, g["z_rad_u"]), (0, 0, 1))
     for q in finde(t, "Antrieb - Ritzel"): setze(q, lambda x, y: (g["a"] + x, y, g["z_rad_u"]), (0, 0, 1))
     zk = T + g["n_k"] * T
     for q in finde(t, "Antrieb - Anlaufscheibe"): setze(q, lambda x, y: (x, y, zk), (0, 0, 1))
-    for q in finde(t, "Antrieb - Motorplatte"): setze(q, lambda x, y: (x, y, g["z_mp"] - T), (0, 0, 1))
+    for q in finde(t, "Antrieb - Motorplatte"): setze(q, lambda x, y: (x, y, g["z_mp"] - TA()), (0, 0, 1))
     for k in range(1, 9):
         for q in finde(t, f"Antrieb - Sensorhalter {k}"): setze(q, lambda x, y, k=k: (-p["magnet_r"] + x, y, g["z_mp"] + (k - 1) * T), (0, 0, 1))
     for k, s in ((1, -1), (2, 1)):
         for q in finde(t, f"Antrieb - Wange {k}"):
-            setze(q, lambda x, y, s=s: (g["x0"] + x, s * g["wy"], g["z_mp"] - T + y), (0, s, 0))
+            setze(q, lambda x, y, s=s: (g["x0"] + x, s * (g["wy"] + TA()), g["z_mp"] - TA() + y), (0, s, 0))
     # Kaufteile nur in 3D
     t += drehteile.stab3d("Antrieb - Kugellager 623ZZ", (0, 0, -kl["B"]), (0, 0, 0), kl["D"] / 2)
-    zf = g["z_mp"] - T
+    zf = g["z_mp"] - TA()
     t += drehteile.stab3d("Antrieb - Schrittmotor 28BYJ-48", (g["xm"], 0, zf - mo["hoehe"]), (g["xm"], 0, zf), mo["koerper"] / 2)
     t += drehteile.stab3d("Antrieb - Motorwelle", (g["a"], 0, g["z_mp"]), (g["a"], 0, g["z_rad_u"] + G3), mo["welle"] / 2)
     n_s = len(finde(t, "Antrieb - Sensorhalter"))
@@ -3248,11 +3256,64 @@ def bootshaus():
         t.append(Teil(f"Steg - Pfahl {k}", box(0, 0, 2, 14)))
     for k in (1, 2):
         t.append(Teil(f"Steg - Gelaender {k}", zaun_gelaender(Ls, mm(1000))))
-    hull = lambda s: Polygon([(0, 0), (mm(4000) * s, mm(700) * s), (mm(4500) * s, 0), (mm(4000) * s, -mm(700) * s)]).buffer(0)
-    for b in (1, 2):
-        for k, s in enumerate((1.0, 0.85, 0.7), 1):
-            t.append(Teil(f"Boot {b} Lage {k}", hull(s), [hull(s).buffer(-1.6)] if k == 1 else [], []))
-        t.append(Teil(f"Boot {b} Sitzbank", box(0, 0, mm(1200), 2)))
+    t += boot("Boot 1", "ruderboot") + boot("Boot 2", "ruderboot") + boot("Boot 3", "kanadier")
+    return t
+
+def boot(name, art="ruderboot"):
+    """Boot aus gestapelten Lagen (Brot-und-Butter-Bauweise): Boden voll, darueber Ringe mit 1,2 mm Wand -
+    die Lagenkanten ergeben das Klinker-Bild. Ruderboot mit Spiegelheck, Duchten und Riemen; Kanadier spitz an beiden Enden.
+    Immer aus 1,5 mm (am besten Sperrholz); Teile liegen fertig im Wasser auf Hoehe 0."""
+    if art == "kanadier":
+        L, Bm, nl, heck = mm(4800), mm(900), 3, 0.0
+    else:
+        L, Bm, nl, heck = mm(4500), mm(1550), 4, 0.55
+    def halbbreite(x, f):
+        u = min(1.0, max(0.0, x / L))               # 0 = Heck, 1 = Bug
+        if art == "kanadier":
+            return Bm / 2 * f * max(0.0, math.sin(math.pi * u)) ** 0.8
+        bug = max(0.0, math.sin(min(1.0, (1 - u) / 0.62) * math.pi / 2)) ** 0.9
+        hk = heck + (1 - heck) * math.sin(min(1.0, u / 0.38) * math.pi / 2)
+        return Bm / 2 * f * bug * hk
+    def umriss(f, kuerzer):
+        xa = kuerzer * (1.0 if art == "kanadier" else 0.2); xb = L - kuerzer
+        pts = [(xa + (xb - xa) * i / 40, 0.0) for i in range(41)]
+        pts = [(x, max(halbbreite(x, f), 0.05)) for x, _ in pts]
+        return Polygon(pts + [(x, -y) for x, y in reversed(pts)]).buffer(0)
+    t = []
+    for k in range(1, nl + 1):
+        u = k / nl
+        f = 0.55 + 0.45 * math.sin(u * math.pi / 2)          # Rumpf wird nach oben breiter
+        kz = (1 - u) * mm(500)                                # unten kuerzer (Steven fallen schraeg ab)
+        g = umriss(f, kz)
+        loe = [g.buffer(-1.2)] if k > 1 and g.buffer(-1.2).area > 1 else []
+        q = Teil(f"{name} - Lage {k}", g, loe, [])
+        setze(q, lambda a, b, k=k: (a, b, (k - 1) * L15), (0, 0, 1)); t.append(q)
+    zt = nl * L15
+    if art == "kanadier":
+        for i, x in enumerate((L * 0.33, L * 0.67), 1):
+            w = 2 * halbbreite(x, 1.0) - 2.4
+            q = Teil(f"{name} - Sitz {i}", box(-1.0, -w / 2, 1.0, w / 2), [], [])
+            setze(q, lambda a, b, x=x: (x + a, b, zt - L15), (0, 0, 1)); t.append(q)
+        pad = unary_union([box(0, -0.5, mm(1100), 0.5), affinity.scale(Point(0, 0).buffer(1, 24), 3.5, 1.6).buffer(0)])
+        pad = affinity.translate(pad, 0, 0)
+        q = Teil(f"{name} - Paddel", unary_union([box(0, -0.45, mm(1150), 0.45), affinity.translate(affinity.scale(Point(0, 0).buffer(1, 24), 4.0, 1.7), mm(1150) + 3.0, 0)]), [], [])
+        setze(q, lambda a, b: (L * 0.2 + a, b + 1.0, zt), (0, 0, 1)); t.append(q)
+    else:
+        for i, x in enumerate((L * 0.28, L * 0.55), 1):        # Duchten (Sitzbaenke)
+            w = 2 * halbbreite(x, 1.0) - 2.4
+            q = Teil(f"{name} - Ducht {i}", box(-1.6, -w / 2, 1.6, w / 2), [], [[(-1.6, 0), (1.6, 0)]])
+            setze(q, lambda a, b, x=x: (x + a, b, zt - L15), (0, 0, 1)); t.append(q)
+        hs = 2 * halbbreite(0.3, 1.0)
+        q = Teil(f"{name} - Heckbank", box(0, -hs / 2 + 1.2, 4.0, hs / 2 - 1.2), [], [])
+        setze(q, lambda a, b: (1.2 + a, b, zt - 2 * L15), (0, 0, 1)); t.append(q)
+        for i, sg in enumerate((-1, 1), 1):                    # Riemen liegen im Boot
+            r = unary_union([box(0, -0.45, mm(2200), 0.45), Polygon([(mm(2200), -0.45), (mm(2200) + 8, -1.4), (mm(2200) + 9.5, 0), (mm(2200) + 8, 1.4), (mm(2200), 0.45)])])
+            q = Teil(f"{name} - Riemen {i}", r, [], [])
+            setze(q, lambda a, b, sg=sg: (L * 0.12 + a, sg * 2.2 + b, zt + 0.2), (0, 0, 1)); t.append(q)
+        for i, x in enumerate((L * 0.42,), 1):                 # Dollen als kleine Kloetze auf dem Dollbord
+            for sg in (-1, 1):
+                q = Teil(f"{name} - Dolle {'L' if sg < 0 else 'R'}", box(-1.0, -0.6, 1.0, 0.6), [], [])
+                setze(q, lambda a, b, x=x, sg=sg: (x + a, sg * (halbbreite(x, 1.0) - 0.6) + b, zt), (0, 0, 1)); t.append(q)
     return t
 
 def lay_bootshaus(t):
@@ -3265,10 +3326,8 @@ def lay_bootshaus(t):
         for q in finde(t, f"Steg - Pfahl {k}"): setze(q, lambda a, b, x=x, y=y: (x + a, y, -4 + b), (0, -1, 0))
     for k, y in ((1, y0), (2, y0 + Bs)):
         for q in finde(t, f"Steg - Gelaender {k}"): setze(q, lambda a, b, y=y: (-30 + a, y, 10 + T + b), (0, -1, 0))
-    for b in (1, 2):
-        for k in (1, 2, 3):
-            s = (1.0, 0.85, 0.7)[k - 1]
-            for q in finde(t, f"Boot {b} Lage {k}"): setze(q, lambda x, y, b=b, k=k, s=s: (20 + (b - 1) * 45 + x + (1 - s) * mm(2250), -40 + y, 2 - k * T + 3 * T), (0, 0, 1))
+    for b, (x, y, dr) in enumerate(((20.0, -40.0, 8.0), (62.0, -44.0, -5.0), (40.0, -62.0, 15.0)), 1):
+        platziere(gruppe(t, f"Boot {b}"), x, y, 0.6, dr)
 
 # ---------- Hochsitz, Jagdhuette, Holzpolter ----------
 def jagd():
@@ -3486,19 +3545,19 @@ def servo_halter_teile(nr):
     t = []
     bl, bb = 50.0, 28.0
     dl, dw = p["draht_langloch"]
-    slots = [box(bl / 2 - 9, 6 - T / 2, bl / 2 - 3, 6 + T / 2), box(bl / 2 + 3, 6 - T / 2, bl / 2 + 9, 6 + T / 2),
-             box(6 - T / 2, 10, 6 + T / 2, 18), box(bl - 6 - T / 2, 10, bl - 6 + T / 2, 18)]
+    slots = [box(bl / 2 - 9, 6 - TA() / 2, bl / 2 - 3, 6 + TA() / 2), box(bl / 2 + 3, 6 - TA() / 2, bl / 2 + 9, 6 + TA() / 2),
+             box(6 - TA() / 2, 10, 6 + TA() / 2, 18), box(bl - 6 - TA() / 2, 10, bl - 6 + TA() / 2, 18)]
     hol = [Point(x, bb - 6).buffer(p["schraube"] / 2, 24) for x in (6, bl - 6)] + slots + \
-          [box(bl / 2 - kl / 2 + p["achse"] - dl / 2, 6 + T / 2 + p["hebel"] - dw / 2, bl / 2 - kl / 2 + p["achse"] + dl / 2, 6 + T / 2 + p["hebel"] + dw / 2)]
+          [box(bl / 2 - kl / 2 + p["achse"] - dl / 2, 6 + TA() / 2 + p["hebel"] - dw / 2, bl / 2 - kl / 2 + p["achse"] + dl / 2, 6 + TA() / 2 + p["hebel"] + dw / 2)]
     xa = bl / 2 - kl / 2 + p["achse"]
-    t.append(Teil(f"Servohalter {nr} - Grundplatte", box(0, 0, bl, bb), hol, [[(xa, 6 + T / 2 + 1), (xa, 6 + T / 2 + p["hebel"] - dw / 2 - 0.5)]]))
+    t.append(trag(Teil(f"Servohalter {nr} - Grundplatte", box(0, 0, bl, bb), hol, [[(xa, 6 + TA() / 2 + 1), (xa, 6 + TA() / 2 + p["hebel"] - dw / 2 - 0.5)]])))
     hh = 34.0
-    g = unary_union([box(0, 0, bl, hh), box(bl / 2 - 9, -T, bl / 2 - 3, 0.01), box(bl / 2 + 3, -T, bl / 2 + 9, 0.01)])
+    g = unary_union([box(0, 0, bl, hh), box(bl / 2 - 9, -TA(), bl / 2 - 3, 0.01), box(bl / 2 + 3, -TA(), bl / 2 + 9, 0.01)])
     ho = [box(bl / 2 - kl / 2, hh - 8 - kb, bl / 2 + kl / 2, hh - 8), Point(bl / 2 - la / 2, hh - 8 - kb / 2).buffer(p["loch"] / 2, 16),
-          Point(bl / 2 + la / 2, hh - 8 - kb / 2).buffer(p["loch"] / 2, 16), box(4, 4, 6, 4 + T), box(bl - 6, 4, bl - 4, 4 + T)]
-    t.append(Teil(f"Servohalter {nr} - Servoplatte", g, ho, [[(bl / 2 - kl / 2 + p["achse"], hh - 8 - kb - 2), (bl / 2 - kl / 2 + p["achse"], hh - 8 - kb - 5)]]))
+          Point(bl / 2 + la / 2, hh - 8 - kb / 2).buffer(p["loch"] / 2, 16), box(4, 4, 6, 4 + TA()), box(bl - 6, 4, bl - 4, 4 + TA())]
+    t.append(trag(Teil(f"Servohalter {nr} - Servoplatte", g, ho, [[(bl / 2 - kl / 2 + p["achse"], hh - 8 - kb - 2), (bl / 2 - kl / 2 + p["achse"], hh - 8 - kb - 5)]])))
     for k in (1, 2):
-        t.append(Teil(f"Servohalter {nr} - Knotenblech {k}", unary_union([Polygon([(0, 0), (12, 0), (0, 22)]), box(4, -T, 12, 0.01)])))
+        t.append(trag(Teil(f"Servohalter {nr} - Knotenblech {k}", unary_union([Polygon([(0, 0), (12, 0), (0, 22)]), box(4, -TA(), 12, 0.01)]))))
     return t
 
 def servo_halter():
@@ -3513,12 +3572,12 @@ def lay_servo_halter(t):
     p = SV; kl, kb = p["koerper"]; bl, bb, hh = 50.0, 28.0, 34.0
     for i in range(1, p["anzahl"] + 1):
         x0 = (i - 1) % 4 * 70.0; y0 = (i - 1) // 4 * 60.0
-        for q in finde(t, f"Servohalter {i} - Grundplatte"): setze(q, lambda a, b, x0=x0, y0=y0: (x0 + a, y0 + b, hh + T), (0, 0, 1))
-        for q in finde(t, f"Servohalter {i} - Servoplatte"): setze(q, lambda a, b, x0=x0, y0=y0: (x0 + a, y0 + 6 - T / 2, hh + T - b), (0, -1, 0))
-        for k, x in ((1, 6 - T / 2), (2, bl - 6 - T / 2)):
-            for q in finde(t, f"Servohalter {i} - Knotenblech {k}"): setze(q, lambda a, b, x0=x0, y0=y0, x=x: (x0 + x, y0 + 6 + T / 2 + a, hh + T - b))
+        for q in finde(t, f"Servohalter {i} - Grundplatte"): setze(q, lambda a, b, x0=x0, y0=y0: (x0 + a, y0 + b, hh + TA()), (0, 0, 1))
+        for q in finde(t, f"Servohalter {i} - Servoplatte"): setze(q, lambda a, b, x0=x0, y0=y0: (x0 + a, y0 + 6 - TA() / 2, hh + TA() - b), (0, -1, 0))
+        for k, x in ((1, 6 - TA() / 2), (2, bl - 6 - TA() / 2)):
+            for q in finde(t, f"Servohalter {i} - Knotenblech {k}"): setze(q, lambda a, b, x0=x0, y0=y0, x=x: (x0 + x, y0 + 6 + TA() / 2 + a, hh + TA() - b))
         sv = Teil(f"SG90 3D {i}", box(0, 0, kl, 22.7)); sv.nur3d = True; sv.mat = "fenster"
-        sv.pose = lambda a, b, x0=x0, y0=y0: (x0 + bl / 2 - kl / 2 + a, y0 + 6 + T / 2 + 6, hh + T - (hh - 8) + kb - b * 0.5); t.append(sv)
+        sv.pose = lambda a, b, x0=x0, y0=y0: (x0 + bl / 2 - kl / 2 + a, y0 + 6 + TA() / 2 + 6, hh + TA() - (hh - 8) + kb - b * 0.5); t.append(sv)
 
 # ---------- Gleisbildstellpult ----------
 GBS = dict(breite=300.0, tiefe=180.0, hinten=80.0, vorn=25.0, raster=20.0, taster=7.2, led=5.1,
@@ -3532,7 +3591,7 @@ def stellpult():
     r = p["raster"]; ox, oy = (W - 14 * r) / 2, (sl - 7 * r) / 2
     P = lambda c: (ox + c[0] * r, oy + c[1] * r)
     spur = unary_union([LineString([P(a), P(b)]).buffer(1.6, cap_style=2) for a, b in p["gleise"]])
-    eng = schraffur(spur, 0.25) + [list(g.exterior.coords) for g in geoms(spur)]
+    eng = flaeche(spur, 0.25)
     hol = [Point(*P(c)).buffer(p["taster"] / 2, 32) for c in p["taster_pos"]] + [Point(*P(c)).buffer(p["led"] / 2, 24) for c in p["led_pos"]]
     for c in p["taster_pos"]:
         eng.append(list(Point(*P(c)).buffer(p["taster"] / 2 + 2, 32).exterior.coords))
@@ -3564,19 +3623,19 @@ def weichenantrieb():
 
 def lay_weichenantrieb(t):
     p = SV; kl, kb = p["koerper"]; bl, bb, hh = 50.0, 28.0, 34.0
-    zb = hh + T
+    zb = hh + TA()
     for q in finde(t, "Servohalter 1 - Grundplatte"): setze(q, lambda a, b: (a, b, zb), (0, 0, -1))
-    for q in finde(t, "Servohalter 1 - Servoplatte"): setze(q, lambda a, b: (a, 6 - T / 2, zb - b))
-    for k, x in ((1, 6 - T / 2), (2, bl - 6 - T / 2)):
-        for q in finde(t, f"Servohalter 1 - Knotenblech {k}"): setze(q, lambda a, b, x=x: (x, 6 + T / 2 + a, zb - b))
-    z_lo = zb - (hh - 8); x0 = bl / 2 - kl / 2; ys = 6 + T / 2
-    t += quader3d("SG90 Unterteil", x0, ys - T - 15.9, z_lo, kl, 15.9 + T, kb, "servo")
+    for q in finde(t, "Servohalter 1 - Servoplatte"): setze(q, lambda a, b: (a, 6 - TA() / 2, zb - b))
+    for k, x in ((1, 6 - TA() / 2), (2, bl - 6 - TA() / 2)):
+        for q in finde(t, f"Servohalter 1 - Knotenblech {k}"): setze(q, lambda a, b, x=x: (x, 6 + TA() / 2 + a, zb - b))
+    z_lo = zb - (hh - 8); x0 = bl / 2 - kl / 2; ys = 6 + TA() / 2
+    t += quader3d("SG90 Unterteil", x0, ys - TA() - 15.9, z_lo, kl, 15.9 + TA(), kb, "servo")
     t += quader3d("SG90 Laschen", x0 - 4.7, ys, z_lo, kl + 9.4, 2.5, kb, "servo")
     t += quader3d("SG90 Oberteil", x0, ys + 2.5, z_lo, kl, 4.3, kb, "servo")
-    xa = x0 + p["achse"]; zm = z_lo + kb / 2; yh = 6 + T / 2 + p["hebel"]
+    xa = x0 + p["achse"]; zm = z_lo + kb / 2; yh = 6 + TA() / 2 + p["hebel"]
     t += quader3d("SG90 Welle", xa - 2, ys + 6.8, zm - 2, 4, yh - ys - 6.8, 4, "weiss")
     t += quader3d("Servohebel", xa - 2, yh, zm - 2, 4, 1.2, 16, "weiss")
-    t.append(seil("Stelldraht", (xa, yh + 0.6, zm + 13), (xa, yh + 0.6, zb + T + 20)))
+    t.append(seil("Stelldraht", (xa, yh + 0.6, zm + 13), (xa, yh + 0.6, zb + TA() + 20)))
 
 SIG = dict(led=(1.6, 0.8), licht=1.0, kanal=0.8, mast_b=3.5, fuss=8.0, anzahl=2)
 # led = SMD-Bauform (0603: 1,6 x 0,8 mm; 0402: 1,0 x 0,5 mm), licht = Lichtpunkt-Durchmesser,
@@ -3613,7 +3672,7 @@ def signale():
             nm = f"{typ} {n}"
             bot = prof.bounds[1]
             rille = unary_union([LineString([(x, y), (0, y - 1.5), (0, bot - 1)]).buffer(p["kanal"] / 2) for x, y in leds]).intersection(prof.buffer(-0.3))
-            eng = schraffur(rille, 0.2) + [l for g in geoms(rille) if g.geom_type == "Polygon" for l in [list(g.exterior.coords)]]
+            eng = flaeche(rille, 0.2)
             t.append(Teil(f"{nm} - Rueckwand", prof, [], eng))
             t.append(Teil(f"{nm} - LED-Lage", prof, [box(x - lw / 2 - 0.1, y - lh / 2 - 0.1, x + lw / 2 + 0.1, y + lh / 2 + 0.1) for x, y in leds], []))
             feng = []
@@ -3641,6 +3700,104 @@ def lay_signale(t):
                 for q in finde(t, f"{nm} - Schute {i}"):
                     setze(q, lambda a, b, lx=lx, ly=ly, x=x: (x + lx + a, -b * 0.4, ly + b * 0.2 + 0.2))
             x += 20.0
+
+# ======================= STRASSENLAMPEN mit vorverdrahteten SMD-LEDs =======================
+LAMPEN = dict(anzahl=dict(Peitsche=4, Pilz=4, Kandelaber=4, Wand=4, Doppel=2), led=(1.6, 0.8), kanal=0.6, fuss=8.0)
+# anzahl je Bauform; led = SMD-Bauform (0603: 1,6 x 0,8 mm, 0402: 1,0 x 0,5 mm); kanal = Drahtkanal in der LED-Lage
+# Aufbau wie die SMD-Signale: Rueckwand - LED-Lage (Kanal + LED-Tasche) - Front, immer 1,5 mm (am besten Sperrholz/MDF)
+# Die LED liegt in der Leuchte mit der Lichtseite nach unten; das Licht tritt durch den Lichtschlitz an der Unterseite aus.
+
+def _mast(h0, h1, b0, b1):
+    """Mast als Trapez von Hoehe h0 (Breite b0) bis h1 (Breite b1)."""
+    return Polygon([(-b0 / 2, h0), (b0 / 2, h0), (b1 / 2, h1), (-b1 / 2, h1)])
+
+def lampen_profil(art):
+    """Seitenansicht (Silhouette), LED-Positionen (Mitte der LED, Lichtaustritt nach unten) und Drahtweg."""
+    f = LAMPEN["fuss"]
+    if art == "Peitsche":                        # Peitschenleuchte, Mast 8 m, Ausleger 1,8 m
+        H = mm(8000); R = 10.0; A = mm(1800)
+        mast = _mast(-f, H - R, 3.0, 2.2)
+        bogen = LineString([(0, H - R)] + [(R - R * math.cos(math.radians(a)), H - R + R * math.sin(math.radians(a))) for a in range(0, 91, 10)] + [(A, H)]).buffer(1.1)
+        kopf = box(A - 6, H - 2.6, A + 9, H + 0.8).buffer(0.6, join_style=1)
+        led = [(A + 1.5, H - 2.6 + 0.9)]
+        weg = [[led[0], (A, H), (R, H), (0, H - R), (0, -f)]]
+        prof = unary_union([mast, bogen, kopf])
+    elif art == "Doppel":                        # Doppelausleger (Bahnhofstrasse, Platz)
+        H = mm(8000); R = 8.0; A = mm(1600)
+        mast = _mast(-f, H - R, 3.2, 2.4)
+        teile = [mast]; led = []; weg = []
+        for sg in (-1, 1):
+            bg = LineString([(0, H - R)] + [(sg * (R - R * math.cos(math.radians(a))), H - R + R * math.sin(math.radians(a))) for a in range(0, 91, 10)] + [(sg * A, H)]).buffer(1.1)
+            kp = box(sg * A - 6, H - 2.6, sg * A + 6, H + 0.8).buffer(0.6, join_style=1)
+            teile += [bg, kp]; led.append((sg * A, H - 2.6 + 0.9))
+            weg.append([led[-1], (sg * A, H), (sg * R, H), (0, H - R), (0, -f)])
+        prof = unary_union(teile)
+    elif art == "Pilz":                          # Pilz-/Aufsatzleuchte, 4 m, Wohnstrasse/Park
+        H = mm(4000)
+        mast = _mast(-f, H, 2.6, 2.0)
+        hut = affinity.scale(Point(0, 0).buffer(1.0, 48), 6.0, 3.5).intersection(box(-7, 0, 7, 4)).buffer(0)
+        hut = affinity.translate(hut, 0, H + 1.2)
+        unter = box(-3.5, H, 3.5, H + 1.4)
+        prof = unary_union([mast, hut, unter, box(-0.6, H + 4.4, 0.6, H + 5.4)])
+        led = [(0, H + 1.2 + 0.0)]
+        weg = [[led[0], (0, -f)]]
+    elif art == "Kandelaber":                    # historische Gaslaterne (Kandelaber), 3,5 m
+        H = mm(3500)
+        fuss_ = Polygon([(-3.5, 0), (3.5, 0), (2.4, 6), (1.6, 7), (-1.6, 7), (-2.4, 6)])
+        mast = _mast(-f, H, 2.2, 1.6)
+        ringe = [box(-2.0, y, 2.0, y + 0.8) for y in (9.0, H - 3.0)]
+        lat = Polygon([(-2.6, H), (2.6, H), (3.8, H + 8.5), (-3.8, H + 8.5)])
+        dach = Polygon([(-4.6, H + 8.5), (4.6, H + 8.5), (0, H + 12.0)])
+        knauf = Point(0, H + 12.6).buffer(0.9, 24)
+        prof = unary_union([fuss_, mast] + ringe + [lat, dach, knauf])
+        led = [(0, H + 8.5 - 0.9)]
+        weg = [[led[0], (0, H), (0, -f)]]
+    else:                                        # Wandleuchte mit Schwanenhals (Hauswand, Bahnhofsgebaeude)
+        H = 0.0
+        platte = box(-2.0, -4.0, 0.0, 10.0).buffer(0.4, join_style=1)
+        hals = LineString([(0, 6)] + [(6 - 6 * math.cos(math.radians(a)), 6 + 4 * math.sin(math.radians(a))) for a in range(0, 181, 15)]).buffer(0.9)
+        glocke = Polygon([(10.0, 5.2), (14.0, 5.2), (15.2, 1.2), (8.8, 1.2)])
+        prof = unary_union([platte, hals, glocke, box(11.4, 5.0, 12.6, 6.4)])
+        led = [(12.0, 1.2 + 0.9)]
+        weg = [[led[0], (12, 5.5), (12, 6), (6, 10), (0, 6), (-1.0, 6), (-1.0, -4.0)]]
+    return prof, led, weg
+
+def strassenlampen():
+    p = LAMPEN; lw, lh = p["led"]; t = []
+    for art, n in p["anzahl"].items():
+        prof, leds, wege = lampen_profil(art)
+        for k in range(1, n + 1):
+            nm = f"Leuchte {art} {k}"
+            kanal = unary_union([LineString(w).buffer(p["kanal"] / 2) for w in wege]).intersection(prof.buffer(-0.45))
+            tasche = [box(x - lw / 2 - 0.1, y - lh / 2 - 0.1, x + lw / 2 + 0.1, y + lh / 2 + 0.1) for x, y in leds]
+            licht = [box(x - lw / 2 + 0.1, y - 0.9 - 0.6, x + lw / 2 - 0.1, y) for x, y in leds]          # Lichtschlitz nach unten
+            led_lage = prof.difference(unary_union([kanal] + tasche + licht))
+            t.append(Teil(f"{nm} - Rueckwand", prof, [], [l for g_ in geoms(kanal) for l in [list(g_.exterior.coords)]]))
+            for i, g_ in enumerate(geoms(led_lage), 1):
+                if g_.area > 0.5: t.append(Teil(f"{nm} - LED-Lage" + (f" {i}" if i > 1 else ""), g_, [], []))
+            eng = []
+            if art == "Kandelaber":
+                lat_f = [box(-2.2, prof.bounds[3] - 12.6 - 7.6, -0.4, prof.bounds[3] - 12.6 - 1.0 + 0.0), box(0.4, prof.bounds[3] - 12.6 - 7.6, 2.2, prof.bounds[3] - 12.6 - 1.0)]
+                t.append(Teil(f"{nm} - Front", prof, lat_f, eng))      # Fenster: Klarsichtfolie dahinter kleben
+            else:
+                t.append(Teil(f"{nm} - Front", prof, [], eng))
+    return t
+
+def lay_strassenlampen(t):
+    p = LAMPEN; x = 0.0
+    for art, n in p["anzahl"].items():
+        prof, leds, wege = lampen_profil(art)
+        w = prof.bounds[2] - prof.bounds[0]
+        for k in range(1, n + 1):
+            nm = f"Leuchte {art} {k}"
+            x0 = x - prof.bounds[0]
+            for lage, y in (("Rueckwand", 2 * L15), ("Front", 0.0)):
+                for q in finde(t, f"{nm} - {lage}"):
+                    setze(q, lambda a, b, x0=x0, y=y: (x0 + a, y, b + LAMPEN["fuss"]), (0, -1, 0) if lage == "Front" else (0, 1, 0))
+            for q in t:
+                if q.name.startswith(f"{nm} - LED-Lage"):
+                    setze(q, lambda a, b, x0=x0: (x0 + a, L15, b + LAMPEN["fuss"]), (0, 1, 0))
+            x += w + 8.0
 
 # ======================= WEICHENANTRIEB C-GLEIS (nach Thingiverse 2155183) =======================
 CG = dict(seiten=["L", "R"], saetze=1, arm_varianten=True)
@@ -3723,7 +3880,7 @@ def rr_mass():
     zp = 2 * T                                  # Oberkante Grundplatte (2 Lagen)
     zn = zp + 8.0 + hg + hb + (R - 1.0)         # Nabenhoehe: unterste Gondel 8 mm ueber der Platte
     # A-Boecke ausserhalb der Kraenze; auf der Antriebsseite Platz fuer 2 Distanzscheiben, Zahnkranz und Fuehrungsscheibe
-    ya = p["breite"] / 2 + T / 2 + (3.0 * L15 + G3 + 0.5 + T / 2 if p["antrieb"] else 5.0 - T / 2)
+    ya = p["breite"] / 2 + T / 2 + (3.0 * L15 + G3 + 0.5 + TA() / 2 if p["antrieb"] else 5.0 - TA() / 2)
     ax = (p["ritzel"] + p["rad"]) * p["modul"] / 2 + 0.15
     return dict(R=R, hb=hb, hg=hg, zp=zp, zn=zn, ya=ya, fuss=0.42 * zn, ax=ax, zs=zn - ax)
 
@@ -3741,7 +3898,7 @@ def rr_y():
     yfa = yr - 2 * L15 - G3 - L15 / 2                # aeussere Fuehrungsscheibe
     yh = yr - 3 * L15 - G3                           # Hornoberseite
     yfl = yh - SB["servo_horn"]                      # Unterseite Servolaschen = Innenseite Servoplatte
-    return dict(yd1=yd1, yd2=yd2, yz=yz, yfi=yd2, yfa=yfa, yh=yh, yfl=yfl, ysp=yfl - T / 2, yb=-(m["ya"] + T / 2))
+    return dict(yd1=yd1, yd2=yd2, yz=yz, yfi=yd2, yfa=yfa, yh=yh, yfl=yfl, ysp=yfl - TA() / 2, yb=-(m["ya"] + TA() / 2))
 
 def rr_fuehrung_r():
     """Radius der Fuehrungsscheiben: reicht 3,5 mm ueber den Zahnkranz-Kopfkreis, bleibt aber auf dessen vollem Rand."""
@@ -3788,7 +3945,7 @@ def riesenrad():
         if k == 1 and p["antrieb"]:
             bk = unary_union([bock, Point(0, m["zs"]).buffer(17, 64)])
             lo = lo + [Point(0, m["zs"]).buffer(12, 64)]
-        t.append(Teil(f"Riesenrad - A-Bock {k}", bk, lo))
+        t.append(trag(Teil(f"Riesenrad - A-Bock {k}", bk, lo)))
     # Seitenstreben (aussen, quer zum Rad)
     def strebe(zo):
         s_ = unary_union([LineString([(0, zn - zo), (45, 0)]).buffer(2.5, cap_style=2), box(0, zn - zo - 10, 3, zn - zo + 8), box(40, -T, 46, 0.01)])
@@ -3809,12 +3966,12 @@ def riesenrad():
         sp_ = box(-16.5, zc - 30, 16.5, zc + 30)
         lo = [box(-kb / 2 - 0.2, zc - kl / 2 - 0.2, kb / 2 + 0.2, zc + kl / 2 + 0.2)] + \
              [Point(sx * lq / 2, zc + sz * la / 2).buffer(SB["servo_loch"] / 2, 16) for sx in (-1, 1) for sz in (-1, 1)]
-        t.append(Teil("Riesenrad - Servoplatte", sp_, lo))
+        t.append(trag(Teil("Riesenrad - Servoplatte", sp_, lo)))
         for k in (1, 2):
             t.append(Teil(f"Riesenrad - Distanzstueck {k}", box(0, -8, rr_distanz(), 8)))
     # Grundplatte (2 Lagen) mit Schlitzen fuer die Boecke und Streben, Einstiegspodest mit Treppe
     L, B = p["platte"]
-    sl = [box(L / 2 + s * fu - 3, B / 2 + sy * m["ya"] - T / 2, L / 2 + s * fu + 3, B / 2 + sy * m["ya"] + T / 2) for s in (-1, 1) for sy in (-1, 1)]
+    sl = [box(L / 2 + s * fu - 3, B / 2 + sy * m["ya"] - TA() / 2, L / 2 + s * fu + 3, B / 2 + sy * m["ya"] + TA() / 2) for s in (-1, 1) for sy in (-1, 1)]
     sl += [box(L / 2 + sx * fu * rr_strebe_z(1 if sy < 0 else 3) / zn - T / 2 - 0.05, B / 2 + sy * (m["ya"] + T / 2 + 40) - (3 if sy < 0 else -0) - (6 if sy < 0 else 0) + (0 if sy < 0 else 0),
                L / 2 + sx * fu * rr_strebe_z(1 if sy < 0 else 3) / zn + T / 2 + 0.05, B / 2 + sy * (m["ya"] + T / 2 + 40) + (6 if sy > 0 else 0) - (0 if sy > 0 else 0))
            for sx in (-1, 1) for sy in (-1, 1)]
@@ -4235,27 +4392,28 @@ def lay_seilbahn(t):
     kl, kb = p["servo"]; xs = xa - g["ax"]
     sx0 = xs + p["servo_achse"] - kl; x0 = sx0 - 9.0; bw = 30.0
     zf = g["zfT"]
-    for q in finde(t, "Antrieb - Servobruecke"): setze(q, lambda a, b, x0=x0: (x0 + a, yc - bw / 2 + b, g["zbr"] - T), (0, 0, 1))
-    zl = g["zrad_u"] - 0.3 - 2 * T
+    ta = TA()
+    for q in finde(t, "Antrieb - Servobruecke"): setze(q, lambda a, b, x0=x0: (x0 + a, yc - bw / 2 + b, g["zbr"] - ta), (0, 0, 1))
+    zl = g["zrad_u"] - 0.3 - T - ta
     for q in finde(t, "Antrieb - Lagerplatte"): setze(q, lambda a, b, zl=zl: (xa - 8 + a, yc - bw / 2 + b, zl), (0, 0, 1))
-    for q in finde(t, "Antrieb - Stellring"): setze(q, lambda a, b, zl=zl: (xa + a, yc + b, zl + T), (0, 0, 1))
+    for q in finde(t, "Antrieb - Stellring"): setze(q, lambda a, b, zl=zl: (xa + a, yc + b, zl + ta), (0, 0, 1))
     for q in finde(t, "Antrieb - Zahnrad"): setze(q, lambda a, b: (xa + a, yc + b, g["zrad_u"]), (0, 0, 1))
     for q in finde(t, "Antrieb - Ritzel"): setze(q, lambda a, b: (xs + a, yc + b, g["zrad_u"]), (0, 0, 1))
     for k, zf_ in ((1, g["zrad_u"] - L15), (2, g["zrad_o"])):
         for q in finde(t, f"Antrieb - Fuehrungsscheibe {k}"): setze(q, lambda a, b, zf_=zf_: (xs + a, yc + b, zf_), (0, 0, 1))
-    for k, y in ((1, yc - bw / 2 - T / 2), (2, yc + bw / 2 + T / 2)):
+    for k, y in ((1, yc - bw / 2 - ta / 2), (2, yc + bw / 2 + ta / 2)):
         for q in finde(t, f"Antrieb - Wange {k}"): setze(q, lambda a, b, y=y, x0=x0, zf=zf: (x0 + a, y, zf + b))
     t += quader3d("Antrieb MG996R 360", sx0, yc - kb / 2, g["zservo"], kl, kb, p["servo_hoehe"] - 4, "servo")
     t += quader3d("Antrieb MG996R Laschen", sx0 + kl / 2 - 27.25, yc - kb / 2, g["zbr"], 54.5, kb, 2.5, "servo")
-    nl = lager_lagen(); D = p["kugellager"]["D"]; B = p["kugellager"]["B"]
+    nl = lager_lagen(ta); D = p["kugellager"]["D"]; B = p["kugellager"]["B"]
     def lager_setzen(prefix, x, y, z_platte, unten=True):
-        """Ringe unter (unten=True) bzw. ueber der Platte (Unterkante z_platte), Deckel aussen; Lager als Dummy."""
+        """Ringe unter (unten=True) bzw. ueber der Platte (Unterkante z_platte, Dicke ta), Deckel aussen; Lager als Dummy."""
         for i in range(1, nl + 1):
-            zr = z_platte - i * T if unten else z_platte + i * T
+            zr = z_platte - i * T if unten else z_platte + ta + (i - 1) * T
             for q in finde(t, f"{prefix} Lagersitz {i}"): setze(q, lambda a, b, zr=zr: (x + a, y + b, zr), (0, 0, 1))
-        zd = z_platte - (nl + 1) * T if unten else z_platte + (nl + 1) * T
+        zd = z_platte - nl * T - T if unten else z_platte + ta + nl * T
         for q in finde(t, f"{prefix} Lagerdeckel"): setze(q, lambda a, b, zd=zd: (x + a, y + b, zd), (0, 0, 1))
-        z0 = z_platte + T - B if unten else z_platte
+        z0 = z_platte + ta - B if unten else z_platte
         z0 = min(z0, z_platte) if unten else z0
         r = Teil(f"Kugellager {prefix}", Point(0, 0).buffer(D / 2, 32)); r.nur3d = True; r.mat = "metall"
         r.zyl = (x, y, z_platte - nl * T if unten else z_platte, D / 2, D / 2, B)
@@ -4263,43 +4421,43 @@ def lay_seilbahn(t):
         t.append(r)
         return zd
     lager_setzen("Antrieb - oben", xa, yc, zl)
-    zw_u = lager_setzen("Antrieb - unten", xa, yc, g["zbr"] - T)
+    zw_u = lager_setzen("Antrieb - unten", xa, yc, g["zbr"] - ta)
     t += quader3d("Antrieb Welle", xa - p["achse"] / 2, yc - p["achse"] / 2, zw_u, p["achse"], p["achse"], g["zZt"] + 1.5 * T - zw_u, "metall")
     # Seilspanner Bergstation
     spm = sp_mass(g); zfB = g["zfB"]
     x0s = xg - spm["xa"]                                  # Schlitten-Anfang (Mittelstellung)
     ys0 = yc - spm["sw"] / 2
     for q in finde(t, "Seilspanner - Schlitten"): setze(q, lambda a, b: (x0s + a, ys0 + b, zfB), (0, 0, 1))
-    zl = g["zZb"] - 1.5 * T - 0.5 - 2 * T
+    zl = g["zZb"] - 1.5 * T - 0.5 - T - ta
     for q in finde(t, "Seilspanner - Lagerplatte"): setze(q, lambda a, b, zl=zl: (xg - 8 + a, yc - spm["bw"] / 2 + b, zl), (0, 0, 1))
-    for q in finde(t, "Seilspanner - Stellring"): setze(q, lambda a, b, zl=zl: (xg + a, yc + b, zl + T), (0, 0, 1))
-    for k, y in ((1, yc - spm["bw"] / 2 - T / 2), (2, yc + spm["bw"] / 2 + T / 2)):
-        for q in finde(t, f"Seilspanner - Wange {k}"): setze(q, lambda a, b, y=y: (xg - 8 + a, y, zfB + T + b))
+    for q in finde(t, "Seilspanner - Stellring"): setze(q, lambda a, b, zl=zl: (xg + a, yc + b, zl + ta), (0, 0, 1))
+    for k, y in ((1, yc - spm["bw"] / 2 - ta / 2), (2, yc + spm["bw"] / 2 + ta / 2)):
+        for q in finde(t, f"Seilspanner - Wange {k}"): setze(q, lambda a, b, y=y: (xg - 8 + a, y, zfB + ta + b))
     for w_, sg in ((1, -1), (2, 1)):
         yi = yc + sg * spm["bw"] / 2                      # Innenflaeche der Wange
         for k, xk in ((1, xg - 7.0), (2, xg + 7.0)):
             for q in finde(t, f"Seilspanner - Knotenblech oben {w_}.{k}"):
                 setze(q, lambda a, b, yi=yi, sg=sg, xk=xk, zl=zl: (xk, yi - sg * a, zl + b))
             for q in finde(t, f"Seilspanner - Knotenblech unten {w_}.{k}"):
-                setze(q, lambda a, b, yi=yi, sg=sg, xk=xk: (xk, yi - sg * a, zfB + T + b))
+                setze(q, lambda a, b, yi=yi, sg=sg, xk=xk: (xk, yi - sg * a, zfB + ta + b))
     xsb = x0s + spm["sl"] - T / 2
-    for q in finde(t, "Seilspanner - Spannbock"): setze(q, lambda a, b: (xsb, yc + a, zfB + T + b))
+    for q in finde(t, "Seilspanner - Spannbock"): setze(q, lambda a, b: (xsb, yc + a, zfB + ta + b))
     for k, sg in ((1, -1), (2, 1)):
         yd = yc + sg * (spm["sw"] / 2 + 0.2 + 2)                 # Mitte Distanzleiste
         for q in finde(t, f"Seilspanner - Distanzleiste {k}"): setze(q, lambda a, b, yd=yd: (spm["xl"] + a, yd - 2 + b, zfB), (0, 0, 1))
         yk = yc + sg * (spm["sw"] / 2 + 0.2 + 4 - 3)              # Deckleiste ueberdeckt den Schlittenrand 2 mm
-        for q in finde(t, f"Seilspanner - Deckleiste {k}"): setze(q, lambda a, b, yk=yk: (spm["xl"] + a, yk - 3 + b, zfB + T), (0, 0, 1))
+        for q in finde(t, f"Seilspanner - Deckleiste {k}"): setze(q, lambda a, b, yk=yk: (spm["xl"] + a, yk - 3 + b, zfB + ta), (0, 0, 1))
     lager_setzen("Seilspanner - oben", xg, yc, zl)
     lager_setzen("Seilspanner - unten", xg, yc, zfB, unten=False)
     t += quader3d("Umlenk Welle", xg - p["achse"] / 2, yc - p["achse"] / 2, zfB, p["achse"], p["achse"], g["zZb"] + 1.5 * T - zfB, "metall")
     xw = xab + Lt
-    t.append(seil("Spannstange M3", (xsb - 3, yc, zfB + T + 6), (xw + 14, yc, zfB + T + 6)))
-    t += quader3d("Druckfeder", xw, yc - 2.5, zfB + T + 3.5, 8, 5, 5, "metall")
-    t += quader3d("Raendelmutter", xw + 8, yc - 3.5, zfB + T + 2.5, 3, 7, 7, "metall")
+    t.append(seil("Spannstange M3", (xsb - 3, yc, zfB + ta + 6), (xw + 14, yc, zfB + ta + 6)))
+    t += quader3d("Druckfeder", xw, yc - 2.5, zfB + ta + 3.5, 8, 5, 5, "metall")
+    t += quader3d("Raendelmutter", xw + 8, yc - 3.5, zfB + ta + 2.5, 3, 7, 7, "metall")
     for q in finde(t, "Bergstation - Giebel B"):
         f = q.pose; o = f(0, 0); ex = [f(1, 0)[i] - o[i] for i in range(3)]; ey = [f(0, 1)[i] - o[i] for i in range(3)]
         import numpy as _np
-        sol = _np.linalg.lstsq(_np.array([ex, ey]).T, _np.array((xw, yc, zfB + T + 6)) - _np.array(o), rcond=None)[0]
+        sol = _np.linalg.lstsq(_np.array([ex, ey]).T, _np.array((xw, yc, zfB + TA() + 6)) - _np.array(o), rcond=None)[0]
         q.holes.append(Point(sol[0], sol[1]).buffer(1.8, 16))
     # Stuetzen, Einfahrten, Seilschuhe
     kw = 2 * (sp - 0.75 - 2 * L15)
@@ -4425,7 +4583,7 @@ LAYOUT = {"Kesselhaus_Schornstein": lay_kesselhaus, "Silo_Verladebruecke": lay_s
           "Portalkran": lay_portalkran, "Burgruine": lay_burgruine, "Bogenviadukt": lay_bogenviadukt,
           "Kiosk": lay_kiosk,
           "Weichenantrieb_SG90": lay_weichenantrieb, "Signale_SMD": lay_signale, "Weichenantrieb_CGleis": lay_weichenantrieb_cgleis,
-          "Riesenrad": lay_riesenrad, "Karussell": lay_karussell, "Achterbahn": lay_achterbahn,
+          "Riesenrad": lay_riesenrad, "Strassenlampen": lay_strassenlampen, "Karussell": lay_karussell, "Achterbahn": lay_achterbahn,
           "TiRail_Pi_Gehaeuse": lay_pi_gehaeuse, "TiRail_Servohalter_SG90": lay_servo_halter, "TiRail_Stellpult": lay_stellpult,
           "Felswaende_Stuetzmauern": lay_felsen_mauern, "Zaeune_Gelaender": lay_zaeune, "Masten_Trafoturm": lay_masten,
           "Bootshaus_Steg": lay_bootshaus, "Hochsitz_Jagdhuette": lay_jagd, "Spielplatz_Schrebergarten": lay_spiel_garten,
@@ -4478,7 +4636,7 @@ def ssb_geo():
         return 0.0
     lw = p["wagen_l"]
     sb, st = sr0 + 8 + lw / 2, sr1 - 8 - lw / 2           # Wagenmitte im Tal / am Berg
-    n_dk = T; n_rs = T + L15; n_rt = n_rs + p["schiene"]  # Fahrbahn oben, Schwellenrost oben, Schienenoberkante
+    n_dk = TA(); n_rs = n_dk + L15; n_rt = n_rs + p["schiene"]  # Fahrbahn (3 mm) oben, Schwellenrost oben, Schienenoberkante
     return dict(a=a, c=c, sn=sn, Lr=Lr, U=U, P=P, S=S, sr0=sr0, sr1=sr1, sm=sm, rm=rm, z0=z0, W=W, e=e,
                 sb=sb, st=st, n_dk=n_dk, n_rs=n_rs, n_rt=n_rt,
                 n_ax=n_rt + p["lager"]["D"] / 2, n_fl=n_rt + 11.5)
@@ -4604,16 +4762,16 @@ def standseilbahn():
         for sp in pfeiler_s:
             if s0 + 5 < sp < s1 - 5:
                 for yy in ssb_zapfen_y(g, sp):
-                    loe.append(box(sp - T / 2 / c - 0.15, yy, sp + T / 2 / c + T * math.tan(g["a"]) + 0.15, yy + 6))
+                    loe.append(box(sp - TA() / 2 / c - 0.15, yy, sp + TA() / 2 / c + TA() * math.tan(g["a"]) + 0.15, yy + 6))
         if s0 < s_sh_t < s1: loe.append(Point(s_sh_t, 0).buffer(11.0, 48))       # Servohorn
-        q = Teil(f"Fahrbahn - Segment {i+1}", translate(um, -s0, 0), [translate(h, -s0, 0) for h in loe],
-                 [[(g["sr0"] - s0, 0), (g["sr0"] - s0, 3)]] if i == 0 else [])
+        q = trag(Teil(f"Fahrbahn - Segment {i+1}", translate(um, -s0, 0), [translate(h, -s0, 0) for h in loe],
+                 [[(g["sr0"] - s0, 0), (g["sr0"] - s0, 3)]] if i == 0 else []))
         setze(q, lambda a_, b_, s0=s0: W(s0 + a_, b_, 0.0), (-sn, 0, c)); t.append(q)
         # Lasche unter dem Stoss
         if i > 0:
             w = ssb_umriss(g, s0 - 20, s0 + 20, p["rand"] - 2)
-            q = Teil(f"Fahrbahn - Lasche {i}", translate(w, -(s0 - 20), 0), [], [])
-            setze(q, lambda a_, b_, s0=s0: W(s0 - 20 + a_, b_, -T), (-sn, 0, c)); t.append(q)
+            q = trag(Teil(f"Fahrbahn - Lasche {i}", translate(w, -(s0 - 20), 0), [], []))
+            setze(q, lambda a_, b_, s0=s0: W(s0 - 20 + a_, b_, -TA()), (-sn, 0, c)); t.append(q)
         # Schwellenrost
         r0, r1 = max(s0, g["sr0"] - 4), min(s1, g["sr1"] + 4)
         if r1 - r0 < 5: continue
@@ -4650,15 +4808,15 @@ def standseilbahn():
         if h < 8: continue
         k += 1
         w = g["e"](sp) + g["rm"] + 1 + p["rand"] - 1
-        th = T / c - 0.2
+        th = TA() / c - 0.2
         g2 = unary_union([box(-w, 0, w, h)] + [box(yy, h - 0.1, yy + 6, h + th) for yy in ssb_zapfen_y(g, sp)])
         if h > 45:
             g2 = g2.difference(Polygon([(-w + 6, 0), (w - 6, 0), (w - 6, h * 0.5), (0, h * 0.5 + (w - 6) * 0.7), (-w + 6, h * 0.5)]))
-        q = Teil(f"Pfeiler {k}", g2, [], textur(box(-w, 0, w, h), "naturstein"))
-        setze(q, lambda a_, b_, X=X, basis=basis: (X + T / 2, a_, basis + b_), (1, 0, 0)); t.append(q)
+        q = trag(Teil(f"Pfeiler {k}", g2, [], textur(box(-w, 0, w, h), "naturstein")))
+        setze(q, lambda a_, b_, X=X, basis=basis: (X + TA() / 2, a_, basis + b_), (1, 0, 0)); t.append(q)
     # ---- Antriebsscheibe (Berg, auf dem Servohorn) und Spannscheibe (Tal, auf Spannschlitten)
     n_sb = g["n_dk"] + 0.5                     # Berg: Scheibe auf dem Servohorn knapp ueber der Fahrbahn
-    n_st = g["n_dk"] + T + 0.5                 # Tal: Scheibe auf dem Spannschlitten
+    n_st = g["n_dk"] + TA() + 0.5              # Tal: Scheibe auf dem Spannschlitten
     for nm, ss, nb in (("Bergstation - Antriebsscheibe", s_sh_t, n_sb), ("Talstation - Spannscheibe", s_sh_b, n_st)):
         for q in seilscheibe_lagen(nm, p["scheibe"]):
             lg = int(q.name[-1]); nn = nb + (lg - 1) * L15
@@ -4675,28 +4833,28 @@ def standseilbahn():
             setze(q, lambda a_, b_, sa=sa, yy=yy, nb=nb: W(sa + a_, yy + b_, nb + 4), (-sn, 0, c)); t.append(q)
     # Spannschlitten (Tal): Platte mit Achse, gleitet zwischen zwei Leisten, Zug ueber M3-Gewindestange + Feder
     ls = 46.0
-    q = Teil("Talstation - Spannschlitten", box(-ls / 2, -ls / 2, ls / 2, ls / 2), [Point(0, 0).buffer(1.5, 24)], [])
+    q = trag(Teil("Talstation - Spannschlitten", box(-ls / 2, -ls / 2, ls / 2, ls / 2), [Point(0, 0).buffer(1.5, 24)], []))
     setze(q, lambda a_, b_: W(s_sh_b + a_, b_, g["n_dk"]), (-sn, 0, c)); t.append(q)
     for k, yy in ((1, -ls / 2 - 3), (2, ls / 2)):
-        q = Teil(f"Talstation - Fuehrungsleiste {k}", box(-ls / 2 - 12, 0, ls / 2 + 6, 3.0), [], [])
+        q = trag(Teil(f"Talstation - Fuehrungsleiste {k}", box(-ls / 2 - 12, 0, ls / 2 + 6, 3.0), [], []))
         setze(q, lambda a_, b_, yy=yy: W(s_sh_b + a_, yy + b_, g["n_dk"]), (-sn, 0, c)); t.append(q)
     sbk = s_sh_b - ls / 2 - 12
-    q = Teil("Talstation - Spannbock", box(-ls / 2 - 3, 0, ls / 2 + 3, 9.0), [Point(0, 4.0 + T).buffer(1.7, 24)], [])
+    q = trag(Teil("Talstation - Spannbock", box(-ls / 2 - 3, 0, ls / 2 + 3, 9.0 + TA()), [Point(0, 4.0 + TA()).buffer(1.7, 24)], []))
     setze(q, lambda a_, b_: W(sbk, a_, g["n_dk"] + b_), (-c, 0, -sn)); t.append(q)
-    t.append(seil("Spannstange M3", W(sbk - 10, 0, g["n_dk"] + 4 + T), W(s_sh_b - ls / 2, 0, g["n_dk"] + 4 + T)))
-    t += drehteile.stab3d("Druckfeder", W(sbk - 9, 0, g["n_dk"] + 4 + T), W(sbk - 1 - T, 0, g["n_dk"] + 4 + T), 2.5, n=8)
+    t.append(seil("Spannstange M3", W(sbk - 10, 0, g["n_dk"] + 4 + TA()), W(s_sh_b - ls / 2, 0, g["n_dk"] + 4 + TA())))
+    t += drehteile.stab3d("Druckfeder", W(sbk - 9, 0, g["n_dk"] + 4 + TA()), W(sbk - 1 - TA(), 0, g["n_dk"] + 4 + TA()), 2.5, n=8)
     # Servo MG996R haengt unter der Fahrbahn der Bergstation: zwei Wangen + Bruecke, Welle durch die Fahrbahn
     sv = SB["servo"]; xs = SB["servo_achse"]
     s_bc = s_sh_t - (sv[0] / 2 - xs)                     # Mitte Servokoerper (Welle sitzt bergseitig)
     n_br = -9.0                                         # Oberkante Servobruecke = Auflage der Servolaschen
     lb = SB["servo_lochabstand"] + 10
-    for k, yy, au in ((1, -sv[1] / 2 - T - 0.3, -1), (2, sv[1] / 2 + T + 0.3, 1)):
-        q = Teil(f"Bergstation - Servohalter {k}", box(-lb / 2, n_br, lb / 2, 0.0), [], [])
+    for k, yy, au in ((1, -sv[1] / 2 - TA() - 0.3, -1), (2, sv[1] / 2 + TA() + 0.3, 1)):
+        q = trag(Teil(f"Bergstation - Servohalter {k}", box(-lb / 2, n_br, lb / 2, 0.0), [], []))
         setze(q, lambda a_, b_, yy=yy: W(s_bc + a_, yy, b_), (0, au, 0)); t.append(q)
     hl = [box(-sv[0] / 2 - 0.3, -sv[1] / 2 - 0.3, sv[0] / 2 + 0.3, sv[1] / 2 + 0.3)]
     hl += [Point(sx * SB["servo_lochabstand"] / 2, sy * SB["servo_lochquer"] / 2).buffer(SB["servo_loch"] / 2, 16) for sx in (-1, 1) for sy in (-1, 1)]
-    br = Teil("Bergstation - Servobruecke", box(-lb / 2, -sv[1] / 2 - T - 4, lb / 2, sv[1] / 2 + T + 4), hl, [])
-    setze(br, lambda a_, b_: W(s_bc + a_, b_, n_br - T), (-sn, 0, c)); t.append(br)
+    br = trag(Teil("Bergstation - Servobruecke", box(-lb / 2, -sv[1] / 2 - TA() - 4, lb / 2, sv[1] / 2 + TA() + 4), hl, []))
+    setze(br, lambda a_, b_: W(s_bc + a_, b_, n_br - TA()), (-sn, 0, c)); t.append(br)
     t += drehteile.stab3d("Servo MG996R 3D", W(s_bc, 0, -1.0), W(s_bc, 0, -1.0 - SB["servo_hoehe"] + 6), 11.0, n=4)
     # Endschalter an beiden Enden (Mikroschalter auf Halter neben dem Gleis)
     for st_, se, yy in (("Berg", g["st"] + p["wagen_l"] / 2 + 1, p["wagen_b"] / 2 + 3), ("Tal", g["sb"] - p["wagen_l"] / 2 - 1 - 20, p["wagen_b"] / 2 + 3)):
@@ -4832,6 +4990,7 @@ MODELLE = {
     "Weichenantrieb_CGleis": weichenantrieb_cgleis,
     "Riesenrad": riesenrad,
     "Standseilbahn": standseilbahn,
+    "Strassenlampen": strassenlampen,
     "Karussell": karussell,
     "Achterbahn": achterbahn,
 }
@@ -4870,7 +5029,7 @@ def ach_drehscheibe(t):
         return
     # angetrieben: Zapfen fest in Buehne, Zahnrad und Anlaufscheibe; laeuft im Kugellager 623ZZ unter dem
     # Boden und unten in der Motorplatte; Anlaufscheibe traegt die Buehne auf dem Koenigsstuhl
-    g = ds_mass(); z0 = g["z_mp"] - T - 1.0
+    g = ds_mass(); z0 = g["z_mp"] - TA() - 1.0
     drehteile.achse(t, "Drehscheibe Koenigszapfen", (0, 0, z0), (0, 0, 1), zb + T - z0, 3.0,
                     fest=("Buehne - Belag", "Antrieb - Zahnrad", "Antrieb - Anlaufscheibe"),
                     ohne=("Grube - Boden", "Lagersitz", "Lagerdeckel"))

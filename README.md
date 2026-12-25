@@ -5,7 +5,7 @@ zum Lasern aus **1,5 mm Bambus-MDF** oder **3 mm Sperrholz/MDF**.
 
 Für jedes Modell entstehen:
 
-- Laserplatten als **SVG und DXF** (Schnitt rot, Gravur blau, Plattengröße einstellbar)
+- Laserplatten als **SVG und DXF** (Schnitt rot, Liniengravur blau, Flächengravur grün – z. B. Fachwerk; Plattengröße einstellbar)
 - eine **3D-Ansicht** als PDF/PNG
 - ein **parametrierbares FreeCAD-Makro** (Parameter in der Tabelle `parameter`)
 

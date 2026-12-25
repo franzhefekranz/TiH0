@@ -24,10 +24,20 @@ def mm(real_mm):
     """Vorbildmass in mm -> Modellmass in mm"""
     return real_mm / M
 
+class FL(list):
+    """Gravurlinie, die zu einer Flaechengravur gehoert (Schraffur + Umriss),
+       z. B. Fachwerkbalken. Export auf eigene Ebene FLAECHE (gruen)."""
+
+def fl(lines):
+    return [FL(l) for l in lines]
+
+def _wie(alt, neu):
+    return FL(neu) if isinstance(alt, FL) else list(neu)
+
 class Teil:
     def __init__(self, name, outer, holes=(), engrave=()):
         self.name, self.outer = name, outer
-        self.holes, self.engrave = list(holes), [list(l) for l in engrave]
+        self.holes, self.engrave = list(holes), [_wie(l, l) for l in engrave]
         self.pose = None      # f(x, y) -> (X, Y, Z) fuer die 3D-Ansicht
         self.aussen = None    # Aussennormale (Gravur nur aussen sichtbar)
         self.mat = "holz"
@@ -205,7 +215,11 @@ def zubehoer(o, shape, nr):
 def schraffur(g, abstand=0.3):
     if g.is_empty: return []
     x0, y0, x1, y1 = g.bounds
-    return clip_lines([LineString([(x0 - 1, y), (x1 + 1, y)]) for y in frange(y0 + abstand / 2, y1, abstand)], g)
+    return fl(clip_lines([LineString([(x0 - 1, y), (x1 + 1, y)]) for y in frange(y0 + abstand / 2, y1, abstand)], g))
+
+def flaeche(g, abstand=0.3):
+    """Flaechengravur: Schraffur plus Umrisse, alles auf Ebene FLAECHE."""
+    return schraffur(g, abstand) + fl([list(r.coords) for p in geoms(g) if p.geom_type == "Polygon" for r in [p.exterior] + list(p.interiors)])
 
 def fachwerk(poly, w, h, r, levels, shapes, b=None, feld=None):
     """Balken als Flaechen: Schwellen/Raehme, Staender, Riegel, Streben, Giebel."""
@@ -253,7 +267,7 @@ def fachwerk(poly, w, h, r, levels, shapes, b=None, feld=None):
     g = unary_union(bal).intersection(poly)
     for s in shapes: g = g.difference(s)
     g = g.difference(box(-1, -1, T + 0.3, 999)).difference(box(w - T - 0.3, -1, w + 1, 999))
-    return schraffur(g) + [l for p in geoms(g) if p.geom_type == "Polygon" for l in [list(p.exterior.coords)]]
+    return flaeche(g)
 
 # ---------------- Wand ----------------
 def wand(name, w, h, tab, oeff=(), wandtextur="putz", giebel_r=0, sockel=None, linien=(), oben=None, fw=None, sockel_t="naturstein"):
@@ -326,7 +340,7 @@ def gebaeude(name, L, B, H, neigung=0, wand_t="putz", dach_t="ziegel", seite_a=(
             p = box(0, 0, L + 2 * u, B + 2 * u)
             teile.append(setze(Teil("Dach", p, [], textur(p, dach_t)), lambda x, y: (x - u, y - u, zb + H), (0, 0, 1)))
     if boden:
-        teile.append(setze(Teil("Bodenplatte", box(0, 0, L, B), [], []), lambda x, y: (x, y, 0.0), (0, 0, 1)))
+        teile.append(setze(Teil("Bodenplatte", box(0, 0, L, B), led_loecher(name, L, B), []), lambda x, y: (x, y, 0.0), (0, 0, 1)))
     nr = 1
     for o, sh, f, n in zub:
         z = zubehoer(o, sh, nr)
@@ -338,13 +352,26 @@ def gebaeude(name, L, B, H, neigung=0, wand_t="putz", dach_t="ziegel", seite_a=(
             teile.append(z); nr += 1
     return [umbenennen(t, name) for t in teile]
 
+# Gebaeudebeleuchtung: Bohrungen fuer normale LEDs (3 oder 5 mm) in der Bodenplatte, von unten eingesteckt
+LICHT = dict(an=True, led=3.0, abstand=60.0, rand=12.0,
+             ohne=("Sockel", "Schornstein", "Kamin", "Pfeiler", "Rauchabzug", "Unterbau", "Fundament", "Tunnel"))
+# led = LED-Durchmesser (3 oder 5 mm; der Kragen liegt unter der Bodenplatte), abstand = je etwa so viele mm eine LED
+def led_loecher(name, L, B):
+    p = LICHT
+    if not p["an"] or any(o in name for o in p["ohne"]) or min(L, B) < 2 * p["rand"]: return []
+    nx = max(1, round((L - 2 * p["rand"]) / p["abstand"]) + 1) if L > 2 * p["rand"] + 10 else 1
+    ny = 2 if B > 2 * p["abstand"] else 1
+    xs = [L / 2] if nx == 1 else [p["rand"] + (L - 2 * p["rand"]) * i / (nx - 1) for i in range(nx)]
+    ys = [B / 2] if ny == 1 else [B / 3, 2 * B / 3]
+    return [Point(x, y).buffer(p["led"] / 2 + 0.1, 32) for x in xs for y in ys]
+
 def umbenennen(t, prefix):
     t.name = f"{prefix} - {t.name}"; return t
 
 def verschiebe(t, dx, dy):
     t.outer = affinity.translate(t.outer, dx, dy)
     t.holes = [affinity.translate(h, dx, dy) for h in t.holes]
-    t.engrave = [[(x + dx, y + dy) for x, y in l] for l in t.engrave]
+    t.engrave = [_wie(l, [(x + dx, y + dy) for x, y in l]) for l in t.engrave]
     t.schnitt = [[(x + dx, y + dy) for x, y in l] for l in t.schnitt]
     return t
 
@@ -495,7 +522,7 @@ def normalize(t):
     if (w > W - 2 * ABSTAND or h > H - 2 * ABSTAND) and h <= W - 2 * ABSTAND and w <= H - 2 * ABSTAND:
         t.outer = affinity.rotate(t.outer, 90, origin=(0, 0))
         t.holes = [affinity.rotate(g, 90, origin=(0, 0)) for g in t.holes]
-        t.engrave = [[(-y, x) for x, y in l] for l in t.engrave]
+        t.engrave = [_wie(l, [(-y, x) for x, y in l]) for l in t.engrave]
         t.schnitt = [[(-y, x) for x, y in l] for l in t.schnitt]
     elif w > W - 2 * ABSTAND or h > H - 2 * ABSTAND:
         print(f"  WARNUNG: {t.name} passt nicht auf die Platte ({w:.0f} x {h:.0f} mm)")
@@ -528,11 +555,23 @@ def rings(poly):
         yield list(g.exterior.coords)
         for i in g.interiors: yield list(i.coords)
 
-ZUB_NAMEN = ("Schwellenrost", "Rahmenwange", "Seilhalter", "Bordscheibe", "Anlaufscheibe", "Stellarm", "Pferd", "Riesenrad - Antrieb ", "Fuehrungsscheibe", "Seilschuh", "Fuehrung", "Schalterhalter", "Fensterrahmen", "Rolltor", "Holztor", "Tuer ", "Gondel", "Mantel", "Kuppel ")
+ZUB_NAMEN = ("Boot ", "Leuchte ", "Schwellenrost", "Rahmenwange", "Seilhalter", "Bordscheibe", "Anlaufscheibe", "Stellarm", "Pferd", "Riesenrad - Antrieb ", "Fuehrungsscheibe", "Seilschuh", "Fuehrung", "Schalterhalter", "Fensterrahmen", "Rolltor", "Holztor", "Tuer ", "Gondel", "Mantel", "Kuppel ")
 Z3_NAMEN = ("Antrieb - Ritzel", "Antrieb - Zahnrad", "Riesenrad - Antrieb Zahnkranz", "Riesenrad - Antrieb Ritzel")
-G3 = 3.0   # Zahnraeder immer aus 3 mm
+G3 = 3.0   # Zahnraeder und tragende Teile immer aus 3 mm
+SPERRHOLZ_PLATTEN = True   # bei 1,5 mm: filigrane/belastete Teile auf eigene Platten "_Sperrholz_1.5mm" (Rest: Finnkarton)
 def ist_3mm(t):
-    return any(t.name.endswith(z) or t.name.startswith(z) for z in Z3_NAMEN)
+    """Zahnraeder und tragende/beanspruchte Teile (Attribut trag=True): bei duennerem Material aus 3 mm."""
+    return getattr(t, "trag", False) or any(t.name.endswith(z) or t.name.startswith(z) for z in Z3_NAMEN)
+
+# Teile, die bei 1,5 mm Finnkarton besser aus 1,5-mm-Sperrholz gelasert werden (filigran oder belastet)
+SPERRHOLZ_NAMEN = ("Fachwerk", "Gelaender", "Mast", "Leuchte ", "signal ", "Schwellenrost", "Rahmenwange", "Radkranz",
+                   "Speiche", "Fluegel", "Rotor", "Stellarm", "Seilschuh", "Kufe", "Laufwerk", "Zugseilklemme", "Querjoch",
+                   "Ausleger", "Strebe", "Bock", "Pfosten", "Zaun", "Oberleitung", "Schute", "Seilhalter", "Bordscheibe",
+                   "Stellring", "Lagersitz", "Lagerdeckel", "Seilscheibe", "Antriebsscheibe", "Umlenkscheibe", "Spannscheibe",
+                   "Grundplatte", "Fahrbahn", "Pfeiler", "Laufsteg", "Boot", "Riemen", "Stuetze", "Treppe", "Leiter")
+def ist_sperrholz(t):
+    """Bei Finnkarton (1,5 mm) besser aus Sperrholz: filigrane oder mechanisch belastete Teile."""
+    return not ist_3mm(t) and any(z in t.name for z in SPERRHOLZ_NAMEN)
 def ist_zubehoer(t):
     return not ist_3mm(t) and any(z in t.name + " " for z in ZUB_NAMEN)
 def dicke(t):
@@ -543,11 +582,17 @@ def dicke(t):
 
 def export(modell, teile, ordner="ausgabe"):
     """Bei T > 1.5 werden Fenster/Tore auf eigene Platten (aus duennem Material) gelegt;
-    Zahnraeder (Z3_NAMEN) kommen bei duennerem Material auf eigene 3-mm-Platten."""
+    Zahnraeder und tragende Teile kommen bei duennerem Material auf eigene 3-mm-Sperrholzplatten,
+    bei 1,5 mm filigrane/belastete Teile auf eigene Sperrholz-Platten (Hauptplatten: Finnkarton)."""
     z3 = [t for t in teile if ist_3mm(t) and not getattr(t, "nur3d", False)]
     if z3 and T < 2.9:
         rest = [t for t in teile if not ist_3mm(t)]
-        return export(modell, rest, ordner) + _export(modell, z3, ordner, "_Zahnraeder_3mm")
+        return export(modell, rest, ordner) + _export(modell, z3, ordner, "_Sperrholz_3mm")
+    if T < 1.6 and SPERRHOLZ_PLATTEN:
+        sh = [t for t in teile if ist_sperrholz(t) and not getattr(t, "nur3d", False)]
+        if sh and len(sh) < len([t for t in teile if not getattr(t, "nur3d", False)]):
+            rest = [t for t in teile if not ist_sperrholz(t)]
+            return _export(modell, rest, ordner) + _export(modell, sh, ordner, "_Sperrholz_1.5mm")
     if T > 1.6:
         zub = [t for t in teile if ist_zubehoer(t)]
         rest = [t for t in teile if not ist_zubehoer(t)]
@@ -565,10 +610,10 @@ def _export(modell, teile, ordner, suffix=""):
     dateien = []
     for nr, items in enumerate(platten, 1):
         base = os.path.join(ordner, modell, f"{modell}{suffix}_Platte{nr}")
-        cut, eng = [], []
+        cut, eng, fla = [], [], []
         import ezdxf   # nur fuer den DXF-Export noetig (nicht in FreeCAD)
         doc = ezdxf.new("R2010"); doc.header["$INSUNITS"] = 4
-        doc.layers.add("CUT", color=1); doc.layers.add("ENGRAVE", color=5)
+        doc.layers.add("CUT", color=1); doc.layers.add("ENGRAVE", color=5); doc.layers.add("FLAECHE", color=3)
         msp = doc.modelspace()
         for t, dx, dy in items:
             ph = t.outer.bounds[3]
@@ -582,9 +627,11 @@ def _export(modell, teile, ordner, suffix=""):
                 cut.append("M" + " L".join(sv(p) for p in l))
                 msp.add_lwpolyline([(x + dx, y + oy) for x, y in l], dxfattribs={"layer": "CUT"})
             for l in t.engrave:
-                eng.append("M" + " L".join(sv(p) for p in l))
-                msp.add_lwpolyline([(x + dx, y + oy) for x, y in l], dxfattribs={"layer": "ENGRAVE"})
+                ziel, lay = (fla, "FLAECHE") if isinstance(l, FL) else (eng, "ENGRAVE")
+                ziel.append("M" + " L".join(sv(p) for p in l))
+                msp.add_lwpolyline([(x + dx, y + oy) for x, y in l], dxfattribs={"layer": lay})
         svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}mm" height="{H}mm" viewBox="0 0 {W} {H}">\n'
+               f'<g id="FLAECHE" fill="none" stroke="#00a000" stroke-width="0.1">' + "".join(f'<path d="{d}"/>' for d in fla) + '</g>\n'
                f'<g id="ENGRAVE" fill="none" stroke="#0000ff" stroke-width="0.1">' + "".join(f'<path d="{d}"/>' for d in eng) + '</g>\n'
                f'<g id="CUT" fill="none" stroke="#ff0000" stroke-width="0.1">' + "".join(f'<path d="{d}"/>' for d in cut) + '</g>\n</svg>\n')
         open(base + ".svg", "w").write(svg)
