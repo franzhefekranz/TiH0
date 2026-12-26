@@ -1011,6 +1011,171 @@ Bei beleuchteten Gebaeuden alle Innenseiten erst schwarz, dann weiss oder hellgr
 - Motorplatte und Rollenwangen unter den Boden leimen, GT2-Riemen um Riemenscheibe und Umlenkrolle legen, mit der Riemenklemme (2 x M2) am Mitnehmer festklemmen und leicht spannen.
 - Magnet 3 x 2 mm in die Riemenklemme, A3144 auf die Sensorkonsole unter Gleis 1 (1 mm Abstand). Mit schiebebuehne_steuerung.py --lernen die Gleise einmessen.
 
+## Lokschuppen Tore
+
+30 Laserteile.
+
+**Aus 3 mm Sperrholz** (Platten `_Sperrholz_3mm`): Tor Kurbel.
+
+**Bei 1,5 mm Finnkarton besser aus Sperrholz** (Platten `_Sperrholz_1.5mm`): Tor Fluegel.
+
+### Bauschritte
+
+1. **Waende:** Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.  
+   Teile: Traufwand A, Traufwand B, Giebel A, Giebel B.
+2. **Innenteile:** Zwischendecken, Spanten und Stuetzgiebel einsetzen. Sie halten die Waende im Winkel und tragen spaeter das Dach.  
+   Teile: Dach-Stuetzgiebel.
+3. **Dach:** Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.  
+   Teile: Dach A, Dach B.
+4. **Fenster und Tueren:** Fensterrahmen und Tueren von aussen in die Oeffnungen kleben. Vorher die Rueckseite mit Klarsichtfolie (Fensterglas) bekleben, wenn gewuenscht.  
+   Teile: Fensterrahmen, Tor Fluegel, Tor Angelbock, Tor Kurbel.
+5. **Zubehoer:** Restliche Teile anbauen.  
+   Teile: Werkzeug - Bohrschablone Tore.
+
+### Funktionshinweise
+
+- Lokschuppen wie ein normales Gebaeude bauen; die Tore bleiben offen. Mit der Bohrschablone (Kante an die Giebelwand) die vier Achsloecher 1,6 mm in die Anlagenplatte bohren.
+- Je Torfluegel einen 1,5-mm-Messingdraht an die Angelkante kleben, oben durch den Angelbock, unten durch die Anlagenplatte stecken. Die Fluegel muessen frei schwenken.
+- Unter der Anlage die Kurbel (3 mm) auf den Draht kleben, Stelldraht 0,8 mm zum SG90 im Servohalter. Winkel mit lokschuppentore_steuerung.py einmessen.
+
+## Klappbruecke
+
+34 Laserteile. Kaufteile (siehe Stueckliste/3D-Ansicht): 28BYJ, Hallsensor, Schrittmotor.
+
+**Aus 3 mm Sperrholz** (Platten `_Sperrholz_3mm`): Antrieb - Lagerplatte, Antrieb - Motorplatte, Antrieb - Ritzel, Antrieb - Zahnsegment.
+
+**Beleuchtung:** Die Bodenplatte hat Bohrungen fuer 3-mm-LEDs (siehe Abschnitt Beleuchtung).
+
+### Bauschritte
+
+1. **Grundplatte / Unterbau:** Boden- bzw. Grundplatte oder Unterbau (Pfeiler, Fahrbahn) aufbauen. Sie ist die Lehre fuer alles andere: Waende in die Schlitze stecken, noch nicht leimen.  
+   Teile: Bodenplatte.
+2. **Waende:** Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.  
+   Teile: Widerlager - Stirnwand, Widerlager - Rueckwand, Widerlager - Seitenwand, Traufwand A, Traufwand B, Giebel A, Giebel B.
+3. **Innenteile:** Zwischendecken, Spanten und Stuetzgiebel einsetzen. Sie halten die Waende im Winkel und tragen spaeter das Dach.  
+   Teile: Dach-Stuetzgiebel.
+4. **Dach:** Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.  
+   Teile: Widerlager - Abdeckung, Dach A, Dach B.
+5. **Fenster und Tueren:** Fensterrahmen und Tueren von aussen in die Oeffnungen kleben. Vorher die Rueckseite mit Klarsichtfolie (Fensterglas) bekleben, wenn gewuenscht.  
+   Teile: Fensterrahmen, Tuer.
+6. **Mechanik:** Bewegliche Teile zuletzt und ohne Leim an den Lagerstellen einbauen (siehe Funktionshinweise unten).  
+   Teile: Antrieb - Motorplatte, Antrieb - Lagerplatte.
+7. **Zubehoer:** Restliche Teile anbauen.  
+   Teile: Widerlager - Auflager, Klappe - Belag, Klappe - Haupttraeger, Klappe - Gegengewicht, Antrieb - Zahnsegment, Antrieb - Ritzel, Wasser.
+
+### Funktionshinweise
+
+- Widerlager 1 mit Seitenwaenden zuerst; Motorplatte (3 mm) aussen auf die rechte Seitenwand, Lagerplatte auf die linke. Drehachse 3 mm erst nach der Klappe einschieben.
+- Klappe: Haupttraeger unter den Belag, Gegengewicht (3 Lagen) im Schwanz, Hohlraum mit Blei oder Muttern fuellen, bis die Klappe fast im Gleichgewicht steht.
+- Zahnsegment auf die Achse kleben, Ritzel auf den 28BYJ-48; die Zaehne muessen sauber kaemmen. Magnet unter das freie Klappenende, A3144 ins Auflager von Widerlager 2.
+- C-Gleis 24188 auf die Klappe, Schienenstoesse an beiden Enden ohne Verbinder. Fahrstrom der Zufahrten ueber das Relais schalten (klappbruecke_steuerung.py).
+
+## Drehkran
+
+33 Laserteile. Kaufteile (siehe Stueckliste/3D-Ansicht): SG90, Servo.
+
+**Aus 3 mm Sperrholz** (Platten `_Sperrholz_3mm`): Antrieb - Drehkranz, Antrieb - Lagerplatte, Antrieb - Servoplatte, Antrieb - Servorad, Antrieb - Wange, Antrieb - Windenplatte.
+
+**Bei 1,5 mm Finnkarton besser aus Sperrholz** (Platten `_Sperrholz_1.5mm`): Antrieb - Seiltrommel Bordscheibe, Ausleger - Gurt, Ausleger - Seilrolle, Ausleger - Steg.
+
+### Bauschritte
+
+1. **Grundplatte / Unterbau:** Boden- bzw. Grundplatte oder Unterbau (Pfeiler, Fahrbahn) aufbauen. Sie ist die Lehre fuer alles andere: Waende in die Schlitze stecken, noch nicht leimen.  
+   Teile: Drehkran - Sockel.
+2. **Waende:** Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.  
+   Teile: Kranhaus - Traufwand A, Kranhaus - Traufwand B, Kranhaus - Giebel A, Kranhaus - Giebel B.
+3. **Dach:** Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.  
+   Teile: Kranhaus - Dach.
+4. **Fenster und Tueren:** Fensterrahmen und Tueren von aussen in die Oeffnungen kleben. Vorher die Rueckseite mit Klarsichtfolie (Fensterglas) bekleben, wenn gewuenscht.  
+   Teile: Kranhaus - Fensterrahmen, Kranhaus - Tuer.
+5. **Anbauten:** Vordaecher, Treppen, Rampen, Gelaender und Schornsteine anbauen.  
+   Teile: Ausleger - Steg.
+6. **Mechanik:** Bewegliche Teile zuletzt und ohne Leim an den Lagerstellen einbauen (siehe Funktionshinweise unten).  
+   Teile: Ausleger - Seilrolle, Lagerplatte, Servoplatte, Servorad, Seiltrommel Bordscheibe, Seiltrommel Trommel.
+7. **Zubehoer:** Restliche Teile anbauen.  
+   Teile: Drehkran - Saeule, Drehkran - Saeulenkopf, Drehkran - Anlaufscheibe, Drehkran - Drehbuehne, Ausleger - Gurt, Haken - Flasche, Wange, Drehkranz, Windenplatte.
+
+### Funktionshinweise
+
+- Saeule auf den Sockel, Messingrohr 4 x 0,5 mm durch Sockel, Saeulenkopf und Anlaufscheibe stecken; Drehbuehne oben auf das Rohr kleben.
+- Ausleger: beide Gurte mit den drei Stegen verbinden, Seilrolle auf 1,5-mm-Draht an der Spitze, dann auf die Drehbuehne kleben.
+- Unter der Anlage: Lager- und Servoplatte mit den Wangen, Zahnrad auf das Rohr, das zweite auf den Servohebel des SG90. Seilwinde (FS90R) an der Windenplatte, Faden durch das Rohr nach oben zur Seilrolle und zum Haken.
+
+## Kettenkarussell
+
+73 Laserteile. Kaufteile (siehe Stueckliste/3D-Ansicht): MG996R, Servo.
+
+**Aus 3 mm Sperrholz** (Platten `_Sperrholz_3mm`): Antrieb - Lagerplatte, Antrieb - Servoplatte, Antrieb - Wange, Antrieb - Zahnrad Achse, Antrieb - Zahnrad Servo.
+
+**Bei 1,5 mm Finnkarton besser aus Sperrholz** (Platten `_Sperrholz_1.5mm`): Kettenkarussell - Mast, Kettenkarussell - Mastfuss.
+
+### Bauschritte
+
+1. **Grundplatte / Unterbau:** Boden- bzw. Grundplatte oder Unterbau (Pfeiler, Fahrbahn) aufbauen. Sie ist die Lehre fuer alles andere: Waende in die Schlitze stecken, noch nicht leimen.  
+   Teile: Sockel, Kassenhaeuschen - Bodenplatte.
+2. **Waende:** Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.  
+   Teile: Kassenhaeuschen - Traufwand A, Kassenhaeuschen - Traufwand B, Kassenhaeuschen - Giebel A, Kassenhaeuschen - Giebel B.
+3. **Dach:** Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.  
+   Teile: Dach, Spitze, Kassenhaeuschen - Dach A, Kassenhaeuschen - Dach B.
+4. **Fenster und Tueren:** Fensterrahmen und Tueren von aussen in die Oeffnungen kleben. Vorher die Rueckseite mit Klarsichtfolie (Fensterglas) bekleben, wenn gewuenscht.  
+   Teile: Kassenhaeuschen - Fensterrahmen, Kassenhaeuschen - Tuer.
+5. **Mechanik:** Bewegliche Teile zuletzt und ohne Leim an den Lagerstellen einbauen (siehe Funktionshinweise unten).  
+   Teile: Antrieb - Lagerplatte, Antrieb - Servoplatte, Antrieb - Zahnrad Achse, Antrieb - Zahnrad Servo.
+6. **Zubehoer:** Restliche Teile anbauen.  
+   Teile: Anlaufscheibe, Mastfuss, Mast, Schirm, Behang, Sitz A, Sitz B, Antrieb - Wange.
+
+### Funktionshinweise
+
+- Sockel und Anlaufscheibe auf die Anlage, Messingrohr 4 mm durchstecken. Mastfuss, Mastwaende und Schirm auf das Rohr kleben - das alles dreht sich mit.
+- Dach und Behang auf den Schirm, Sitze (je 2 Lagen) mit duennem Draht oder schwarzem Faden (Ketten ca. 40 mm) in die Loecher am Schirmrand haengen.
+- Unter der Anlage: MG996R (360 Grad) mit Zahnraedern 30:30; Rad auf dem Rohr festkleben. Rundlauf ohne Sitze pruefen, dann mit kettenkarussell_steuerung.py fahren.
+
+## Leuchtturm
+
+60 Laserteile.
+
+**Bei 1,5 mm Finnkarton besser aus Sperrholz** (Platten `_Sperrholz_1.5mm`): Leuchtturm - Gelaender.
+
+**Beleuchtung:** Die Bodenplatte hat Bohrungen fuer 3-mm-LEDs (siehe Abschnitt Beleuchtung).
+
+### Bauschritte
+
+1. **Grundplatte / Unterbau:** Boden- bzw. Grundplatte oder Unterbau (Pfeiler, Fahrbahn) aufbauen. Sie ist die Lehre fuer alles andere: Waende in die Schlitze stecken, noch nicht leimen.  
+   Teile: Sockel, Waerterhaus - Bodenplatte.
+2. **Waende:** Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.  
+   Teile: Waerterhaus - Traufwand A, Waerterhaus - Traufwand B, Waerterhaus - Giebel A, Waerterhaus - Giebel B.
+3. **Innenteile:** Zwischendecken, Spanten und Stuetzgiebel einsetzen. Sie halten die Waende im Winkel und tragen spaeter das Dach.  
+   Teile: Spant, Waerterhaus - Dach-Stuetzgiebel.
+4. **Dach:** Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.  
+   Teile: Kuppel, Spitze, Waerterhaus - Dach A, Waerterhaus - Dach B.
+5. **Fenster und Tueren:** Fensterrahmen und Tueren von aussen in die Oeffnungen kleben. Vorher die Rueckseite mit Klarsichtfolie (Fensterglas) bekleben, wenn gewuenscht.  
+   Teile: Waerterhaus - Fensterrahmen, Waerterhaus - Tuer.
+6. **Anbauten:** Vordaecher, Treppen, Rampen, Gelaender und Schornsteine anbauen.  
+   Teile: Galerie, Gelaender.
+7. **Zubehoer:** Restliche Teile anbauen.  
+   Teile: Turm, Laternensockel, Laterne, Laternenboden, Laternendecke.
+
+### Funktionshinweise
+
+- Turmflaechen (achteckig, nach oben verjuengt) um die drei Spanten kleben; Kanten mit Spachtel schliessen. Rote Baender sind als Flaeche graviert.
+- Galerie, Gelaender und Laternensockel; den WS2812-Ring (8 LEDs, 32 mm) auf den Laternenboden kleben, Kabel durch die Spanten nach unten fuehren.
+- Laternenfenster aus 1,5 mm (Fensterfolie innen), Laternendecke und Kuppel aufsetzen. Kennung in leuchtturm_steuerung.py waehlen (Drehfeuer, Blitz, Fl(2)).
+
+## Ampelkreuzung
+
+25 Laserteile.
+
+### Bauschritte
+
+1. **Zubehoer:** Restliche Teile anbauen.  
+   Teile: Mitte, Arm, Gehweg Unterlage, Gehweg, Ampel, Ampel Rueckplatte, Ampel Fuss.
+
+### Funktionshinweise
+
+- Fahrbahnplatten auslegen; die Markierungen (Leitlinie, Fussgaengerfurt, Haltelinie, Pfeile) sind als Flaeche graviert und werden weiss gestrichen.
+- Gehwege aus Unterlage und Belag (2 Lagen) an die Ecken kleben; die Bordsteinkante liegt so 2 Lagen ueber der Fahrbahn.
+- SMD-LEDs 0603 rot/gelb/gruen von hinten in die Ampelkoepfe, Rueckplatte darueber, Lackdraht am Mast entlang durch die Steckfuesse nach unten. Steuerung: ampel_steuerung.py.
+
 ## Bahnuebergang
 
 47 Laserteile.

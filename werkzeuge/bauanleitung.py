@@ -51,6 +51,37 @@ PHASEN = [
 ]
 
 FUNKTION = {
+    "Lokschuppen_Tore": [
+        "Lokschuppen wie ein normales Gebaeude bauen; die Tore bleiben offen. Mit der Bohrschablone (Kante an die Giebelwand) die vier Achsloecher 1,6 mm in die Anlagenplatte bohren.",
+        "Je Torfluegel einen 1,5-mm-Messingdraht an die Angelkante kleben, oben durch den Angelbock, unten durch die Anlagenplatte stecken. Die Fluegel muessen frei schwenken.",
+        "Unter der Anlage die Kurbel (3 mm) auf den Draht kleben, Stelldraht 0,8 mm zum SG90 im Servohalter. Winkel mit lokschuppentore_steuerung.py einmessen.",
+    ],
+    "Klappbruecke": [
+        "Widerlager 1 mit Seitenwaenden zuerst; Motorplatte (3 mm) aussen auf die rechte Seitenwand, Lagerplatte auf die linke. Drehachse 3 mm erst nach der Klappe einschieben.",
+        "Klappe: Haupttraeger unter den Belag, Gegengewicht (3 Lagen) im Schwanz, Hohlraum mit Blei oder Muttern fuellen, bis die Klappe fast im Gleichgewicht steht.",
+        "Zahnsegment auf die Achse kleben, Ritzel auf den 28BYJ-48; die Zaehne muessen sauber kaemmen. Magnet unter das freie Klappenende, A3144 ins Auflager von Widerlager 2.",
+        "C-Gleis 24188 auf die Klappe, Schienenstoesse an beiden Enden ohne Verbinder. Fahrstrom der Zufahrten ueber das Relais schalten (klappbruecke_steuerung.py).",
+    ],
+    "Drehkran": [
+        "Saeule auf den Sockel, Messingrohr 4 x 0,5 mm durch Sockel, Saeulenkopf und Anlaufscheibe stecken; Drehbuehne oben auf das Rohr kleben.",
+        "Ausleger: beide Gurte mit den drei Stegen verbinden, Seilrolle auf 1,5-mm-Draht an der Spitze, dann auf die Drehbuehne kleben.",
+        "Unter der Anlage: Lager- und Servoplatte mit den Wangen, Zahnrad auf das Rohr, das zweite auf den Servohebel des SG90. Seilwinde (FS90R) an der Windenplatte, Faden durch das Rohr nach oben zur Seilrolle und zum Haken.",
+    ],
+    "Kettenkarussell": [
+        "Sockel und Anlaufscheibe auf die Anlage, Messingrohr 4 mm durchstecken. Mastfuss, Mastwaende und Schirm auf das Rohr kleben - das alles dreht sich mit.",
+        "Dach und Behang auf den Schirm, Sitze (je 2 Lagen) mit duennem Draht oder schwarzem Faden (Ketten ca. 40 mm) in die Loecher am Schirmrand haengen.",
+        "Unter der Anlage: MG996R (360 Grad) mit Zahnraedern 30:30; Rad auf dem Rohr festkleben. Rundlauf ohne Sitze pruefen, dann mit kettenkarussell_steuerung.py fahren.",
+    ],
+    "Leuchtturm": [
+        "Turmflaechen (achteckig, nach oben verjuengt) um die drei Spanten kleben; Kanten mit Spachtel schliessen. Rote Baender sind als Flaeche graviert.",
+        "Galerie, Gelaender und Laternensockel; den WS2812-Ring (8 LEDs, 32 mm) auf den Laternenboden kleben, Kabel durch die Spanten nach unten fuehren.",
+        "Laternenfenster aus 1,5 mm (Fensterfolie innen), Laternendecke und Kuppel aufsetzen. Kennung in leuchtturm_steuerung.py waehlen (Drehfeuer, Blitz, Fl(2)).",
+    ],
+    "Ampelkreuzung": [
+        "Fahrbahnplatten auslegen; die Markierungen (Leitlinie, Fussgaengerfurt, Haltelinie, Pfeile) sind als Flaeche graviert und werden weiss gestrichen.",
+        "Gehwege aus Unterlage und Belag (2 Lagen) an die Ecken kleben; die Bordsteinkante liegt so 2 Lagen ueber der Fahrbahn.",
+        "SMD-LEDs 0603 rot/gelb/gruen von hinten in die Ampelkoepfe, Rueckplatte darueber, Lackdraht am Mast entlang durch die Steckfuesse nach unten. Steuerung: ampel_steuerung.py.",
+    ],
     "Schiebebuehne": [
         "Grubenboden (3 mm) zuerst: er traegt den Antrieb und wird von unten an die Anlagenplatte geschraubt (Ausschnitt so gross wie die Grube innen).",
         "Buehne: Kopftraeger und Haupttraeger unter den Belag leimen, Laufraeder (623ZZ) mit M3-Schrauben und Unterlegscheibe an die Kopftraeger, C-Gleis 24188 aufkleben.",

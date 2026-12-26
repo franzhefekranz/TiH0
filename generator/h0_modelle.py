@@ -5513,7 +5513,564 @@ def ach_bahnuebergang(t):
         drehteile.achse(t, f"Schrankenbaum {sd['k']} Drehpunkt", (sd["xp"], ya, p["zp"]), (0, s, 0), lg, 1.0,
                         fest=(f"Schrankenbaum {sd['k']}",))
 
-LAYOUT = {"Schiebebuehne": lay_schiebebuehne, "Bahnuebergang": lay_bahnuebergang, "Flussbruecke_Fachwerk": lay_fachwerkbruecke, "Haltepunkt": lay_haltepunkt, "Besandungsanlage": lay_besandung,
+# ---------- Lokschuppen mit Servo-Toren (Torfluegel auf Messingachsen, SG90 unter der Anlage) ----------
+LT = dict(L=mm(25000), B=mm(10500), H=mm(6500), tor_b=mm(4400), tor_h=mm(5000), abstand=mm(2500),
+          achse=1.5, platte=10.0, kurbel=8.0, offen=(1,))
+# achse = Messingdraht der Torangeln, platte = Staerke der Anlagenplatte (Kurbeln darunter), offen = in 3D offene Tore
+
+def lt_tore():
+    """Je Tor (k = 1, 2): Mitte y und die beiden Achsen (y, Richtung zur Tormitte)."""
+    p = LT; out = []
+    for k, d in ((1, -p["abstand"]), (2, p["abstand"])):
+        yc = p["B"] / 2 + d
+        out.append((k, yc, [(yc - p["tor_b"] / 2, 1), (yc + p["tor_b"] / 2, -1)]))
+    return out
+
+def lt_xa():
+    return -0.3 - T - LT["achse"] / 2                       # Achsmitte vor der Giebelwand (x = 0 Aussenflaeche)
+
+def lokschuppen_tore():
+    p = LT; L, B, H = p["L"], p["B"], p["H"]; t = []
+    fen = reihe(L, 5, mm(2300), mm(1800), mm(2600), bogen=True, cols=3, rows=3)
+    tore = [oeffnung(B / 2 + d, 0, p["tor_b"], p["tor_h"], "offen") for d in (-p["abstand"], p["abstand"])]
+    hinten = [oeffnung(B / 2 + d, mm(2300), mm(1800), mm(2600), bogen=True, cols=3, rows=3) for d in (-p["abstand"], p["abstand"])]
+    t += gebaeude("Lokschuppen", L, B, H, 20, "klinker", "pappe", fen, fen, tore, hinten, ueberstand=3, boden=False, sockel=mm(800))
+    wf, hf = p["tor_b"] / 2 - 0.6, p["tor_h"] - 0.6
+    wb = 0.3 + T + p["achse"] / 2 + 3.0; bl = p["tor_b"] + 6.0
+    for k, yc, achsen in lt_tore():
+        for j in (1, 2):
+            eng = [[(x, 1), (x, hf - 1)] for x in frange(1.6, wf - 0.5, 1.6)]
+            eng += [[(1, hf * 0.2), (wf - 1, hf * 0.2)], [(1, hf * 0.55), (wf - 1, hf * 0.55)], [(1, hf * 0.2), (wf - 1, hf * 0.55)]]
+            fe = box(wf * 0.25, hf * 0.64, wf * 0.85, hf * 0.8)             # Fensterband
+            t.append(Teil(f"Tor {k} Fluegel {j}", box(0, 0, wf, hf), [fe], eng))
+        hb = 0.3 + T + p["achse"] / 2
+        t.append(Teil(f"Tor {k} Angelbock", box(0, 0, bl, wb),
+                      [Point(3, hb).buffer(p["achse"] / 2 + 0.05, 20), Point(bl - 3, hb).buffer(p["achse"] / 2 + 0.05, 20)]))
+        for j in (1, 2):                                                     # Kurbeln unter der Anlage (3 mm)
+            kb = unary_union([Point(0, 0).buffer(3.0, 24), box(0, -2.0, p["kurbel"], 2.0), Point(p["kurbel"], 0).buffer(2.0, 20)])
+            t.append(trag(Teil(f"Tor {k} Kurbel {j}", kb, [Point(0, 0).buffer(p["achse"] / 2 + 0.05, 20), Point(p["kurbel"], 0).buffer(0.5, 12)])))
+    # Bohrschablone fuer die Anlagenplatte (Kante an die Giebelwand legen)
+    hb = 0.3 + T + p["achse"] / 2
+    hl = [Point(ya + 5, hb).buffer(p["achse"] / 2 + 0.1, 20) for k, yc, ach in lt_tore() for ya, d in ach]
+    t.append(Teil("Werkzeug - Bohrschablone Tore", box(0, 0, B + 10, 12), hl, [[(0, hb), (B + 10, hb)]]))
+    return t
+
+def lay_lokschuppen_tore(t):
+    p = LT; B = p["B"]; xa = lt_xa(); h = p["achse"] / 2
+    platziere(gruppe(t, "Lokschuppen"), 0, 0, 0)
+    bl = p["tor_b"] + 6.0
+    for k, yc, achsen in lt_tore():
+        auf = k in p["offen"]
+        for j, (ya, d) in zip((1, 2), achsen):
+            for q in finde(t, f"Tor {k} Fluegel {j}"):
+                if auf:      # um 90 Grad nach aussen geschwenkt
+                    setze(q, lambda a, b, ya=ya, d=d: (xa - a, ya + d * h, 0.3 + b), (0, -d, 0))
+                else:
+                    setze(q, lambda a, b, ya=ya, d=d: (xa + h, ya + d * a, 0.3 + b), (-1, 0, 0))
+            for q in finde(t, f"Tor {k} Kurbel {j}"):
+                setze(q, lambda a, b, ya=ya: (xa - a, ya + b, -p["platte"] - 4.0), (0, 0, 1))
+            t += drehteile.stab3d(f"Tor {k} Achse {j}", (xa, ya, -p["platte"] - 5.0), (xa, ya, p["tor_h"] + 1.5 + T + 0.5), h)
+        for q in finde(t, f"Tor {k} Angelbock"):
+            setze(q, lambda a, b, yc=yc: (-b, yc - bl / 2 + a, p["tor_h"] + 1.5), (0, 0, 1))
+    for g in ("Gleis 1", "Gleis 2"):
+        y = B / 2 + (-1 if g.endswith("1") else 1) * p["abstand"]
+        gleis3d(t, g, [(-120, y, 0, 1), (p["L"] - 10, y, 0, 1)])
+
+# ---------- Klappbruecke (C-Gleis 24188 auf der Klappe, 28BYJ-48 mit Zahnsegment, Hall-Endlage) ----------
+KB = dict(hw=45.0, gleis=188.3, schwanz=20.0, Wb=44.0, Bw=56.0, L1=62.0, L2=40.0, auflage=4.0,
+          ritzel=12, segment=40, modul=1.0, winkel=80.0, hg=8.0,
+          motor=dict(koerper=28.0, laenge=19.0, versatz=8.0, lochabstand=35.0, loch=4.2, bund=9.0, lage=150.0))
+# hw = Hoehe der Widerlager (Wasser bei z = 0), schwanz = Klappe hinter der Drehachse (Gegengewicht),
+# Bw = Breite der Widerlager, L1/L2 = Laenge Widerlager 1 (Antrieb) / 2, winkel = Oeffnungswinkel
+
+def kb_p():
+    p = dict(KB)
+    p["xp"] = -6.0                                   # Drehachse hinter der Stirnwand (Stirnwand x = 0 ... T)
+    p["za"] = p["hw"] - 4.0
+    p["x0"] = p["xp"] - p["schwanz"]                 # Schwanzende der Klappe
+    p["x1"] = p["x0"] + p["gleis"]                   # freies Ende
+    p["G"] = p["x1"] - p["auflage"]                  # Stirnflaeche Widerlager 2
+    a = (p["ritzel"] + p["segment"]) * p["modul"] / 2
+    p["a"] = a; p["zr"] = p["za"] - a                # Ritzel senkrecht unter der Achse
+    p["yg"] = p["Bw"] / 2 - T - 0.3                  # Aussenflaeche Zahnsegment/Ritzel (an der Seitenwand)
+    return p
+
+def klappbruecke():
+    p = kb_p(); hw, Wb, Bw, L1, L2, G = p["hw"], p["Wb"], p["Bw"], p["L1"], p["L2"], p["G"]
+    t = []; ta = TA()
+    # Widerlager 1 (Antrieb, Gegengewichtskammer)
+    st = box(0, 0, Bw - 2 * T, hw)
+    za, yg = p["za"], p["yg"]
+    aus = box((Bw - 2 * T) / 2 - Wb / 2 - 0.5, hw - p["hg"] - 2.5, (Bw - 2 * T) / 2 + Wb / 2 + 0.5, hw + 1)
+    yloc = lambda y: (Bw - 2 * T) / 2 + y                 # globales y -> lokales u der Stirnwand
+    seg = box(yloc(yg - ta - 0.6), za - 23, yloc(Bw / 2 - T), hw + 1)
+    g1 = st.difference(unary_union([aus, seg]))
+    t.append(Teil("Widerlager 1 - Stirnwand", g1, [], textur(g1, "naturstein")))
+    g = box(0, 0, Bw - 2 * T, hw)
+    t.append(Teil("Widerlager 1 - Rueckwand", g, [], textur(g, "naturstein")))
+    for k in (1, 2):
+        g = box(0, 0, L1 + T, hw)
+        t.append(Teil(f"Widerlager 1 - Seitenwand {k}", g, [], textur(g, "naturstein")))
+    dk = box(-L1, -Bw / 2, T, Bw / 2).difference(box(p["x0"] - 1.5, -Wb / 2 - 0.5, T + 1, Wb / 2 + 0.5))
+    t.append(Teil("Widerlager 1 - Abdeckung", dk, [], textur(dk, "platten")))
+    # Widerlager 2 mit Auflager und Hall-Sensor
+    t.append(Teil("Widerlager 2 - Stirnwand", box(0, 0, Bw - 2 * T, hw - T).difference(box((Bw - 2 * T) / 2 - Wb / 2 - 0.5, hw - T - p["hg"] - 0.5, (Bw - 2 * T) / 2 + Wb / 2 + 0.5, hw)), [],
+                  textur(box(0, 0, Bw - 2 * T, hw), "naturstein")))
+    g = box(0, 0, Bw - 2 * T, hw - T)
+    t.append(Teil("Widerlager 2 - Rueckwand", g, [], textur(g, "naturstein")))
+    for k in (1, 2):
+        g = box(0, 0, L2, hw - T)
+        t.append(Teil(f"Widerlager 2 - Seitenwand {k}", g, [], textur(g, "naturstein")))
+    dk2 = box(0, -Bw / 2, L2, Bw / 2).difference(box(-1, -Wb / 2 - 0.5, p["auflage"] + 0.5, Wb / 2 + 0.5))
+    t.append(Teil("Widerlager 2 - Abdeckung", dk2, [], textur(dk2, "platten")))
+    t.append(Teil("Widerlager 2 - Auflager", box(0, 0, p["auflage"] + 6, Wb + 1), [box(p["auflage"] / 2 - 1.5, Wb / 2 - 2, p["auflage"] / 2 + 1.5, Wb / 2 + 2)]))
+    # Klappe
+    Lk = p["gleis"]
+    mg = Point(p["x1"] - p["x0"] - p["auflage"] / 2, Wb / 2).buffer(1.55, 24)            # Magnet 3x2 mm ueber dem Sensor
+    t.append(Teil("Klappe - Belag", box(0, 0, Lk, Wb), [mg, Point(12, Wb / 2 + 8).buffer(1.5, 20)],
+                  [[(x, 2), (x, Wb - 2)] for x in frange(3, Lk - 3, 3)]))
+    lt = G - 0.6 - p["x0"]
+    for k in (1, 2):
+        t.append(blechtraeger(f"Klappe - Haupttraeger {k}", lt, p["hg"]))
+    for j in range(1, 4):
+        t.append(Teil(f"Klappe - Gegengewicht {j}", box(0, 0, p["schwanz"] - 4.5, Wb - 4 - 2 * T - 0.6), [Point((p["schwanz"] - 4.5) / 2, (Wb - 4 - 2 * T - 0.6) / 2).buffer(1.6, 20)]))
+    # Antrieb
+    sg = zahnrad("Antrieb - Zahnsegment", p["segment"], p["modul"], 3.0)
+    sek = Polygon([(0, 0)] + [(40 * math.cos(math.radians(a)), 40 * math.sin(math.radians(a))) for a in range(-180, -79, 5)])
+    sg.outer = unary_union([sg.outer.intersection(sek), Point(0, 0).buffer(5, 32)])
+    sg.engrave = [l for l in sg.engrave if False]
+    t.append(trag(sg))
+    rz = zahnrad("Antrieb - Ritzel", p["ritzel"], p["modul"], 3.0)
+    rz.outer = affinity.rotate(rz.outer, 180.0 / p["ritzel"], origin=(0, 0))      # Zahn in Luecke
+    rz.holes = [Point(0, 0).buffer(2.55, 32).intersection(box(-1.55, -5, 1.55, 5))]
+    t.append(trag(rz))
+    mo = p["motor"]; th = math.radians(mo["lage"])
+    cx, cz = p["xp"] + mo["versatz"] * math.cos(th), p["zr"] + mo["versatz"] * math.sin(th)
+    ex, ez = math.cos(th - math.pi / 2) * mo["lochabstand"] / 2, math.sin(th - math.pi / 2) * mo["lochabstand"] / 2
+    xmin = -30.0
+    mp = box(xmin, 0.5, -0.3, hw - 1.0)
+    hl = [Point(p["xp"], p["za"]).buffer(1.6, 24), Point(p["xp"], p["zr"]).buffer(mo["bund"] / 2 + 0.3, 40),
+          Point(cx + ex, cz + ez).buffer(mo["loch"] / 2, 24), Point(cx - ex, cz - ez).buffer(mo["loch"] / 2, 24)]
+    t.append(trag(Teil("Antrieb - Motorplatte", affinity.translate(mp, -xmin, 0),
+                       [affinity.translate(h_, -xmin, 0) for h_ in hl])))
+    t.append(trag(Teil("Antrieb - Lagerplatte", box(0, 0, 16, 14), [Point(8, 9).buffer(1.6, 24)])))
+    t += gebaeude("Brueckenwaerter", mm(2500), mm(2200), mm(2600), 30, "klinker", "ziegel",
+                  [oeffnung(mm(1250), mm(900), mm(1400), mm(1100), cols=2, rows=2)], [oeffnung(mm(800), 0, mm(900), mm(2000), "tuer")],
+                  [oeffnung(mm(1100), mm(900), mm(900), mm(1100), cols=2, rows=2)], [oeffnung(mm(1100), mm(900), mm(900), mm(1100), cols=2, rows=2)],
+                  ueberstand=2, sockel=mm(400))
+    w = box(0, 0, G - T, Bw + 80)
+    t.append(Teil("Wasser", w, [], [[(x, y), (x + 6, y + 0.8), (x + 12, y)] for x in frange(4, G - T - 16, 22) for y in frange(6, Bw + 74, 9)]))
+    return t
+
+def lay_klappbruecke(t):
+    p = kb_p(); hw, Wb, Bw, L1, L2, G = p["hw"], p["Wb"], p["Bw"], p["L1"], p["L2"], p["G"]; ta = TA()
+    bi = Bw - 2 * T
+    for q in finde(t, "Widerlager 1 - Stirnwand"): setze(q, lambda a, b: (T, -bi / 2 + a, b), (1, 0, 0))
+    for q in finde(t, "Widerlager 1 - Rueckwand"): setze(q, lambda a, b: (-L1, bi / 2 - a, b), (-1, 0, 0))
+    for k, s in ((1, -1), (2, 1)):
+        for q in finde(t, f"Widerlager 1 - Seitenwand {k}"): setze(q, lambda a, b, s=s: (-L1 + a, s * Bw / 2, b), (0, s, 0))
+    for q in finde(t, "Widerlager 1 - Abdeckung"): setze(q, lambda x, y: (x, y, hw), (0, 0, 1))
+    for q in finde(t, "Widerlager 2 - Stirnwand"): setze(q, lambda a, b: (G, bi / 2 - a, b), (-1, 0, 0))
+    for q in finde(t, "Widerlager 2 - Rueckwand"): setze(q, lambda a, b: (G + L2, -bi / 2 + a, b), (1, 0, 0))
+    for k, s in ((1, -1), (2, 1)):
+        for q in finde(t, f"Widerlager 2 - Seitenwand {k}"): setze(q, lambda a, b, s=s: (G + a, s * Bw / 2, b), (0, s, 0))
+    for q in finde(t, "Widerlager 2 - Abdeckung"): setze(q, lambda x, y: (G + x, y, hw - T), (0, 0, 1))
+    for q in finde(t, "Widerlager 2 - Auflager"): setze(q, lambda x, y: (G - T + x, -(Wb + 1) / 2 + y, hw - 2 * T), (0, 0, 1))
+    x0 = p["x0"]
+    for q in finde(t, "Klappe - Belag"): setze(q, lambda x, y: (x0 + x, -Wb / 2 + y, hw), (0, 0, 1))
+    for k, s in ((1, -1), (2, 1)):
+        for q in finde(t, f"Klappe - Haupttraeger {k}"):
+            if not getattr(q, "_unter_belag", False):
+                q.outer = q.outer.intersection(box(-1e3, -1e3, 1e4, p["hg"])); q._unter_belag = True
+            setze(q, lambda a, b, s=s: (x0 + a, s * (Wb / 2 - 2), hw - p["hg"] + b), (0, s, 0))
+    for j in range(1, 4):
+        for q in finde(t, f"Klappe - Gegengewicht {j}"):
+            setze(q, lambda x, y, j=j: (x0 + 0.5 + x, -(Wb - 4 - 2 * T - 0.6) / 2 + y, hw - j * T), (0, 0, 1))
+    yg = p["yg"]
+    for q in finde(t, "Antrieb - Zahnsegment"): setze(q, lambda a, b: (p["xp"] + a, yg, p["za"] + b), (0, 1, 0))
+    for q in finde(t, "Antrieb - Ritzel"): setze(q, lambda a, b: (p["xp"] + a, yg, p["zr"] + b), (0, 1, 0))
+    for q in finde(t, "Antrieb - Motorplatte"): setze(q, lambda a, b: (-30.0 + a, Bw / 2 + ta, b), (0, 1, 0))
+    for q in finde(t, "Antrieb - Lagerplatte"): setze(q, lambda a, b: (p["xp"] - 8 + a, -Bw / 2 - ta, p["za"] - 9 + b), (0, -1, 0))
+    mo = p["motor"]; th = math.radians(mo["lage"])
+    cx, cz = p["xp"] + mo["versatz"] * math.cos(th), p["zr"] + mo["versatz"] * math.sin(th)
+    t += drehteile.stab3d("Antrieb - Schrittmotor 28BYJ-48", (cx, Bw / 2 + ta, cz), (cx, Bw / 2 + ta + mo["laenge"], cz), mo["koerper"] / 2)
+    t += quader3d("Antrieb - Hallsensor A3144", G - T + p["auflage"] / 2 - 1.5, -2, hw - 2 * T, 3.0, 4.0, 1.5, "metall")
+    platziere(gruppe(t, "Brueckenwaerter"), -L1 + 2, -Bw / 2 - mm(2200) - 12, 0)
+    for q in finde(t, "Wasser"): setze(q, lambda x, y: (T + x, -Bw / 2 - 40 + y, 0.0), (0, 0, 1))
+    zg = hw + T
+    gleis3d(t, "Gleis Widerlager 1", [(-L1 - 60, 0.0, 0, 1), (x0, 0.0, 0, 1)], z=zg)
+    gleis3d(t, "Gleis Klappe", [(x0, 0.0, 0, 1), (p["x1"], 0.0, 0, 1)], z=zg)
+    gleis3d(t, "Gleis Widerlager 2", [(p["x1"], 0.0, 0, 1), (G + L2 + 60, 0.0, 0, 1)], z=zg)
+
+def ach_klappbruecke(t):
+    p = kb_p(); ta = TA(); y0 = -p["Bw"] / 2 - ta - 0.6
+    drehteile.achse(t, "Klappbruecke Drehachse", (p["xp"], y0, p["za"]), (0, 1, 0), p["Bw"] + 2 * ta + 1.2, 3.0,
+                    fest=("Klappe - Haupttraeger", "Antrieb - Zahnsegment"))
+
+# ---------- Drehkran mit Servo (Saeulendrehkran, Drehen SG90 ueber Zahnraeder, Seilwinde FS90R) ----------
+DK = dict(hs=mm(5000), ws=16.0, laenge=mm(13000), winkel=35.0, b=8.0, platte=10.0, zahn=24, rohr=4.0)
+# hs = Saeulenhoehe, laenge/winkel = Ausleger, platte = Staerke Anlagenplatte, rohr = Messingrohr 4 x 0,5 (Drehachse, Seil innen)
+
+def dk_p():
+    p = dict(DK); ta = TA()
+    p["zk"] = T + p["hs"]                          # Unterkante Saeulenkopf
+    p["zd"] = p["zk"] + 2 * T                      # Unterkante Drehbuehne (Anlaufscheibe dazwischen)
+    p["zr"] = p["zd"] + T                          # Fuss Ausleger
+    a = math.radians(p["winkel"]); p["dir"] = (math.cos(a), math.sin(a)); p["perp"] = (-math.sin(a), math.cos(a))
+    p["xr"] = 9.0
+    p["zlp"] = -p["platte"] - ta                   # Unterkante Lagerplatte
+    p["zg"] = p["zlp"] - 1.0 - ta                  # Unterkante Zahnraeder
+    p["zsp"] = p["zg"] - 9.0 - ta                  # Unterkante Servoplatte
+    p["ag"] = p["zahn"] * 1.0                      # Achsabstand (2 x 24 Z. Modul 1)
+    return p
+
+def drehkran():
+    p = dk_p(); ws, hs, L, b = p["ws"], p["hs"], p["laenge"], p["b"]; t = []; ta = TA()
+    t.append(Teil("Drehkran - Sockel", box(-15, -15, 15, 15), [], [list(box(-13, -13, 13, 13).exterior.coords)]))
+    for k in (1, 2):
+        g = box(0, 0, ws, hs); t.append(Teil(f"Drehkran - Saeule {k}", g, [], textur(g, "naturstein")))
+        g = box(0, 0, ws - 2 * T, hs); t.append(Teil(f"Drehkran - Saeule {k + 2}", g, [], textur(g, "naturstein")))
+    t.append(Teil("Drehkran - Saeulenkopf", box(-ws / 2 - 1.5, -ws / 2 - 1.5, ws / 2 + 1.5, ws / 2 + 1.5)))
+    t.append(Teil("Drehkran - Anlaufscheibe", Point(0, 0).buffer(4.5, 32)))
+    t.append(Teil("Drehkran - Drehbuehne", box(-22, -11, 17, 11), [], [[(x, -10), (x, 10)] for x in frange(-20, 16, 3)]))
+    t += gebaeude("Kranhaus", 24, 18, 15, 0, "blech", "blech",
+                  [oeffnung(12, 6, 10, 6, cols=2, rows=1)], [oeffnung(8, 0, 5, 10, "tuer")],
+                  [oeffnung(9, 6, 8, 6, cols=2, rows=1)], [], ueberstand=1.0, boden=True)
+    # Ausleger: zwei Gitterstaebe, unten waagerecht abgeschnitten
+    dx, dz = p["dir"]; px, pz = p["perp"]
+    for k in (1, 2):
+        s = lattice_strip(f"Ausleger - Gurt {k}", L + b, b, tab=False)
+        s.outer = affinity.translate(s.outer, 0, -b); s.holes = [affinity.translate(h_, 0, -b) for h_ in s.holes]
+        R = 1e3; k_ = pz / dz          # Halbebene "Hoehe ueber dem Fuss >= 0": c >= -a * pz / dz
+        hp = Polygon([(-R, R * k_), (R, -R * k_), (R, 5 * R), (-R, 5 * R)])
+        s.outer = s.outer.intersection(hp); s.holes = [h_.intersection(hp) for h_ in s.holes if not h_.intersection(hp).is_empty]
+        t.append(s)
+    for j in range(1, 4):
+        t.append(Teil(f"Ausleger - Steg {j}", box(-(5 - T) + 0.05, -b / 2 + 1.5, 5 - T - 0.05, b / 2 - 1.5)))
+    t.append(seilscheibe("Ausleger - Seilrolle", 7.0))
+    t.append(Teil("Haken - Flasche", unary_union([box(-3, 0, 3, 6), Polygon([(-1, 0), (1, 0), (0.6, -3)])]), [Point(0, 4).buffer(0.6, 12)],
+                  [[(-2, 3), (2, 3)]]))
+    # Antrieb unter der Anlage
+    ag = p["ag"]
+    t.append(trag(Teil("Antrieb - Lagerplatte", box(-10, -17, ag + 20, 17))))
+    cut = box(ag - 5.9, -6.3, ag - 5.9 + 23.0, 6.3)                          # SG90 von oben einsetzen
+    mh = [Point(ag - 5.9 + 11.4 + s * 13.9, 0).buffer(1.0, 12) for s in (-1, 1)]
+    t.append(trag(Teil("Antrieb - Servoplatte", box(-10, -17, ag + 20, 17), [cut] + mh)))
+    for k in (1, 2):
+        t.append(trag(Teil(f"Antrieb - Wange {k}", box(0, 0, ag + 30, p["zlp"] - p["zsp"] - ta))))
+    t.append(trag(zahnrad("Antrieb - Drehkranz", p["zahn"], 1.0, p["rohr"])))
+    sr = zahnrad("Antrieb - Servorad", p["zahn"], 1.0, 2.2)
+    sr.outer = affinity.rotate(sr.outer, 180.0 / p["zahn"], origin=(0, 0))
+    sr.engrave.append(list(box(-1.2, -9, 1.2, 9).exterior.coords))            # Servohebel aufkleben
+    t.append(trag(sr))
+    wh = [box(5 - 5.9, -6.2, 5 - 5.9 + 23.0, 6.2)] + [Point(5 - 5.9 + 11.4 + s * 13.9, 0).buffer(1.0, 12) for s in (-1, 1)]
+    t.append(trag(Teil("Antrieb - Windenplatte", box(-12, -30, 32, 0), [affinity.translate(h_, 0, -16) for h_ in wh])))
+    for nm, r in (("Bordscheibe 1", 9.0), ("Trommel", 5.0), ("Bordscheibe 2", 9.0)):
+        t.append(Teil(f"Antrieb - Seiltrommel {nm}", Point(0, 0).buffer(r, 48), [Point(0, 0).buffer(1.1, 12)]))
+    return t
+
+def lay_drehkran(t):
+    p = dk_p(); ws, hs, L, b = p["ws"], p["hs"], p["laenge"], p["b"]; ta = TA()
+    for q in finde(t, "Drehkran - Sockel"): setze(q, lambda x, y: (x, y, 0.0), (0, 0, 1))
+    h = ws / 2
+    for q in finde(t, "Drehkran - Saeule 1"): setze(q, lambda a, c: (-h + a, -h, T + c), (0, -1, 0))
+    for q in finde(t, "Drehkran - Saeule 2"): setze(q, lambda a, c: (h - a, h, T + c), (0, 1, 0))
+    for q in finde(t, "Drehkran - Saeule 3"): setze(q, lambda a, c: (h, -h + T + a, T + c), (1, 0, 0))
+    for q in finde(t, "Drehkran - Saeule 4"): setze(q, lambda a, c: (-h, h - T - a, T + c), (-1, 0, 0))
+    for q in finde(t, "Drehkran - Saeulenkopf"): setze(q, lambda x, y: (x, y, p["zk"]), (0, 0, 1))
+    for q in finde(t, "Drehkran - Anlaufscheibe"): setze(q, lambda x, y: (x, y, p["zk"] + T), (0, 0, 1))
+    for q in finde(t, "Drehkran - Drehbuehne"): setze(q, lambda x, y: (x, y, p["zd"]), (0, 0, 1))
+    platziere(gruppe(t, "Kranhaus"), -22, -9, p["zd"] + T)
+    for q in gruppe(t, "Kranhaus"):
+        if q.name.endswith("Bodenplatte"): t.remove(q)              # steht direkt auf der Drehbuehne
+    dx, dz = p["dir"]; px, pz = p["perp"]; xr, zr = p["xr"], p["zr"]
+    for k, s in ((1, -1), (2, 1)):
+        for q in finde(t, f"Ausleger - Gurt {k}"):
+            setze(q, lambda a, c, s=s: (xr + c * dx + a * px, s * 5.0, zr + c * dz + a * pz), (0, s, 0))
+    for j, c in ((1, 35.0), (2, 75.0), (3, 115.0)):
+        for q in finde(t, f"Ausleger - Steg {j}"):
+            setze(q, lambda u, v, c=c: (xr + c * dx + v * px, u, zr + c * dz + v * pz), (dx, 0, dz))
+    ct = L - 5.0; xt, zt = xr + ct * dx, zr + ct * dz
+    for q in finde(t, "Ausleger - Seilrolle"): setze(q, lambda a, c: (xt + a, T / 2, zt + c), (0, 1, 0))
+    xh = xt + 3.5; zh = zt - 55
+    for q in finde(t, "Haken - Flasche"): setze(q, lambda a, c: (xh + a, T / 2, zh + c), (0, 1, 0))
+    t.append(seil("Hubseil 1", (xh, 0, zh + 4), (xh, 0, zt)))
+    t.append(seil("Hubseil 2", (xt - 3.5 * dz, 0, zt + 3.5 * dx), (xr + 4, 0, zr + 6)))
+    t.append(seil("Hubseil 3", (xr + 4, 0, zr + 6), (0, 0, zr + 4)))
+    # unter der Anlage
+    ag = p["ag"]
+    for q in finde(t, "Antrieb - Lagerplatte"): setze(q, lambda x, y: (x, y, p["zlp"]), (0, 0, 1))
+    for q in finde(t, "Antrieb - Servoplatte"): setze(q, lambda x, y: (x, y, p["zsp"]), (0, 0, 1))
+    for k, s in ((1, -1), (2, 1)):
+        for q in finde(t, f"Antrieb - Wange {k}"): setze(q, lambda a, c, s=s: (-10 + a * (ag + 30) / (ag + 30), s * 17, p["zsp"] + ta + c), (0, s, 0))
+    for q in finde(t, "Antrieb - Drehkranz"): setze(q, lambda x, y: (x, y, p["zg"]), (0, 0, 1))
+    for q in finde(t, "Antrieb - Servorad"): setze(q, lambda x, y: (ag + x, y, p["zg"]), (0, 0, 1))
+    t += quader3d("Antrieb - Servo SG90", ag - 5.9, -6.2, p["zsp"] + ta - 15.9, 22.8, 12.4, 22.7, "fenster")
+    yw = -17 + ta + 4.0                                     # Windenplatte (Ebene x-z), FS90R zeigt nach +y
+    zw0 = p["zsp"]
+    for q in finde(t, "Antrieb - Windenplatte"): setze(q, lambda a, c: (a, yw, zw0 + c), (0, -1, 0))
+    yt = yw + 9.0
+    for i, nm in enumerate(("Bordscheibe 1", "Trommel", "Bordscheibe 2")):
+        for q in finde(t, f"Antrieb - Seiltrommel {nm}"): setze(q, lambda a, c, i=i: (-5 + a, yt + i * T, zw0 - 16 + c), (0, 1, 0))
+    t += quader3d("Antrieb - Servo FS90R", 5 - 5.9, yw - ta - 22.7 + 6, zw0 - 16 - 6.2, 22.8, 22.7 - 6 + ta * 0, 12.4, "fenster")
+    t.append(seil("Hubseil 4", (0, 0, p["zsp"]), (0, 0, zw0 - 16 + 5)))
+
+def ach_drehkran(t):
+    p = dk_p(); z0 = p["zsp"] - 0.5; z1 = p["zd"] + T + 3.0
+    drehteile.achse(t, "Drehkran Rohr", (0, 0, z0), (0, 0, 1), z1 - z0, p["rohr"],
+                    fest=("Drehkran - Drehbuehne", "Antrieb - Drehkranz"))
+    dx, dz = p["dir"]; ct = p["laenge"] - 5.0; xt, zt = p["xr"] + ct * dx, p["zr"] + ct * dz
+    drehteile.achse(t, "Seilrolle Achse", (xt, -5.6, zt), (0, 1, 0), 11.2, 1.5, fest=("Ausleger - Gurt",))
+
+# ---------- Kettenkarussell (MG996R 360 Grad unter der Anlage, Zahnraeder 1:1) ----------
+KK = dict(rs=48.0, hm=mm(7000), ws=12.0, sitze=16, kette=40.0, ausschlag=25.0, dach_h=20.0, platte=10.0, zahn=30, rohr=4.0)
+# rs = Umkreis des Schirms, hm = Masthoehe, kette = Kettenlaenge, ausschlag = Winkel der Sitze in der 3D-Ansicht
+
+def kk_p():
+    p = dict(KK); ta = TA()
+    p["zf"] = 3 * T                                  # Unterkante Mastfuss (Sockel 2 Lagen + Anlaufscheibe)
+    p["zm"] = p["zf"] + T
+    p["zs"] = p["zm"] + p["hm"]                      # Unterkante Schirmscheibe
+    p["zlp"] = -p["platte"] - ta; p["zg"] = p["zlp"] - 1.0 - ta; p["zsp"] = p["zg"] - 12.0 - ta
+    p["ag"] = p["zahn"] * 1.0
+    return p
+
+def kettenkarussell():
+    p = kk_p(); t = []; ta = TA(); rs, ws, hm = p["rs"], p["ws"], p["hm"]
+    for k in (1, 2):
+        g = Point(0, 0).buffer(58 - (k - 1) * 2, 128)
+        t.append(Teil(f"Kettenkarussell - Sockel {k}", g, [], [list(Point(0, 0).buffer(r, 128).exterior.coords) for r in (50, 30)] if k == 2 else []))
+    t.append(Teil("Kettenkarussell - Anlaufscheibe", Point(0, 0).buffer(5, 32)))
+    t.append(Teil("Kettenkarussell - Mastfuss", achteck(10, 22.5)))
+    for k in (1, 2):
+        for w, nm in ((ws, k), (ws - 2 * T, k + 2)):
+            g = box(0, 0, w, hm)
+            eng = [list(affinity.scale(Point(w / 2, y).buffer(1, 24), w / 2 - 1.6, 5).exterior.coords) for y in frange(10, hm - 8, 14)]
+            t.append(Teil(f"Kettenkarussell - Mast {nm}", g, [], eng))
+    hl = [Point(*radial(rs - 3, 22.5 * k)).buffer(0.5, 12) for k in range(p["sitze"])]
+    t.append(Teil("Kettenkarussell - Schirm", achteck(rs, 0.0), hl, [list(achteck(rs - 6, 0.0).exterior.coords)]))
+    zd = p["zs"] + T
+    for k in range(8):
+        a0, a1 = math.radians(45 * k), math.radians(45 * (k + 1))
+        P0 = (rs * math.cos(a0), rs * math.sin(a0), zd); P1 = (rs * math.cos(a1), rs * math.sin(a1), zd)
+        f = flaeche3d(f"Kettenkarussell - Dach {k + 1}", [P0, P1, (0, 0, zd + p["dach_h"])])
+        cs = list(f.outer.exterior.coords)[:-1]
+        tip = max(cs, key=lambda q: abs(q[1])); bx = [q[0] for q in cs if abs(q[1]) < 1e-6]
+        f.engrave = [[((min(bx) * (4 - i) + max(bx) * i) / 4, 0.0), tip] for i in (1, 2, 3)]
+        t.append(f)
+    wb = 2 * rs * math.sin(math.pi / 8)
+    bog = unary_union([box(0, 3, wb, 8)] + [Point(wb * (i + 0.5) / 6, 3).buffer(wb / 12, 24) for i in range(6)]).intersection(box(0, 0, wb, 8))
+    beh = []
+    for k in range(8):
+        a = math.radians(45 * k + 22.5); c, s = math.cos(a), math.sin(a); rb = rs * math.cos(math.pi / 8)
+        P0 = (rb * c + wb / 2 * s, rb * s - wb / 2 * c, zd - 8.0)
+        tt = Teil(f"Kettenkarussell - Behang {k + 1}", bog, [], [[(1, 6.5), (wb - 1, 6.5)]] +
+                  [list(Point(wb * (i + 0.5) / 6, 5).buffer(0.8, 12).exterior.coords) for i in range(6)])
+        e = (-s, c, 0); v = (0, 0, 1)
+        setze(tt, lambda x, y, P0=P0, e=e: (P0[0] + x * e[0], P0[1] + x * e[1], P0[2] + y), (c, s, 0))
+        tt._ebene = (P0, e, v, (c, s, 0)); beh.append(tt)
+    t += grat_kappen(beh)
+    t.append(Teil("Kettenkarussell - Spitze", unary_union([box(-0.8, 0, 0.8, 12), Point(0, 7).buffer(2, 16), Polygon([(0.8, 12), (7, 10.5), (0.8, 9)])])))
+    sitz = unary_union([box(0, 0, 5.5, 1.2), box(0, 0, 1.2, 6.5), box(4.3, -3.5, 5.5, 0.01), box(4.3, -3.5, 7, -2.5)])
+    for k in range(1, p["sitze"] + 1):
+        for j in ("A", "B"):
+            t.append(Teil(f"Kettenkarussell - Sitz {k} {j}", sitz, [Point(0.6, 5.6).buffer(0.35, 10)]))
+    t += gebaeude("Kassenhaeuschen", 16, 12, 14, 30, "bretter", "pappe", [oeffnung(8, 5, 9, 6, cols=2, rows=1)], [], [], [oeffnung(6, 0, 5, 10, "tuer")], ueberstand=1.5)
+    # Antrieb unter der Anlage: MG996R (360 Grad), Zahnraeder 30 Z. 1:1
+    ag = p["ag"]
+    t.append(trag(Teil("Antrieb - Lagerplatte", box(-20, -21, ag + 42, 21))))
+    x0 = ag - 10.2
+    cut = box(x0, -10.0, x0 + 40.9, 10.0)
+    mh = [Point(x0 + 20.35 + sx * 24.35, sy * 5.0).buffer(1.6, 16) for sx in (-1, 1) for sy in (-1, 1)]
+    t.append(trag(Teil("Antrieb - Servoplatte", box(-20, -21, ag + 42, 21), [cut] + mh)))
+    for k in (1, 2):
+        t.append(trag(Teil(f"Antrieb - Wange {k}", box(0, 0, ag + 62, p["zlp"] - p["zsp"] - ta))))
+    t.append(trag(zahnrad("Antrieb - Zahnrad Achse", p["zahn"], 1.0, p["rohr"])))
+    sr = zahnrad("Antrieb - Zahnrad Servo", p["zahn"], 1.0, 2.5)
+    sr.outer = affinity.rotate(sr.outer, 180.0 / p["zahn"], origin=(0, 0))
+    sr.engrave.append(list(Point(0, 0).buffer(10.5, 48).exterior.coords))        # Servoscheibe aufkleben
+    t.append(trag(sr))
+    return t
+
+def lay_kettenkarussell(t):
+    p = kk_p(); ta = TA(); rs, ws, hm = p["rs"], p["ws"], p["hm"]
+    for k in (1, 2):
+        for q in finde(t, f"Kettenkarussell - Sockel {k}"): setze(q, lambda x, y, k=k: (x, y, (k - 1) * T), (0, 0, 1))
+    for q in finde(t, "Kettenkarussell - Anlaufscheibe"): setze(q, lambda x, y: (x, y, 2 * T), (0, 0, 1))
+    for q in finde(t, "Kettenkarussell - Mastfuss"): setze(q, lambda x, y: (x, y, p["zf"]), (0, 0, 1))
+    h = ws / 2; zm = p["zm"]
+    for q in finde(t, "Kettenkarussell - Mast 1"): setze(q, lambda a, c: (-h + a, -h, zm + c), (0, -1, 0))
+    for q in finde(t, "Kettenkarussell - Mast 2"): setze(q, lambda a, c: (h - a, h, zm + c), (0, 1, 0))
+    for q in finde(t, "Kettenkarussell - Mast 3"): setze(q, lambda a, c: (h, -h + T + a, zm + c), (1, 0, 0))
+    for q in finde(t, "Kettenkarussell - Mast 4"): setze(q, lambda a, c: (-h, h - T - a, zm + c), (-1, 0, 0))
+    for q in finde(t, "Kettenkarussell - Schirm"): setze(q, lambda x, y: (x, y, p["zs"]), (0, 0, 1))
+    for q in finde(t, "Kettenkarussell - Spitze"): setze(q, lambda a, c: (a, 0, p["zs"] + T + p["dach_h"] - 3 + c))
+    th = math.radians(p["ausschlag"]); lc = p["kette"]
+    for k in range(p["sitze"]):
+        ph = math.radians(22.5 * k); c, s = math.cos(ph), math.sin(ph)
+        r = rs - 3 + lc * math.sin(th); zs_ = p["zs"] - lc * math.cos(th)
+        P = (r * c, r * s, zs_ - 6.5)
+        for j, w, sg in (("A", T, 1), ("B", -T, -1)):
+            for q in finde(t, f"Kettenkarussell - Sitz {k + 1} {j}"):
+                # Sitz blickt in Fahrtrichtung: Profil in der Tangentialebene, Lagen radial versetzt
+                setze(q, lambda u, v, P=P, c=c, s=s, w=w: (P[0] - (u - 0.6) * s + w * c, P[1] + (u - 0.6) * c + w * s, P[2] + v), (c * sg, s * sg, 0))
+        t.append(seil(f"Kette {k + 1}", ((rs - 3) * c, (rs - 3) * s, p["zs"]), (P[0], P[1], P[2] + 5.6)))
+    platziere(gruppe(t, "Kassenhaeuschen"), 78, -6, 0)
+    ag = p["ag"]
+    for q in finde(t, "Antrieb - Lagerplatte"): setze(q, lambda x, y: (x, y, p["zlp"]), (0, 0, 1))
+    for q in finde(t, "Antrieb - Servoplatte"): setze(q, lambda x, y: (x, y, p["zsp"]), (0, 0, 1))
+    for k, s in ((1, -1), (2, 1)):
+        for q in finde(t, f"Antrieb - Wange {k}"): setze(q, lambda a, c, s=s: (-20 + a, s * 21, p["zsp"] + ta + c), (0, s, 0))
+    for q in finde(t, "Antrieb - Zahnrad Achse"): setze(q, lambda x, y: (x, y, p["zg"]), (0, 0, 1))
+    for q in finde(t, "Antrieb - Zahnrad Servo"): setze(q, lambda x, y: (ag + x, y, p["zg"]), (0, 0, 1))
+    t += quader3d("Antrieb - Servo MG996R", ag - 10.2, -9.85, p["zsp"] + ta - 28.0, 40.7, 19.7, 28.0, "fenster")
+
+def ach_kettenkarussell(t):
+    p = kk_p(); z0 = p["zsp"] - 0.5; z1 = p["zs"] + T + 2.0
+    drehteile.achse(t, "Kettenkarussell Achse", (0, 0, z0), (0, 0, 1), z1 - z0, p["rohr"],
+                    fest=("Kettenkarussell - Mastfuss", "Kettenkarussell - Schirm", "Antrieb - Zahnrad Achse"))
+
+# ---------- Leuchtturm (WS2812-Ring in der Laterne, Drehfeuer elektronisch) ----------
+LH = dict(h=mm(25000), r0=40.0, r1=26.0, rl=21.0, baender=7, sockel_h=8.0, glas_h=24.0, kuppel_h=14.0)
+# r0/r1 = Umkreis des achteckigen Turms unten/oben, rl = Umkreis der Laterne (WS2812-Ring 8 LEDs, 32 mm passt hinein)
+
+def lh_r(z):
+    p = LH; return p["r0"] + (p["r1"] - p["r0"]) * (z - T) / p["h"]
+
+def leuchtturm():
+    p = LH; t = []; h, r0, r1 = p["h"], p["r0"], p["r1"]
+    t.append(Teil("Leuchtturm - Sockel", achteck(r0 + 8, 0.0), [], [list(achteck(r0 + 5, 0.0).exterior.coords)]))
+    pan = []
+    for k in range(8):
+        a0, a1 = math.radians(45 * k), math.radians(45 * (k + 1))
+        pts = [(r0 * math.cos(a0), r0 * math.sin(a0), T), (r0 * math.cos(a1), r0 * math.sin(a1), T),
+               (r1 * math.cos(a1), r1 * math.sin(a1), T + h), (r1 * math.cos(a0), r1 * math.sin(a0), T + h)]
+        f = flaeche3d(f"Leuchtturm - Turm {k + 1}", pts, oben=False)
+        g = f.outer; x0, y0, x1, y1 = g.bounds; xm = (x0 + x1) / 2; H = y1
+        eng = []
+        for i in range(1, p["baender"], 2):                     # rote Baender als Flaechengravur
+            eng += flaeche(g.intersection(box(x0 - 1, H * i / p["baender"], x1 + 1, H * (i + 1) / p["baender"])).buffer(-0.6), 0.4)
+        hl = []
+        if k == 0: hl.append(box(xm - 5, 0.0 if False else 2.0, xm + 5, 2.0 + mm(2200)))
+        if k in (0, 4):
+            for fy in (0.32, 0.58, 0.84): hl.append(box(xm - 2.5, H * fy, xm + 2.5, H * fy + 7))
+        if k in (2, 6):
+            for fy in (0.45, 0.71): hl.append(box(xm - 2.5, H * fy, xm + 2.5, H * fy + 7))
+        f.holes = hl; f.engrave = eng
+        P0 = pts[0]; e = tuple((pts[1][i] - P0[i]) / math.dist(pts[1], P0) for i in range(3))
+        f._ebene = (P0, e, None, f.aussen); pan.append(f)
+    for f in pan:                                               # v fuer grat_kappen aus der Pose
+        P0, e, _, n = f._ebene; Q = f.pose(0, 1); v = tuple(Q[i] - P0[i] for i in range(3)); f._ebene = (P0, e, v, n)
+    t += grat_kappen(pan)
+    for j, fz in enumerate((0.25, 0.5, 0.75), 1):              # Spanten (Montagehilfe, Kabeldurchgang)
+        z = T + h * fz; ri = lh_r(z + T) * math.cos(math.pi / 8) - T - 0.6
+        t.append(Teil(f"Leuchtturm - Spant {j}", achteck(ri / math.cos(math.pi / 8), 0.0), [Point(0, 0).buffer(4, 24)]))
+    t.append(Teil("Leuchtturm - Galerie", achteck(r1 + 7, 0.0), [Point(0, 0).buffer(4, 24)], [list(achteck(r1 + 5, 0.0).exterior.coords)]))
+    rg = r1 + 6.5; wg = 2 * rg * math.sin(math.pi / 8); zg = T + h + T
+    gel = box(0, 0, wg, 9).difference(unary_union([box(x, 1.0, x + 2.2, 7.8) for x in frange(1.0, wg - 3.0, 3.2)]))
+    rl = p["rl"]; wl = 2 * rl * math.sin(math.pi / 8)
+    glas = box(0, 0, wl, p["glas_h"]).difference(unary_union([box(1.0, 1.0, wl / 2 - 0.4, p["glas_h"] - 1.0), box(wl / 2 + 0.4, 1.0, wl - 1.0, p["glas_h"] - 1.0)]))
+    zl = zg; zb = zl + p["sockel_h"]; zk = zb + T + p["glas_h"]
+    for nm, R, w, g, z, mat in (("Gelaender", rg, wg, gel, zg, None), ("Laternensockel", rl, wl, box(0, 0, wl, p["sockel_h"]), zl, None),
+                                ("Laterne", rl, wl, glas, zb + T, "fenster")):
+        ring = []
+        for k in range(8):
+            a = math.radians(45 * k + 22.5); c, s = math.cos(a), math.sin(a); ra = R * math.cos(math.pi / 8)
+            P0 = (ra * c + w / 2 * s, ra * s - w / 2 * c, z); e = (-s, c, 0)
+            tt = Teil(f"Leuchtturm - {nm} {k + 1}", g)
+            setze(tt, lambda x, y, P0=P0, e=e: (P0[0] + x * e[0], P0[1] + x * e[1], P0[2] + y), (c, s, 0), mat)
+            tt._ebene = (P0, e, (0, 0, 1), (c, s, 0)); ring.append(tt)
+        t += grat_kappen(ring)
+    t.append(Teil("Leuchtturm - Laternenboden", achteck(rl * math.cos(math.pi / 8) - T - 0.3, 22.5) if False else achteck(rl - T / math.cos(math.pi / 8) - 0.4, 0.0), [Point(0, 0).buffer(3, 24)]))
+    t.append(Teil("Leuchtturm - Laternendecke", achteck(rl + 1.5, 0.0)))
+    for k in range(8):
+        a0, a1 = math.radians(45 * k), math.radians(45 * (k + 1)); R = rl + 1.5; zd = zk + T
+        t.append(flaeche3d(f"Leuchtturm - Kuppel {k + 1}", [(R * math.cos(a0), R * math.sin(a0), zd), (R * math.cos(a1), R * math.sin(a1), zd), (0, 0, zd + p["kuppel_h"])]))
+    t.append(Teil("Leuchtturm - Spitze", unary_union([box(-0.7, 0, 0.7, 10), Point(0, 6).buffer(2.2, 20)])))
+    t += gebaeude("Waerterhaus", mm(8000), mm(6000), mm(3000), 40, "putz", "ziegel",
+                  reihe(mm(8000), 2, mm(900), mm(1000), mm(1300), cols=2, rows=2), [oeffnung(mm(4000), 0, mm(1000), mm(2100), "tuer")],
+                  [oeffnung(mm(3000), mm(900), mm(1000), mm(1300), cols=2, rows=2)], [], ueberstand=3, sockel=mm(500))
+    return t
+
+def lay_leuchtturm(t):
+    p = LH; h, r1, rl = p["h"], p["r1"], p["rl"]
+    for q in finde(t, "Leuchtturm - Sockel"): setze(q, lambda x, y: (x, y, 0.0), (0, 0, 1))
+    for j, fz in enumerate((0.25, 0.5, 0.75), 1):
+        for q in finde(t, f"Leuchtturm - Spant {j}"): setze(q, lambda x, y, fz=fz: (x, y, T + h * fz), (0, 0, 1))
+    for q in finde(t, "Leuchtturm - Galerie"): setze(q, lambda x, y: (x, y, T + h), (0, 0, 1))
+    zb = T + h + T + p["sockel_h"]; zk = zb + T + p["glas_h"]
+    for q in finde(t, "Leuchtturm - Laternenboden"): setze(q, lambda x, y: (x, y, zb), (0, 0, 1))
+    for q in finde(t, "Leuchtturm - Laternendecke"): setze(q, lambda x, y: (x, y, zk), (0, 0, 1))
+    for q in finde(t, "Leuchtturm - Spitze"): setze(q, lambda a, c: (a, 0, zk + T + p["kuppel_h"] - 2 + c))
+    t += quader3d("LED-Ring WS2812 (8 LEDs)", -16, -16, zb + T, 32, 32, 3.0, "metall")
+    platziere(gruppe(t, "Waerterhaus"), p["r0"] + 25, -mm(3000), 0)
+
+# ---------- Ampelkreuzung (SMD-LEDs, Steuerung mit Phasenfolge) ----------
+AK = dict(strasse=mm(7000), gehweg=mm(2500), arm=100.0, rk=10.0, mast=mm(3500))
+
+def ak_ansaetze():
+    """Zufahrten: Fahrtrichtung a, rechte Seite r."""
+    return [(k, (ax, ay), (ay, -ax)) for k, (ax, ay) in enumerate(((0, 1), (-1, 0), (0, -1), (1, 0)), 1)]
+
+def ampel_profil():
+    H = AK["mast"]
+    g = unary_union([box(-0.9, 0, 0.9, H), box(-3.0, H - 16, 3.0, H), box(-1.5, -T, 1.5, 0.01)])
+    hl = [Point(0, H - 3 - 5 * i).buffer(0.85, 16) for i in range(3)]       # rot, gelb, gruen (SMD 0603)
+    eng = [list(Point(0, H - 3 - 5 * i).buffer(1.9, 16).exterior.coords) for i in range(3)]
+    return g, hl, eng
+
+def ampelkreuzung():
+    p = AK; s, g, A, rk = p["strasse"], p["gehweg"], p["arm"], p["rk"]; t = []
+    e = s / 2 + rk
+    mid = box(-e, -e, e, e).difference(unary_union([Point(sx * e, sy * e).buffer(rk, 48) for sx in (-1, 1) for sy in (-1, 1)]))
+    t.append(Teil("Kreuzung - Mitte", mid, [], []))
+    for k in range(1, 5):
+        arm = box(0, 0, A, s)
+        eng = []
+        for x in frange(4, A - 20, 34): eng += flaeche(box(x, s / 2 - 0.6, x + 17, s / 2 + 0.6), 0.3)   # Leitlinie
+        for x in frange(2, 2 + mm(4000), 3.4):                                                   # Fussgaengerfurt
+            eng += flaeche(box(x, 0.8, x + 1.7, 2.0), 0.3) + flaeche(box(x, s - 2.0, x + 1.7, s - 0.8), 0.3)
+        xh = 2 + mm(4000) + 4
+        eng += flaeche(box(xh, s / 2 + 1.0, xh + 3.4, s - 0.8), 0.3)                             # Haltelinie (Zufahrt = rechte Spur)
+        xp, yp = xh + 10, 3 * s / 4                                                              # Pfeil zur Kreuzung hin
+        eng += flaeche(unary_union([box(xp + 4, yp - 0.6, xp + 16, yp + 0.6), Polygon([(xp + 4, yp - 2.5), (xp + 4, yp + 2.5), (xp, yp)])]).buffer(0), 0.3)
+        t.append(Teil(f"Kreuzung - Arm {k}", arm, [], eng))
+    L = unary_union([box(s / 2, s / 2, s / 2 + g, e + A), box(s / 2, s / 2, e + A, s / 2 + g)])
+    L = L.difference(box(s / 2 - 1, s / 2 - 1, e, e).difference(Point(e, e).buffer(rk, 48)))
+    for k in range(1, 5):
+        t.append(Teil(f"Gehweg {k} Unterlage", L))
+        t.append(Teil(f"Gehweg {k}", L, [], textur(L, "platten") + [list(L.buffer(-1.0).exterior.coords)]))
+    pg, hl, eng = ampel_profil()
+    for k, a, r in ak_ansaetze():
+        t.append(Teil(f"Ampel {k}", pg, hl, eng))
+        t.append(Teil(f"Ampel {k} Rueckplatte", box(-3.0, -8, 3.0, 8), [box(-0.4, -8, 0.4, -4.0)]))
+        t.append(steckfuss(f"Ampel {k} Fuss"))
+    return t
+
+def lay_ampelkreuzung(t):
+    p = AK; s, g, A, rk = p["strasse"], p["gehweg"], p["arm"], p["rk"]; e = s / 2 + rk
+    for q in finde(t, "Kreuzung - Mitte"): setze(q, lambda x, y: (x, y, 0.0), (0, 0, 1))
+    for k, rot in ((1, 0), (2, 90), (3, 180), (4, 270)):
+        c, sn = math.cos(math.radians(rot)), math.sin(math.radians(rot))
+        for q in finde(t, f"Kreuzung - Arm {k}"):
+            # Arm k zeigt in Richtung rot; lokal x = vom Kreuzungsrand nach aussen, y = quer (0 .. s)
+            setze(q, lambda x, y, c=c, sn=sn: ((e + x) * c - (y - s / 2) * sn, (e + x) * sn + (y - s / 2) * c, 0.0), (0, 0, 1))
+        for nm, z in (("Unterlage", 0.0), ("", T)):
+            for q in finde(t, f"Gehweg {k}" + (f" {nm}" if nm else "")):
+                setze(q, lambda x, y, c=c, sn=sn, z=z: (x * c - y * sn, x * sn + y * c, z), (0, 0, 1))
+    H = p["mast"]
+    for k, (ax, ay), (rx, ry) in ak_ansaetze():
+        px, py = -ax * (e + 6) + rx * (s / 2 + 3), -ay * (e + 6) + ry * (s / 2 + 3)
+        zf = 2 * T
+        for q in finde(t, f"Ampel {k}"): setze(q, lambda u, v, px=px, py=py, rx=rx, ry=ry: (px + u * rx, py + u * ry, zf + T + v), (-ax, -ay, 0))
+        for q in finde(t, f"Ampel {k} Rueckplatte"):
+            setze(q, lambda u, v, px=px, py=py, rx=rx, ry=ry, ax=ax, ay=ay: (px + ax * T + u * rx, py + ay * T + u * ry, zf + T + H - 8 + v), (-ax, -ay, 0))
+        for q in finde(t, f"Ampel {k} Fuss"): setze(q, lambda u, v, px=px, py=py: (px - 3 + u, py - 3 + v, zf), (0, 0, 1))
+
+# Teile unter der Anlagenplatte: in der Gesamtansicht ausgeblendet, eigene Detailansicht (detail/funktion_detail.py)
+UNTER_ANLAGE = {"Kettenkarussell": ("Antrieb - ", "Kettenkarussell Achse"), "Drehkran": ("Antrieb - ", "Hubseil 4", "Drehkran Rohr"), "Lokschuppen_Tore": ("Kurbel", "Achse")}
+
+LAYOUT = {"Kettenkarussell": lay_kettenkarussell, "Leuchtturm": lay_leuchtturm, "Ampelkreuzung": lay_ampelkreuzung, "Drehkran": lay_drehkran, "Klappbruecke": lay_klappbruecke, "Lokschuppen_Tore": lay_lokschuppen_tore, "Schiebebuehne": lay_schiebebuehne, "Bahnuebergang": lay_bahnuebergang, "Flussbruecke_Fachwerk": lay_fachwerkbruecke, "Haltepunkt": lay_haltepunkt, "Besandungsanlage": lay_besandung,
           "Gleiswaage": lay_gleiswaage, "Bahnmeisterei": lay_bahnmeisterei,
           "Eckhaus_Gruenderzeit": lay_eckhaus, "Plattenbau": lay_plattenbau, "Reihenhauszeile": lay_reihenhaeuser,
           "Kino": lay_kino, "Hotel": lay_hotel, "Supermarkt": lay_supermarkt, "Baeckerei": lay_baeckerei,
@@ -5912,6 +6469,12 @@ MODELLE = {
     "Gueterschuppen": gueterschuppen,
     "Schrankenposten": schrankenposten,
     "Schiebebuehne": schiebebuehne,
+    "Lokschuppen_Tore": lokschuppen_tore,
+    "Klappbruecke": klappbruecke,
+    "Drehkran": drehkran,
+    "Kettenkarussell": kettenkarussell,
+    "Leuchtturm": leuchtturm,
+    "Ampelkreuzung": ampelkreuzung,
     "Bahnuebergang": bahnuebergang,
     "Signalbruecke": signalbruecke,
     "Prellboecke_Gleissperren": prellboecke,
@@ -6043,7 +6606,7 @@ def ach_karussell(t):
 
 ACHSEN = {"Windrad": ach_windrad, "Wassermuehle": ach_wassermuehle, "Drehscheibe_Ringlokschuppen": ach_drehscheibe,
           "Windmuehle": ach_windmuehle, "Zeche": ach_zeche, "Schrankenposten": ach_schrankenposten,
-          "Hafen": ach_hafen, "Bahnuebergang": ach_bahnuebergang, "Bekohlung": ach_bekohlung, "Karussell": ach_karussell}
+          "Hafen": ach_hafen, "Bahnuebergang": ach_bahnuebergang, "Klappbruecke": ach_klappbruecke, "Drehkran": ach_drehkran, "Kettenkarussell": ach_kettenkarussell, "Bekohlung": ach_bekohlung, "Karussell": ach_karussell}
 
 def aufbauen(name, zinken_an=True):
     """Modell erzeugen, im Raum aufstellen und Stossverbindungen (Zapfen/Zinken) ergaenzen."""
@@ -6098,6 +6661,8 @@ if __name__ == "__main__":
         sicht = teile
         if name == "Drehscheibe_Ringlokschuppen":     # Antrieb unter der Anlage in der Gesamtansicht ausblenden (eigene Detailansicht)
             sicht = [q for q in teile if not (q.name.startswith("Antrieb - ") or "Koenigszapfen" in q.name)]
+        elif name in UNTER_ANLAGE:
+            sicht = [q for q in teile if not any(w in q.name for w in UNTER_ANLAGE[name])]
         h03d.ansichten(name.replace("_", " "), sicht, base + ".pdf", base + ".png" if a.png else None, h0lib.PLATTE,
                        f"Massstab 1:{h0lib.M:g}  -  Material {h0lib.T:g} mm" + ("  -  Karton-Faltsatz" if a.karton else ""))
         if a.karton:

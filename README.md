@@ -23,7 +23,7 @@ ergänzt. Fertige Laserdateien gibt es unter **[Releases](../../releases)** – 
 | Industrie | Werkhalle (Blech/Klinker), Kesselhaus mit Schornstein, Silo mit Verladebrücke, Sägewerk, Wassermühle, Kraftwerk, Stahlwerk mit Hochofen, Portalkran, Container, Gasometer, Kühlturm, Zeche, Ziegelei, Brauerei, Hafen, Tanklager |
 | Stadt und Dorf | Einfamilienhaus, Stadthaus, Häuserzeile, Fachwerkhaus, Hochhaus, Rathaus, Schule/Post/Polizei, Läden, Kirche, Tankstelle, Feuerwehr, Autowerkstatt/Garagen, Parkhaus, Gasthaus, Kiosk, Bushaltestelle, Gründerzeit-Eckhaus, Plattenbau, Reihenhauszeile, Kino, Hotel, Supermarkt, Bäckerei |
 | Land und Landschaft | Schwarzwaldhof, Bauernhof-Nebengebäude, Windmühle, Windrad, Wasserturm, Fernsehturm, Schloss, Burgruine, Kapelle/Wegkreuz/Bildstock, Bootshaus/Steg, Hochsitz/Jagdhütte, Spielplatz/Schrebergarten, Felswände/Stützmauern, Zäune/Geländer, Masten/Trafoturm, Bäume, Bäume/Hecken/Sträucher |
-| Funktionsmodelle | Seilbahn (Pendelbahn, MG996R, Endschalter), Standseilbahn (Abt'sche Ausweiche, H0m, MG996R), Riesenrad (MG996R), Karussell, Achterbahn, Schiebebühne (C-Gleis, 28BYJ-48 mit GT2-Zahnriemen), Bahnübergang (Halbschranken mit SG90, Lichtzeichen mit SMD-LEDs) |
+| Funktionsmodelle | Seilbahn (Pendelbahn, MG996R, Endschalter), Standseilbahn (Abt'sche Ausweiche, H0m, MG996R), Riesenrad (MG996R), Karussell, Achterbahn, Schiebebühne (C-Gleis, 28BYJ-48 mit GT2-Zahnriemen), Bahnübergang (Halbschranken mit SG90, Lichtzeichen mit SMD-LEDs), Lokschuppen mit Servo-Toren, Klappbrücke (C-Gleis, 28BYJ-48 mit Zahnsegment), Drehkran (SG90 + Seilwinde FS90R), Kettenkarussell (MG996R), Leuchtturm (WS2812-Ring, Drehfeuer), Ampelkreuzung (SMD-Ampeln mit Phasensteuerung) |
 | Technik für TiRail | Pi-Gehäuse, Servohalter SG90, Stellpult, Weichenantrieb SG90, Signale für SMD-LEDs |
 
 ## Installation
@@ -158,8 +158,8 @@ es, alle anderen Modelle funktionieren normal.
 |---|---|
 | `generator/` | `h0lib.py` (Teile, Texturen, Gebäude, Plattenlayout, SVG/DXF-Export), `h0_modelle.py` (alle Modelle, Parameter, Kommandozeile), `h03d.py` (3D-Ansichten), `zinken.py`, `drehteile.py` |
 | `freecad/` | `h0_freecad.py`, Makrovorlagen, `makros_erzeugen.py` |
-| `detail/` | Detailansichten Seilbahn, Drehscheibe, Standseilbahn und Schiebebühne, Schaltplan/Stückliste der Drehscheibe |
-| `steuerung/` | Raspberry-Pi-Skripte (Drehscheibe, Schiebebühne, Bahnübergang, Seilbahn, Standseilbahn, Riesenrad) |
+| `detail/` | Detailansichten Seilbahn, Drehscheibe, Standseilbahn, Schiebebühne und weiterer Funktionsmodelle (`funktion_detail.py`), Schaltplan/Stückliste der Drehscheibe |
+| `steuerung/` | Raspberry-Pi-Skripte (Drehscheibe, Schiebebühne, Bahnübergang, Lokschuppentore, Klappbrücke, Drehkran, Kettenkarussell, Leuchtturm, Ampel, Seilbahn, Standseilbahn, Riesenrad) |
 | `werkzeuge/` | STL-Zerlegung in Laserlagen |
 | `docs/` | ausführliche Anleitung, Schaltplan |
 | `alles_erzeugen.py` | Gesamtlauf und Release-Pakete |

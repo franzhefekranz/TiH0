@@ -94,6 +94,12 @@ Modelle
                               Waaghaus mit Fenster zum Gleis
   Bahnmeisterei               Dienstgebaeude (Klinker), Geraeteschuppen und Draisinenschuppen mit
                               Stumpfgleis (Bretter)
+  Lokschuppen_Tore            Zweistaendiger Lokschuppen, Torfluegel auf Messingachsen mit SG90 unter der Anlage
+  Klappbruecke                Klappbruecke mit C-Gleis 24188 ueber einen Kanal, 28BYJ-48 mit Zahnsegment
+  Drehkran                    Saeulendrehkran: Drehen mit SG90, Seilwinde mit FS90R, Seil durch das Messingrohr
+  Kettenkarussell             Kettenkarussell mit 16 Sitzen, MG996R (360 Grad) unter der Anlage
+  Leuchtturm                  Leuchtturm 25 m, achteckig verjuengt, rot-weiss, Laterne mit WS2812-Ring
+  Ampelkreuzung               Kreuzung mit Gehwegen, Markierungen und 4 Ampeln fuer SMD-LEDs
   Schiebebuehne               Schiebebuehne fuer C-Gleis 24188, 4 Gleise je Seite, Antrieb 28BYJ-48 +
                               GT2-Zahnriemen unter der Grube (siehe Abschnitt SCHIEBEBUEHNE)
   Bahnuebergang               Halbschranken (SG90 unter der Anlage), Lichtzeichen mit SMD-LEDs, Strasse
@@ -657,3 +663,46 @@ Bahnuebergang  (Parameter BU)
     Ausschaltkontakt am BUe -> nach der Raeumzeit heben sich die Schranken, rot aus.
     Kontakte: Reed-/Hall-Kontakte oder Schaltgleise (KONTAKT_ART "puls") bzw. Belegtmelder ("belegt").
     Winkel, Zeiten und Pins oben im Skript einstellen, Test ohne Hardware: --sim
+
+
+NEU: WEITERE FUNKTIONSMODELLE (Stand 26.12.2026)
+================================================
+Lokschuppen_Tore  (Parameter LT)
+  Zwei Tore, je Fluegel ein SG90. Torfluegel kleben an 1,5-mm-Messingdraht (Achse), oben im Angelbock,
+  unten durch die Anlagenplatte (LT["platte"] = Plattenstaerke). Unter der Anlage je Achse eine Kurbel
+  (3 mm, 8 mm Hebel) mit Stelldraht 0,8 mm zum SG90 im Servohalter. Bohrschablone liegt bei.
+  Steuerung: lokschuppentore_steuerung.py (PCA9685), Magnetartikel ab 241, je Tor eine Adresse
+  (rot zu, gruen auf), die Fluegel bewegen sich nacheinander. LT["offen"] = in 3D offene Tore.
+
+Klappbruecke  (Parameter KB)
+  Klappe 188,3 mm (C-Gleis 24188), Drehachse 20 mm hinter dem Klappenende (Schwanz mit Gegengewicht),
+  Widerlager 45 mm hoch (Kanal), Oeffnungswinkel ca. 78 Grad.
+  Antrieb: 28BYJ-48 aussen an Widerlager 1 (Motorplatte 3 mm), Ritzel 12 Z. auf Zahnsegment 40 Z.
+  an der 3-mm-Achse; Hall-Sensor A3144 im Auflager von Widerlager 2 = Endlage "unten".
+  Steuerung: klappbruecke_steuerung.py, Magnetartikel 243 (rot senken, gruen heben). Ein Relais
+  schaltet den Fahrstrom der Zufahrten ab, solange die Klappe nicht unten liegt.
+
+Drehkran  (Parameter DK)
+  Saeulendrehkran, Ausleger 13 m. Messingrohr 4 x 0,5 mm ist Drehachse und Seilfuehrung.
+  Unter der Anlage: SG90 mit 2 Zahnraedern 24 Z. (180 Grad Schwenkbereich), Seilwinde FS90R
+  (360-Grad-Servo) mit Seiltrommel. Steuerung: drehkran_steuerung.py, Magnetartikel ab 245
+  (schwenken, heben/senken, Ladespiel). Detailansicht: Drehkran_Detail_Antrieb.pdf.
+
+Kettenkarussell  (Parameter KK)
+  Schirm 96 mm, 16 Sitze an 40-mm-Ketten (Faden), Mast und Schirm drehen sich mit dem Rohr.
+  MG996R (360 Grad) unter der Anlage, Zahnraeder 30:30. Die Sitze schwingen erst ab etwa
+  50-60 U/min sichtbar aus. Steuerung: kettenkarussell_steuerung.py (Anfahren, Fahrt, Auslauf, Pause).
+
+Leuchtturm  (Parameter LH)
+  Achteckiger Turm 25 m (287 mm), rot-weisse Baender als Flaechengravur, Galerie mit Gelaender,
+  Laterne mit Fenstern (1,5 mm) fuer einen WS2812B-Ring mit 8 LEDs (32 mm).
+  Steuerung: leuchtturm_steuerung.py (GPIO 18), Kennung "dreh" (Drehfeuer), "blz" oder "fl2".
+
+Ampelkreuzung  (Parameter AK)
+  Fahrbahn 7 m, Gehwege 2,5 m (2 Lagen), Markierungen als Flaechengravur, 4 Ampeln mit Rueckplatte
+  fuer SMD-LEDs 0603. Gegenueberliegende Ampeln parallel -> 6 GPIO-Ausgaenge.
+  Steuerung: ampel_steuerung.py (Rot-Gelb, Gruen, Gelb, Raeumzeit; nachts gelbes Blinklicht).
+
+Hinweis: Die Skripte haben Standard-Pins und -Adressen; wenn mehrere Modelle an einem Pi laufen,
+Pins und Magnetartikel-Adressen oben im jeweiligen Skript anpassen (PCA9685-Kanaele sind verschieden
+voreingestellt: Bahnuebergang 0-1, Tore 4-7, Drehkran 8-9, Kettenkarussell 10, Riesenrad 14).
