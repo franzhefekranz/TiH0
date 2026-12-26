@@ -1721,3 +1721,160 @@ Bei beleuchteten Gebaeuden alle Innenseiten erst schwarz, dann weiss oder hellgr
    Teile: Bahnhof - Dach A, Bahnhof - Dach B.
 4. **Zubehoer:** Restliche Teile anbauen.  
    Teile: Bock.
+
+## Eckhaus Gruenderzeit
+
+71 Laserteile.
+
+**Beleuchtung:** Die Bodenplatte hat Bohrungen fuer 3-mm-LEDs (siehe Abschnitt Beleuchtung).
+
+### Bauschritte
+
+1. **Grundplatte / Unterbau:** Boden- bzw. Grundplatte oder Unterbau (Pfeiler, Fahrbahn) aufbauen. Sie ist die Lehre fuer alles andere: Waende in die Schlitze stecken, noch nicht leimen.  
+   Teile: Bodenplatte, Eckhaus Erker - Bodenplatte.
+2. **Waende:** Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.  
+   Teile: Traufwand A, Traufwand B, Giebel A, Giebel B, Eckhaus Erker - Traufwand A, Eckhaus Erker - Traufwand B, Eckhaus Erker - Giebel A, Eckhaus Erker - Giebel B.
+3. **Innenteile:** Zwischendecken, Spanten und Stuetzgiebel einsetzen. Sie halten die Waende im Winkel und tragen spaeter das Dach.  
+   Teile: Dach-Stuetzgiebel.
+4. **Dach:** Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.  
+   Teile: Dach A, Dach B, Eckhaus Erker - Dach.
+5. **Fenster und Tueren:** Fensterrahmen und Tueren von aussen in die Oeffnungen kleben. Vorher die Rueckseite mit Klarsichtfolie (Fensterglas) bekleben, wenn gewuenscht.  
+   Teile: Fensterrahmen, Tuer, Eckhaus Erker - Fensterrahmen.
+6. **Anbauten:** Vordaecher, Treppen, Rampen, Gelaender und Schornsteine anbauen.  
+   Teile: Markise, Markise Seite.
+7. **Zubehoer:** Restliche Teile anbauen.  
+   Teile: Schild Laden.
+
+## Plattenbau
+
+119 Laserteile.
+
+**Beleuchtung:** Die Bodenplatte hat Bohrungen fuer 3-mm-LEDs (siehe Abschnitt Beleuchtung).
+
+### Bauschritte
+
+1. **Grundplatte / Unterbau:** Boden- bzw. Grundplatte oder Unterbau (Pfeiler, Fahrbahn) aufbauen. Sie ist die Lehre fuer alles andere: Waende in die Schlitze stecken, noch nicht leimen.  
+   Teile: Bodenplatte.
+2. **Waende:** Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.  
+   Teile: Traufwand A, Traufwand B, Giebel A, Giebel B.
+3. **Dach:** Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.  
+   Teile: Dach, Dachrand.
+4. **Fenster und Tueren:** Fensterrahmen und Tueren von aussen in die Oeffnungen kleben. Vorher die Rueckseite mit Klarsichtfolie (Fensterglas) bekleben, wenn gewuenscht.  
+   Teile: Fensterrahmen, Tuer.
+5. **Zubehoer:** Restliche Teile anbauen.  
+   Teile: Loggia Platte, Loggia Bruestung.
+
+## Reihenhauszeile
+
+64 Laserteile.
+
+**Beleuchtung:** Die Bodenplatte hat Bohrungen fuer 3-mm-LEDs (siehe Abschnitt Beleuchtung).
+
+### Bauschritte
+
+1. **Grundplatte / Unterbau:** Boden- bzw. Grundplatte oder Unterbau (Pfeiler, Fahrbahn) aufbauen. Sie ist die Lehre fuer alles andere: Waende in die Schlitze stecken, noch nicht leimen.  
+   Teile: Bodenplatte, Reihenhaus - Bodenplatte.
+2. **Waende:** Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.  
+   Teile: Traufwand A, Traufwand B, Giebel A, Giebel B, Reihenhaus - Traufwand A, Reihenhaus - Traufwand B, Reihenhaus - Giebel A, Reihenhaus - Giebel B.
+3. **Innenteile:** Zwischendecken, Spanten und Stuetzgiebel einsetzen. Sie halten die Waende im Winkel und tragen spaeter das Dach.  
+   Teile: Dach-Stuetzgiebel, Reihenhaus - Dach-Stuetzgiebel.
+4. **Dach:** Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.  
+   Teile: Dach A, Dach B, Reihenhaus - Dach A, Reihenhaus - Dach B.
+5. **Fenster und Tueren:** Fensterrahmen und Tueren von aussen in die Oeffnungen kleben. Vorher die Rueckseite mit Klarsichtfolie (Fensterglas) bekleben, wenn gewuenscht.  
+   Teile: Tuer, Fensterrahmen, Reihenhaus - Tuer, Reihenhaus - Fensterrahmen.
+6. **Anbauten:** Vordaecher, Treppen, Rampen, Gelaender und Schornsteine anbauen.  
+   Teile: Vordach, Reihenhaus - Vordach.
+
+## Kino
+
+31 Laserteile.
+
+**Beleuchtung:** Die Bodenplatte hat Bohrungen fuer 3-mm-LEDs (siehe Abschnitt Beleuchtung).
+
+### Bauschritte
+
+1. **Grundplatte / Unterbau:** Boden- bzw. Grundplatte oder Unterbau (Pfeiler, Fahrbahn) aufbauen. Sie ist die Lehre fuer alles andere: Waende in die Schlitze stecken, noch nicht leimen.  
+   Teile: Kinosaal - Bodenplatte, Bodenplatte.
+2. **Waende:** Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.  
+   Teile: Kinosaal - Traufwand A, Kinosaal - Traufwand B, Kinosaal - Giebel A, Kinosaal - Giebel B, Traufwand A, Traufwand B, Giebel A, Giebel B.
+3. **Innenteile:** Zwischendecken, Spanten und Stuetzgiebel einsetzen. Sie halten die Waende im Winkel und tragen spaeter das Dach.  
+   Teile: Kinosaal - Dach-Stuetzgiebel.
+4. **Dach:** Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.  
+   Teile: Kinosaal - Dach A, Kinosaal - Dach B, Dach.
+5. **Fenster und Tueren:** Fensterrahmen und Tueren von aussen in die Oeffnungen kleben. Vorher die Rueckseite mit Klarsichtfolie (Fensterglas) bekleben, wenn gewuenscht.  
+   Teile: Kinosaal - Tuer, Fensterrahmen, Tuer.
+6. **Anbauten:** Vordaecher, Treppen, Rampen, Gelaender und Schornsteine anbauen.  
+   Teile: Kino - Vordach.
+7. **Zubehoer:** Restliche Teile anbauen.  
+   Teile: Kino - Leuchtschild, Kino - Plakatkasten.
+
+## Hotel
+
+77 Laserteile.
+
+**Beleuchtung:** Die Bodenplatte hat Bohrungen fuer 3-mm-LEDs (siehe Abschnitt Beleuchtung).
+
+### Bauschritte
+
+1. **Grundplatte / Unterbau:** Boden- bzw. Grundplatte oder Unterbau (Pfeiler, Fahrbahn) aufbauen. Sie ist die Lehre fuer alles andere: Waende in die Schlitze stecken, noch nicht leimen.  
+   Teile: Bodenplatte.
+2. **Waende:** Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.  
+   Teile: Traufwand A, Traufwand B, Giebel A, Giebel B.
+3. **Innenteile:** Zwischendecken, Spanten und Stuetzgiebel einsetzen. Sie halten die Waende im Winkel und tragen spaeter das Dach.  
+   Teile: Dach-Stuetzgiebel.
+4. **Dach:** Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.  
+   Teile: Dach A, Dach B.
+5. **Fenster und Tueren:** Fensterrahmen und Tueren von aussen in die Oeffnungen kleben. Vorher die Rueckseite mit Klarsichtfolie (Fensterglas) bekleben, wenn gewuenscht.  
+   Teile: Fensterrahmen, Tuer.
+6. **Anbauten:** Vordaecher, Treppen, Rampen, Gelaender und Schornsteine anbauen.  
+   Teile: Vordach, Vordachstuetze.
+7. **Zubehoer:** Restliche Teile anbauen.  
+   Teile: Schild.
+
+## Supermarkt
+
+28 Laserteile.
+
+**Bei 1,5 mm Finnkarton besser aus Sperrholz** (Platten `_Sperrholz_1.5mm`): Supermarkt - Pylon Mast.
+
+**Beleuchtung:** Die Bodenplatte hat Bohrungen fuer 3-mm-LEDs (siehe Abschnitt Beleuchtung).
+
+### Bauschritte
+
+1. **Grundplatte / Unterbau:** Boden- bzw. Grundplatte oder Unterbau (Pfeiler, Fahrbahn) aufbauen. Sie ist die Lehre fuer alles andere: Waende in die Schlitze stecken, noch nicht leimen.  
+   Teile: Bodenplatte.
+2. **Waende:** Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.  
+   Teile: Traufwand A, Traufwand B, Giebel A, Giebel B.
+3. **Innenteile:** Zwischendecken, Spanten und Stuetzgiebel einsetzen. Sie halten die Waende im Winkel und tragen spaeter das Dach.  
+   Teile: Dach-Stuetzgiebel.
+4. **Dach:** Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.  
+   Teile: Dach A, Dach B.
+5. **Fenster und Tueren:** Fensterrahmen und Tueren von aussen in die Oeffnungen kleben. Vorher die Rueckseite mit Klarsichtfolie (Fensterglas) bekleben, wenn gewuenscht.  
+   Teile: Fensterrahmen, Tuer, Rolltor.
+6. **Anbauten:** Vordaecher, Treppen, Rampen, Gelaender und Schornsteine anbauen.  
+   Teile: Vordach, Vordachstuetze.
+7. **Zubehoer:** Restliche Teile anbauen.  
+   Teile: Pylon Mast, Pylon Schild, Wagenbox Dach, Wagenbox Seite.
+
+## Baeckerei
+
+35 Laserteile.
+
+**Beleuchtung:** Die Bodenplatte hat Bohrungen fuer 3-mm-LEDs (siehe Abschnitt Beleuchtung).
+
+### Bauschritte
+
+1. **Grundplatte / Unterbau:** Boden- bzw. Grundplatte oder Unterbau (Pfeiler, Fahrbahn) aufbauen. Sie ist die Lehre fuer alles andere: Waende in die Schlitze stecken, noch nicht leimen.  
+   Teile: Bodenplatte, Backstube - Bodenplatte.
+2. **Waende:** Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.  
+   Teile: Traufwand A, Traufwand B, Giebel A, Giebel B, Backstube - Traufwand A, Backstube - Traufwand B, Backstube - Giebel A, Backstube - Giebel B, Backofen Schornstein - Seite A, Backofen Schornstein - Seite B.
+3. **Innenteile:** Zwischendecken, Spanten und Stuetzgiebel einsetzen. Sie halten die Waende im Winkel und tragen spaeter das Dach.  
+   Teile: Dach-Stuetzgiebel, Backstube - Dach-Stuetzgiebel.
+4. **Dach:** Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.  
+   Teile: Dach A, Dach B, Backstube - Dach A, Backstube - Dach B.
+5. **Fenster und Tueren:** Fensterrahmen und Tueren von aussen in die Oeffnungen kleben. Vorher die Rueckseite mit Klarsichtfolie (Fensterglas) bekleben, wenn gewuenscht.  
+   Teile: Fensterrahmen, Tuer, Backstube - Fensterrahmen, Backstube - Tuer.
+6. **Anbauten:** Vordaecher, Treppen, Rampen, Gelaender und Schornsteine anbauen.  
+   Teile: Markise, Markise Seite.
+7. **Zubehoer:** Restliche Teile anbauen.  
+   Teile: Schild.

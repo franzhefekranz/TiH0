@@ -4866,7 +4866,240 @@ def sb_gondel_setzen(t, g, nr, x, sg):
             f0 = q.pose
             if f0: q.pose = lambda a, b, f0=f0, xp=xp, ys=ys, zg=zg: (lambda P_: (P_[0] + xp - L_ / 2, P_[1] + ys - B_ / 2, P_[2] + zg))(f0(a, b))
 
-LAYOUT = {"Kesselhaus_Schornstein": lay_kesselhaus, "Silo_Verladebruecke": lay_silo, "Bahnhof": lay_bahnhof,
+
+# =====================================================================================
+# STADTMODELLE: Gruenderzeit-Eckhaus, Plattenbau, Reihenhauszeile, Kino, Hotel, Supermarkt, Baeckerei
+# =====================================================================================
+def _schild(name, b, h):
+    return Teil(name, box(0, 0, b, h), [], [list(box(0.8, 0.8, b - 0.8, h - 0.8).exterior.coords)])
+
+def _markise(nm, b, tiefe=mm(1500), fall=mm(700)):
+    m = box(0, 0, b, tiefe)
+    t = [Teil(f"{nm} - Markise", m, [], [[(x, 0.5), (x, tiefe - 0.5)] for x in frange(3, b, 3)])]
+    for k in (1, 2): t.append(Teil(f"{nm} - Markise Seite {k}", Polygon([(0, 0), (tiefe, 0), (0, fall)])))
+    return t
+
+def _lay_markise(t, nm, xm, zm, b, tiefe=mm(1500), fall=mm(700)):
+    """Markise an der Wand y = 0 (Strassenseite), xm = linke Kante, zm = Hoehe am Haus."""
+    a = math.atan2(fall, tiefe)
+    for q in finde(t, f"{nm} - Markise"):
+        setze(q, lambda x, y: (xm + x, -y * math.cos(a), zm - y * math.sin(a)), (0, -math.sin(a), math.cos(a)))
+    for k, xs in ((1, xm), (2, xm + b)):
+        for q in finde(t, f"{nm} - Markise Seite {k}"): setze(q, lambda x, y, xs=xs: (xs, -x, zm - fall + y))
+
+# ---------- Gruenderzeit-Eckhaus: Laden im Erdgeschoss, drei Obergeschosse, Erker ----------
+def eckhaus():
+    L, B, H = mm(14000), mm(12000), mm(14500)
+    eg, ogs = mm(4200), [mm(5000), mm(8300), mm(11600)]
+    fw, fh = mm(1200), mm(2000)
+    laden_a = [oeffnung(L * .2, mm(500), mm(3000), mm(2800), cols=3, rows=2), oeffnung(L * .45, 0, mm(1400), mm(3300), "tuer", bogen=True),
+               oeffnung(L * .75, mm(500), mm(3000), mm(2800), cols=3, rows=2)]
+    og_a = [oeffnung(L * p, y, fw, fh, bogen=(y == ogs[0]), cols=2, rows=3) for y in ogs for p in (.12, .3, .7, .88)]
+    laden_g = [oeffnung(B * .35, mm(500), mm(3000), mm(2800), cols=3, rows=2), oeffnung(B * .75, 0, mm(1200), mm(2800), "tuer")]
+    og_g = [oeffnung(B * p, y, fw, fh, bogen=(y == ogs[0]), cols=2, rows=3) for y in ogs for p in (.25, .55, .8)]
+    hinten = [oeffnung(L * p, y, fw, mm(1600), cols=2, rows=2) for y in [mm(1200)] + ogs for p in (.2, .5, .8)]
+    t = gebaeude("Eckhaus", L, B, H, 40, "klinker", "schiefer", laden_a + og_a, hinten, laden_g + og_g,
+                 [oeffnung(B * p, y, fw, mm(1600), cols=2, rows=2) for y in ogs for p in (.3, .7)],
+                 ueberstand=3, sockel=mm(600), linien=(eg, mm(7700), mm(11000), H - mm(400)))
+    # Erker ueber Eck in der Strassenfront (1. bis 3. OG)
+    we, te, he = mm(3200), mm(900), mm(9600)
+    fr = [oeffnung(we / 2, y - eg - mm(300), mm(1400), fh, cols=2, rows=3) for y in ogs]
+    sf = [oeffnung(te / 2, y - eg - mm(300), mm(500), fh, cols=1, rows=3) for y in ogs]
+    t += gebaeude("Eckhaus Erker", we, te, he, 0, "putz", "blech", fr, [], sf, sf, ueberstand=1.5, boden=True,
+                  linien=(mm(3300), mm(6600)))
+    t.append(_schild("Eckhaus - Schild Laden", mm(7000), mm(700)))
+    t += _markise("Eckhaus", mm(3400))
+    return t
+
+def lay_eckhaus(t):
+    L = mm(14000)
+    for q in t:                                         # Rueckwand des Erkers liegt an der Fassade: ueberfluessig
+        pass
+    platziere(gruppe(t, "Eckhaus Erker"), L * .5 - mm(1600), -mm(900), mm(4200) + mm(300))
+    for q in finde(t, "Eckhaus - Schild Laden"):
+        setze(q, lambda x, y, d=dicke(q): (L * .45 - mm(3500) + x, -d, T + mm(3500) + y), (0, -1, 0))
+    _lay_markise(t, "Eckhaus", L * .75 - mm(1700), T + mm(3400), mm(3400))
+
+# ---------- Plattenbau (Typ WBS 70, fuenf Geschosse, Loggien hinten) ----------
+PB = dict(achsen=4, geschosse=5)
+def plattenbau():
+    n, g = PB["achsen"], PB["geschosse"]
+    L, B, gh = n * mm(6000), mm(12000), mm(2800)
+    H = mm(800) + g * gh
+    vorne = []
+    for i in range(n):
+        x0 = i * mm(6000)
+        for k in range(g):
+            y = mm(800) + k * gh + mm(900)
+            if i % 2 == 1:                              # Treppenhaus: schmales Fensterband
+                vorne.append(oeffnung(x0 + mm(3000), y + mm(400), mm(900), mm(1300), cols=1, rows=2))
+            else:
+                vorne += [oeffnung(x0 + mm(1500), y, mm(1500), mm(1400), cols=2, rows=1), oeffnung(x0 + mm(4500), y, mm(1500), mm(1400), cols=2, rows=1)]
+        if i % 2 == 1: vorne.append(oeffnung(x0 + mm(3000), 0, mm(1400), mm(2300), "tuer"))
+    hinten = []
+    for i in range(n):
+        for k in range(g):
+            y = mm(800) + k * gh + mm(100)
+            hinten += [oeffnung(i * mm(6000) + mm(2000), y, mm(1000), mm(2200), "tuer"), oeffnung(i * mm(6000) + mm(4000), y + mm(800), mm(1800), mm(1400), cols=2, rows=1)]
+    t = gebaeude("Plattenbau", L, B, H, 0, "grosstafel", "pappe", vorne, hinten,
+                 [], [], ueberstand=0, sockel=mm(800), sockel_t="glatt")
+    for i in range(n):
+        for k in range(g):
+            t.append(Teil(f"Plattenbau - Loggia {i + 1}.{k + 1} Platte", box(0, 0, mm(4400), mm(1400))))
+            t.append(Teil(f"Plattenbau - Loggia {i + 1}.{k + 1} Bruestung", box(0, 0, mm(4400), mm(1000)), [],
+                          [[(x, 0.5), (x, mm(1000) - 0.5)] for x in frange(mm(1100), mm(4400), mm(1100))]))
+    t.append(Teil("Plattenbau - Dachrand", box(0, 0, L, mm(600))))
+    return t
+
+def lay_plattenbau(t):
+    n, g = PB["achsen"], PB["geschosse"]
+    B, gh = mm(12000), mm(2800)
+    for i in range(n):
+        for k in range(g):
+            x0 = i * mm(6000) + mm(800); z = T + mm(800) + k * gh
+            for q in finde(t, f"Plattenbau - Loggia {i + 1}.{k + 1} Platte"):
+                setze(q, lambda x, y, x0=x0, z=z: (x0 + x, B + y, z), (0, 0, 1))
+            for q in finde(t, f"Plattenbau - Loggia {i + 1}.{k + 1} Bruestung"):
+                setze(q, lambda x, y, x0=x0, z=z, d=dicke(q): (x0 + mm(4400) - x, B + mm(1400) + 0.0, z + d + y), (0, 1, 0))
+    for q in finde(t, "Plattenbau - Dachrand"):
+        setze(q, lambda x, y, d=dicke(q): (x, -d, T + mm(800) + g * gh - mm(300) + y), (0, -1, 0))
+
+# ---------- Reihenhauszeile (vier Haeuser, abwechselnd Klinker/Putz) ----------
+def reihenhaeuser():
+    t = []
+    for i in range(4):
+        nm = f"Reihenhaus {i + 1}"
+        L, B, H = mm(6000), mm(9000), mm(5800)
+        vorne = [oeffnung(mm(1500), 0, mm(1100), mm(2200), "tuer"), oeffnung(mm(4200), mm(900), mm(2000), mm(1300), cols=3, rows=1),
+                 oeffnung(mm(1500), mm(3600), mm(1100), mm(1300), cols=2, rows=1), oeffnung(mm(4200), mm(3600), mm(1500), mm(1300), cols=2, rows=1)]
+        hinten = [oeffnung(mm(2000), 0, mm(2400), mm(2200), "tuer"), oeffnung(mm(4600), mm(900), mm(1200), mm(1300), cols=2, rows=1),
+                  oeffnung(mm(3000), mm(3600), mm(2400), mm(1300), cols=3, rows=1)]
+        art = "klinker" if i % 2 == 0 else "putz"
+        hs = gebaeude(nm, L, B, H, 42, art, "ziegel", vorne, hinten, [], [], ueberstand=3, sockel=mm(500))
+        if i > 0: dach_anschluss(hs, nm, "anfang", 3)      # Daecher stossen buendig ueber der Trennwand
+        if i < 3: dach_anschluss(hs, nm, "ende", 3)
+        t += hs
+        t.append(Teil(f"{nm} - Vordach", box(0, 0, mm(1800), mm(1000)), [], [[(x, 0.5), (x, mm(1000) - 0.5)] for x in frange(2, mm(1800), 2)]))
+    return t
+
+def lay_reihenhaeuser(t):
+    for i in range(4):
+        nm = f"Reihenhaus {i + 1}"
+        x0 = i * mm(6000)
+        platziere(gruppe(t, nm), x0, 0, 0)
+        for q in finde(t, f"{nm} - Vordach"):
+            setze(q, lambda x, y, x0=x0: (x0 + mm(600) + x, -mm(1000) + y, T + mm(2500)), (0, 0, 1))
+
+# ---------- Kino (Saal mit Foyer, Vordach und Leuchtschild) ----------
+def kino():
+    Ls, Bs, Hs = mm(20000), mm(14000), mm(8500)
+    t = gebaeude("Kinosaal", Ls, Bs, Hs, 12, "klinker", "pappe", [oeffnung(Ls * .85, 0, mm(1400), mm(2200), "tuer")],
+                 [oeffnung(Ls * .85, 0, mm(1400), mm(2200), "tuer")], [], [], ueberstand=2, sockel=mm(600))
+    Lf, Bf, Hf = mm(6000), mm(14000), mm(5200)
+    front = [oeffnung(Bf * p, 0, mm(2200), mm(2600), "tuer") for p in (.35, .5, .65)] + \
+            [oeffnung(Bf * p, mm(600), mm(2400), mm(2000), cols=3, rows=2) for p in (.13, .87)] + \
+            [oeffnung(Bf * p, mm(3700), mm(2000), mm(900), cols=4, rows=1) for p in (.2, .4, .6, .8)]
+    seite = [oeffnung(Lf / 2, mm(600), mm(2400), mm(2000), cols=3, rows=2)]
+    t += gebaeude("Kinofoyer", Lf, Bf, Hf, 0, "putz", "pappe", seite, seite, front, [], ueberstand=2, sockel=mm(400), linien=(mm(3400),))
+    t.append(Teil("Kino - Vordach", box(0, 0, mm(2800), mm(12000)), [], [list(box(1, 1, mm(2800) - 1, mm(12000) - 1).exterior.coords)]))
+    t.append(_schild("Kino - Leuchtschild", mm(9000), mm(1600)))
+    for k in (1, 2): t.append(_schild(f"Kino - Plakatkasten {k}", mm(1200), mm(1700)))
+    return t
+
+def lay_kino(t):
+    Lf, Bf = mm(6000), mm(14000)
+    platziere(gruppe(t, "Kinosaal"), Lf, 0, 0)
+    for q in finde(t, "Kino - Vordach"):
+        setze(q, lambda x, y: (-x, mm(1000) + y, T + mm(3200)), (0, 0, 1))
+    for q in finde(t, "Kino - Leuchtschild"):
+        setze(q, lambda x, y, d=dicke(q): (-mm(2800) - d, Bf / 2 + mm(4500) - x, T + mm(3200) + dicke(q) + y), (-1, 0, 0))
+    for k, x in ((1, mm(1200)), (2, mm(3600))):
+        for q in finde(t, f"Kino - Plakatkasten {k}"):
+            setze(q, lambda a, b, x=x, d=dicke(q): (x + a, -d, T + mm(800) + b), (0, -1, 0))
+
+# ---------- Hotel (Erdgeschoss mit Eingangshalle, vier Obergeschosse) ----------
+def hotel():
+    L, B, H = mm(18000), mm(12000), mm(16500)
+    ogs = [mm(5000), mm(8000), mm(11000), mm(14000)]
+    vorne = [oeffnung(L * p, mm(700), mm(1800), mm(2800), bogen=True, cols=2, rows=3) for p in (.12, .27, .73, .88)] + \
+            [oeffnung(L / 2, 0, mm(2600), mm(3200), "tuer", bogen=True)] + \
+            [oeffnung(L * p, y, mm(1200), mm(1800), cols=2, rows=3) for y in ogs for p in (.1, .25, .4, .6, .75, .9)]
+    hinten = [oeffnung(L * p, y, mm(1200), mm(1600), cols=2, rows=2) for y in [mm(1500)] + ogs for p in (.15, .38, .62, .85)]
+    gieb = [oeffnung(B * p, y, mm(1200), mm(1800), cols=2, rows=3) for y in ogs for p in (.3, .7)]
+    t = gebaeude("Hotel", L, B, H, 35, "putz", "schiefer", vorne, hinten, gieb, gieb, ueberstand=3, sockel=mm(700),
+                 linien=(mm(4400), mm(7600), mm(10600), mm(13600), H - mm(400)))
+    t.append(Teil("Hotel - Vordach", box(0, 0, mm(5000), mm(2500)), [], [list(box(1, 1, mm(5000) - 1, mm(2500) - 1).exterior.coords)]))
+    for k in (1, 2): t.append(Teil(f"Hotel - Vordachstuetze {k}", box(0, 0, mm(250), mm(3600))))
+    t.append(_schild("Hotel - Schild", mm(1000), mm(6000)))
+    return t
+
+def lay_hotel(t):
+    L = mm(18000)
+    for q in finde(t, "Hotel - Vordach"):
+        setze(q, lambda x, y: (L / 2 - mm(2500) + x, -mm(2500) + y, T + mm(3600)), (0, 0, 1))
+    for k, x in ((1, L / 2 - mm(2300)), (2, L / 2 + mm(2300))):
+        for q in finde(t, f"Hotel - Vordachstuetze {k}"):
+            setze(q, lambda a, b, x=x: (x - mm(125) + a, -mm(2300), T + b))
+    for q in finde(t, "Hotel - Schild"):                # senkrechtes Schild an der Ecke, quer zur Fassade
+        setze(q, lambda a, b, d=dicke(q): (mm(600), -a, T + mm(5000) + b))
+
+# ---------- Supermarkt (Flachbau mit Glasfront, Vordach, Werbepylon, Wagenbox) ----------
+def supermarkt():
+    L, B, H = mm(30000), mm(20000), mm(5500)
+    front = [oeffnung(L * p, mm(300), mm(3600), mm(3000), cols=4, rows=2) for p in (.1, .23, .36, .64, .77, .9)] + \
+            [oeffnung(L / 2, 0, mm(3600), mm(3000), "tuer")]
+    hinten = [oeffnung(L * .2, 0, mm(3500), mm(3800), "tor"), oeffnung(L * .4, 0, mm(1100), mm(2200), "tuer")]
+    t = gebaeude("Supermarkt", L, B, H, 5, "blech", "trapez", front, hinten, [], [], ueberstand=2, sockel=mm(500))
+    t.append(Teil("Supermarkt - Vordach", box(0, 0, L - mm(2000), mm(3000)), [], textur(box(0, 0, L - mm(2000), mm(3000)), "trapez")))
+    for k in range(5): t.append(Teil(f"Supermarkt - Vordachstuetze {k + 1}", box(0, 0, mm(250), mm(3800))))
+    t.append(Teil("Supermarkt - Pylon Mast", box(0, 0, mm(600), mm(7000))))
+    t.append(_schild("Supermarkt - Pylon Schild", mm(2500), mm(2500)))
+    t.append(Teil("Supermarkt - Wagenbox Dach", box(0, 0, mm(4000), mm(2000))))
+    for k in (1, 2): t.append(Teil(f"Supermarkt - Wagenbox Seite {k}", box(0, 0, mm(2000), mm(2200))))
+    return t
+
+def lay_supermarkt(t):
+    L = mm(30000)
+    for q in finde(t, "Supermarkt - Vordach"):
+        setze(q, lambda x, y: (mm(1000) + x, -mm(3000) + y, T + mm(3800)), (0, 0, 1))
+    for k in range(5):
+        xk = mm(1500) + k * (L - mm(3000)) / 4
+        for q in finde(t, f"Supermarkt - Vordachstuetze {k + 1}"):
+            setze(q, lambda a, b, xk=xk: (xk - mm(125) + a, -mm(2700), b))
+    for q in finde(t, "Supermarkt - Pylon Mast"): setze(q, lambda a, b: (-mm(4000) + a, -mm(6000), b))
+    for q in finde(t, "Supermarkt - Pylon Schild"):
+        setze(q, lambda a, b, d=dicke(q): (-mm(4000) + mm(300) - mm(1250) + a, -mm(6000) - T / 2 - d, mm(7000) - mm(2500) + b), (0, -1, 0))
+    xw, yw = L + mm(1500), -mm(5000)
+    for q in finde(t, "Supermarkt - Wagenbox Dach"): setze(q, lambda a, b: (xw + b, yw + a, mm(2200)), (0, 0, 1))
+    for k, x in ((1, xw), (2, xw + mm(2000))):
+        for q in finde(t, f"Supermarkt - Wagenbox Seite {k}"): setze(q, lambda a, b, x=x: (x - (dicke(q) if k == 1 else 0) + 0.0, yw + a, b), (-1, 0, 0) if k == 1 else (1, 0, 0))
+
+# ---------- Baeckerei (Wohn- und Geschaeftshaus mit Backstube und Schornstein) ----------
+def baeckerei():
+    L, B, H = mm(9000), mm(8000), mm(6000)
+    vorne = [oeffnung(L * .32, mm(600), mm(3400), mm(2200), cols=4, rows=2), oeffnung(L * .78, 0, mm(1200), mm(2400), "tuer")] + \
+            [oeffnung(L * p, mm(3700), mm(1000), mm(1300), cols=2, rows=2) for p in (.22, .5, .78)]
+    t = gebaeude("Baeckerei", L, B, H, 45, "putz", "ziegel", vorne, reihe(L, 2, mm(3700), mm(1000), mm(1300), cols=2, rows=2),
+                 [oeffnung(B / 2, mm(3700), mm(1000), mm(1300), cols=2, rows=2)], [], ueberstand=3, sockel=mm(500), linien=(mm(3300),))
+    t += gebaeude("Backstube", mm(5000), mm(6000), mm(3600), 15, "klinker", "pappe",
+                  [oeffnung(mm(2500), mm(900), mm(2400), mm(1400), cols=4, rows=1)], [oeffnung(mm(1500), 0, mm(1100), mm(2200), "tuer")],
+                  [], [oeffnung(mm(3000), mm(900), mm(1400), mm(1200), cols=2, rows=1)], ueberstand=2, sockel=mm(400))
+    t += turm("Backofen Schornstein", mm(1000), mm(800), mm(9000), "klinker")
+    t += _markise("Baeckerei", mm(3800))
+    t.append(_schild("Baeckerei - Schild", mm(5000), mm(600)))
+    return t
+
+def lay_baeckerei(t):
+    L, B = mm(9000), mm(8000)
+    platziere(gruppe(t, "Backstube"), L, B - mm(6000), 0)
+    platziere(gruppe(t, "Backofen Schornstein"), L + mm(5000), B - mm(1500), 0)
+    _lay_markise(t, "Baeckerei", L * .32 - mm(1900), T + mm(3000), mm(3800))
+    for q in finde(t, "Baeckerei - Schild"):
+        setze(q, lambda x, y, d=dicke(q): (L / 2 - mm(2500) + x, -d, T + mm(3200) + y), (0, -1, 0))
+
+LAYOUT = {"Eckhaus_Gruenderzeit": lay_eckhaus, "Plattenbau": lay_plattenbau, "Reihenhauszeile": lay_reihenhaeuser,
+          "Kino": lay_kino, "Hotel": lay_hotel, "Supermarkt": lay_supermarkt, "Baeckerei": lay_baeckerei,
+          "Kesselhaus_Schornstein": lay_kesselhaus, "Silo_Verladebruecke": lay_silo, "Bahnhof": lay_bahnhof,
           "Saegewerk": lay_saegewerk, "Wassermuehle": lay_wassermuehle, "Kraftwerk": lay_kraftwerk,
           "Hochhaus": lay_hochhaus, "Wasserturm": lay_wasserturm, "Brueckenstellwerk": lay_brueckenstellwerk,
           "Seilbahn": lay_seilbahn,
@@ -5299,6 +5532,13 @@ MODELLE = {
     "Strassenlampen": strassenlampen,
     "Karussell": karussell,
     "Achterbahn": achterbahn,
+    "Eckhaus_Gruenderzeit": eckhaus,
+    "Plattenbau": plattenbau,
+    "Reihenhauszeile": reihenhaeuser,
+    "Kino": kino,
+    "Hotel": hotel,
+    "Supermarkt": supermarkt,
+    "Baeckerei": baeckerei,
 }
 
 # Weichenantrieb_CGleis braucht weiche_cgleis.json, die aus den STL-Dateien von Thingiverse 2155183

@@ -177,6 +177,20 @@ Modelle
   Rathaus                     2-geschossig mit Balkon ueber dem Portal, Dachreiter mit Uhr und Helm
   Schule_Post_Polizei         Schule mit Glockentuermchen, Postamt mit Schild + Briefkasten, Polizeiwache
   Laeden                      Dorfladen, Baeckerei (Fachwerk), Metzgerei: Schaufenster, Markisen, Schilder
+  Eckhaus_Gruenderzeit        14 x 12 m, 4 Geschosse, Klinker mit Gesimsen, Schieferdach, Laden mit
+                              Schaufenstern zu beiden Strassen, Erker ueber drei Geschosse, Markise
+  Plattenbau                  Typ WBS 70: 4 Achsen x 6 m, 5 Geschosse, Grosstafel-Fugen, Treppenhaus-
+                              fenster vorn, Loggien hinten, Flachdach mit Attika (Achsen/Geschosse in PB)
+  Reihenhauszeile             4 Reihenhaeuser je 6 x 9 m, abwechselnd Klinker/Putz, Satteldach 42 Grad,
+                              Vordaecher ueber den Haustueren, Daecher stossen buendig
+  Kino                        Saal 20 x 14 m (Klinker, flaches Satteldach) mit Foyer, Glasfront,
+                              Vordach, Leuchtschild und Plakatkaesten
+  Hotel                       18 x 12 m, Erdgeschoss mit Bogenfenstern + 4 Obergeschosse, Gesimse,
+                              Schieferdach, Eingangsvordach mit Stuetzen, senkrechtes Schild
+  Supermarkt                  Flachbau 30 x 20 m (Trapezblech), Glasfront, langes Vordach auf Stuetzen,
+                              Anlieferungstor, Werbepylon, Einkaufswagen-Box
+  Baeckerei                   Wohn- und Geschaeftshaus 9 x 8 m mit Schaufenster und Markise, Backstube
+                              (Klinker) mit Backofen-Schornstein
   Autowerkstatt_Garagen       Werkstatt mit 3 Rolltoren, Buero, Schild, Garagenzeile mit 5 Toren
   Parkhaus                    4 Parkdecks, Stuetzen mit Laschen in den Decks, Rampen, Bruestungen,
                               Treppenhaus. Masse PH

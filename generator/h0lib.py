@@ -149,8 +149,8 @@ def textur(area, art, sockel=None):
                 x += rnd.uniform(3, 6)
             y = y2
         return out
-    if art in ("klinker", "ziegel"):
-        reihe, stein = (1.0, 2.9) if art == "klinker" else (mm(330), mm(220))
+    if art in ("klinker", "ziegel", "schiefer"):
+        reihe, stein = {"klinker": (1.0, 2.9), "ziegel": (mm(330), mm(220)), "schiefer": (mm(200), mm(300))}[art]
         out, pa, k = [], prep(a), 0
         for y in frange(y0 + reihe, y1, reihe):
             out += clip_lines([hl(y)], a)
@@ -159,6 +159,10 @@ def textur(area, art, sockel=None):
                 seg = LineString([(x, y - reihe), (x, y)])
                 if pa.contains(seg): out.append(list(seg.coords))
             k += 1
+        return out
+    if art == "grosstafel":                  # Plattenbau: Tafelfugen je Geschoss (2,8 m) und Achse (3,6 m)
+        out = clip_lines([hl(y) for y in frange(y0 + (sockel or 0) + mm(2800), y1, mm(2800))], a)
+        out += clip_lines([LineString([(x, y0 - 1), (x, y1 + 1)]) for x in frange(x0 + mm(3600), x1, mm(3600))], a)
         return out
     return []          # "putz", "glatt"
 
