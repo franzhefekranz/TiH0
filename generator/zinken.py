@@ -117,7 +117,22 @@ def kandidaten(teile):
                 pa = RB.lokal([P0[i] + RA.lo * RA.ez[i] for i in range(3)]); pb = RB.lokal([P0[i] + RA.hi * RA.ez[i] for i in range(3)])
                 out.append(dict(A=A, B=B, RA=RA, RB=RB, a=a, b=b, ni=ni, s_in=s_in, ueber=ueber,
                                 band=((pa[0], pa[1]), (pb[0], pb[1])), seg=((u0, v0), (u1, v1)), matA=matA, matB=matB))
-    return out
+    return _konflikte(out)
+
+def _konflikte(out):
+    """Zwei Teile, die von beiden Seiten an derselben Stelle auf B stossen (z. B. Wand oben und Sockelwand
+    unten auf einer Bodenplatte), wuerden in dieselben Schlitze zinken. Dann gewinnt das obere Teil."""
+    weg = set()
+    for i, c in enumerate(out):
+        for j in range(i + 1, len(out)):
+            d = out[j]
+            if d["B"] is not c["B"] or (c["s_in"] > 0) == (d["s_in"] > 0): continue
+            sc, sd = LineString(c["seg"]), LineString(d["seg"])
+            if sc.distance(sd) > 2.5: continue
+            if sc.buffer(2.5).intersection(sd).length < MIN_KANTE: continue
+            zc = sum(c["RA"].welt(*c["A"].outer.centroid.coords[0])[2:3]); zd = sum(d["RA"].welt(*d["A"].outer.centroid.coords[0])[2:3])
+            weg.add(id(d) if zc >= zd else id(c))
+    return [c for c in out if id(c) not in weg]
 
 def _streifen(R, R2, lo, hi, bb):
     """Bereich in der Ebene von R, in dem der Abstand zur Ebene R2 zwischen lo und hi liegt."""
@@ -274,3 +289,133 @@ if __name__ == "__main__":
         aus = []
         s = verbinde(t, aus, anwenden=False)
         print(f"{n:32s} Zapfen {s['zapfen']:3d}  Zinken {s['zinken']:3d}  schon verbunden {s['vorhanden']:3d}  ohne Platz {s['ohne_platz']:3d}")
+
+
+def _gruppe_von(t):
+    return t.name.split(" - ")[0] if " - " in t.name else t.name
+
+
+def ueberstaende_kappen(teile, tiefe=9.0, schritt=0.25):
+    """Dachueberstaende (Platten '... - Dach', '- Dach A', '- Dach B'), die in Teile eines anderen
+    Gebaeudes ragen (Anbau an Giebel, Turm neben dem Dach), am betroffenen Ende kappen.
+    Gekappt wird nur innerhalb der ersten `tiefe` mm vom Plattenende."""
+    from shapely.prepared import prep
+    andere = []
+    for t in teile:
+        if getattr(t, "nur3d", False) or t.pose is None: continue
+        try: andere.append((t, Rahmen(t), _bbox3(t, Rahmen(t)), prep(t.outer)))
+        except Exception: pass
+    for t in teile:
+        if getattr(t, "nur3d", False) or t.pose is None: continue
+        letztes = t.name.split(" - ")[-1]
+        if letztes not in ("Dach", "Dach A", "Dach B"): continue
+        try: R = Rahmen(t)
+        except Exception: continue
+        g = _gruppe_von(t); bb = _bbox3(t, R)
+        kand = [(o, Ro, po) for o, Ro, bo, po in andere if _gruppe_von(o) != g and o is not t and
+                not any(bb[1][i] < bo[0][i] or bo[1][i] < bb[0][i] for i in range(3))]
+        if not kand: continue
+        x0, y0, x1, y1 = t.outer.bounds
+        wm = [R.lo + (R.hi - R.lo) * f for f in (0.1, 0.5, 0.9)]
+        def treffer(x, kk):
+            for k in range(13):
+                y = y0 + (y1 - y0) * (k + 0.5) / 13
+                if not t.outer.contains(Point(x, y)): continue
+                for w in wm:
+                    P = R.welt(x, y, w)
+                    for o, Ro, po in kk:
+                        u, v, ww = Ro.lokal(P)
+                        if Ro.lo + 0.05 < ww < Ro.hi - 0.05 and po.contains(Point(u, v)): return True
+            return False
+        neu = t.outer
+        for seite in (0, 1):
+            schnitt = None
+            for kk in kand:                            # je Nachbarteil getrennt: erste Trefferzone vom Rand her
+                innen = None; d = 0.0; luecke = 0.0
+                while d <= tiefe + 2:
+                    x = x0 + d if seite == 0 else x1 - d
+                    if treffer(x, [kk]): innen = d; luecke = 0.0
+                    elif innen is not None:
+                        luecke += schritt
+                        if luecke >= 1.0: break
+                    d += schritt
+                if innen is not None and innen <= tiefe:
+                    schnitt = max(schnitt or 0.0, innen)
+            if schnitt is None: continue
+            c = schnitt + schritt
+            k = box(x0 + c, y0 - 1, x1 + 1, y1 + 1) if seite == 0 else box(x0 - 1, y0 - 1, x1 - c, y1 + 1)
+            neu = neu.intersection(k)
+        if neu is not t.outer:
+            t.outer = neu
+            t.engrave = [l for l in t.engrave if all(neu.buffer(0.05).contains(Point(p)) for p in l)]
+
+
+def ueberlappungen_aufloesen(teile, zelle=0.25, max_anteil=0.2, melden=False):
+    """Ebene Teile, die sich an Ecken/Stoessen durchdringen (beide laufen bis in die Ecke), stumpf
+    stossen lassen: bei einem der beiden wird der Bereich entfernt, der im anderen Teil liegt.
+    Gekuerzt wird das Teil, bei dem weniger wegfaellt; nur kleine Randbereiche (< max_anteil der Flaeche).
+    Laeuft vor verbinde(), damit die neuen Stumpfstoesse noch Zinken/Zapfen bekommen."""
+    from shapely.prepared import prep
+    tt = []
+    for t in teile:
+        if getattr(t, "nur3d", False) or t.pose is None or t.outer.is_empty: continue
+        try: R = Rahmen(t)
+        except Exception: continue
+        tt.append([t, R, _bbox3(t, R)])
+    def material(t):
+        g = t.outer
+        for h in t.holes: g = g.difference(h)
+        return g
+    def zellen_in(A, RA, B, RB, bbB):
+        """Zellen (Quadrate in A-Koordinaten), deren Punkte im Volumen von B liegen."""
+        # Huellquader von B in A-Koordinaten
+        pts = [RB.welt(x, y, w) for x in (B.outer.bounds[0], B.outer.bounds[2]) for y in (B.outer.bounds[1], B.outer.bounds[3]) for w in (RB.lo, RB.hi)]
+        uv = [RA.lokal(p)[:2] for p in pts]
+        ub = box(min(u for u, _ in uv) - 0.3, min(v for _, v in uv) - 0.3, max(u for u, _ in uv) + 0.3, max(v for _, v in uv) + 0.3)
+        reg = A.outer.intersection(ub)
+        if reg.is_empty or reg.area < zelle * zelle: return None
+        mB = prep(material(B)); mA = prep(material(A))
+        x0, y0, x1, y1 = reg.bounds
+        ws = [RA.lo + (RA.hi - RA.lo) * f for f in (0.05, 0.5, 0.95)]
+        hits = []
+        nx, ny = int((x1 - x0) / zelle) + 1, int((y1 - y0) / zelle) + 1
+        if nx * ny > 40000: return None
+        for i in range(nx):
+            for j in range(ny):
+                u, v = x0 + (i + 0.5) * zelle, y0 + (j + 0.5) * zelle
+                if not mA.contains(Point(u, v)): continue
+                for w in ws:
+                    a, b, c = RB.lokal(RA.welt(u, v, w))
+                    if RB.lo + 0.02 < c < RB.hi - 0.02 and mB.contains(Point(a, b)):
+                        hits.append(box(u - zelle / 2, v - zelle / 2, u + zelle / 2, v + zelle / 2)); break
+        if not hits: return None
+        return unary_union(hits)
+    n = 0
+    for i in range(len(tt)):
+        for j in range(i + 1, len(tt)):
+            A, RA, bbA = tt[i]; B, RB, bbB = tt[j]
+            if any(bbA[1][k] < bbB[0][k] + 0.05 or bbB[1][k] < bbA[0][k] + 0.05 for k in range(3)): continue
+            if abs(_dot(RA.ez, RB.ez)) > 0.97: continue               # parallel: kein Eckstoss
+            cA = zellen_in(A, RA, B, RB, bbB); cB = zellen_in(B, RB, A, RA, bbA)
+            if cA is None and cB is None: continue
+            opt = []
+            for X, cX in ((A, cA), (B, cB)):
+                if cX is None: continue
+                cut = cX.buffer(0.02, join_style=2)
+                rest = X.outer.difference(cut)
+                if rest.is_empty: continue
+                stuecke = [g for g in getattr(rest, "geoms", [rest]) if g.area > 0.5]
+                if len(stuecke) != 1: continue                       # wuerde das Teil zerteilen
+                weg = X.outer.area - stuecke[0].area
+                if weg > max_anteil * X.outer.area: continue
+                opt.append((weg, X, stuecke[0]))
+            if not opt: continue
+            weg, X, rest = min(opt, key=lambda o: o[0])
+            X.outer = rest
+            X.holes = [h for h in (h_.intersection(rest) for h_ in X.holes) if not h.is_empty and h.area > 0.01]
+            X.engrave = [l for l in X.engrave if all(rest.buffer(0.05).contains(Point(p)) for p in l)]
+            for e in tt:                                               # Huellquader aktualisieren
+                if e[0] is X: e[2] = _bbox3(X, e[1])
+            n += 1
+            if melden: print(f"  Stoss: {X.name} um {weg:.1f} mm2 gekuerzt")
+    return n

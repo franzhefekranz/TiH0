@@ -50,7 +50,7 @@ def _scheibe_pose(P, r):
 
 def achse(teile, name, P, richtung, laenge, d=3.0, fest=(), stellringe=(), ring_r=None, melden=True, ohne=()):
     r = _norm(richtung); P1 = [P[k] + laenge * r[k] for k in range(3)]
-    gebohrt = []
+    gebohrt = []; platten = []
     for t in teile:
         if getattr(t, "nur3d", False) or t.pose is None: continue
         if any(o in t.name for o in ohne): continue
@@ -73,12 +73,28 @@ def achse(teile, name, P, richtung, laenge, d=3.0, fest=(), stellringe=(), ring_
         steg = t.outer.exterior.distance(Point(u, v)) - dd / 2
         if steg < 0.8 and melden: print(f"  WARNUNG {name}: nur {steg:.1f} mm Steg um die Bohrung in {t.name}")
         gebohrt.append((t.name, dd))
+        sl = [_dot([R.welt(0, 0, w_)[k] - P[k] for k in range(3)], R.ez) / _dot(r, R.ez) for w_ in (R.lo, R.hi)]
+        platten.append((min(sl), max(sl)))
     teile += stab3d(f"{name} - Achse", P, P1, d / 2)
     rr = ring_r or d / 2 + 2.5
     for i, s in enumerate(stellringe, 1):
         X = [P[k] + s * r[k] for k in range(3)]
         t = Teil(f"{name} - Stellring {i}", Point(0, 0).buffer(rr, 32), [Point(0, 0).buffer(d / 2, 32)])
         t.pose, t.aussen = _scheibe_pose(X, r)
+        try:                                           # Ring nicht in eine gebohrte Platte schieben
+            Rr = zinken.Rahmen(t); k_ = _dot(Rr.ez, r)
+            a0, a1 = sorted((s + Rr.lo * k_, s + Rr.hi * k_))
+            for _ in range(6):                         # wiederholen, falls der Ring in die naechste Platte rutscht
+                frei = True
+                for p0, p1 in sorted(platten):
+                    if a0 < p1 - 0.02 and a1 > p0 + 0.02:
+                        ds = (p1 + 0.05 - a0) if (a0 + a1) / 2 >= (p0 + p1) / 2 else (p0 - 0.05 - a1)
+                        s += ds; a0 += ds; a1 += ds; frei = False
+                X = [P[k] + s * r[k] for k in range(3)]
+                t.pose, t.aussen = _scheibe_pose(X, r)
+                if frei: break
+        except Exception:
+            pass
         teile.append(t)
     STUECKLISTE.append((name, d, round(laenge, 1)))
     if melden:

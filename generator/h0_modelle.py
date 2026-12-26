@@ -46,7 +46,7 @@ def rampe(name, L, B, H_oben, wand_t="klinker", top_t="bohlen", schraege=50.0, t
         elif nm == "Rueckwand": setze(t, lambda x, y: (L - x, B, y), (0, 1, 0))
         elif nm == "Stirn A": setze(t, lambda x, y: (0.0, B - x, y), (-1, 0, 0))
         elif nm == "Stirn B": setze(t, lambda x, y: (L, x, y), (1, 0, 0))
-        elif nm == "Abdeckung": setze(t, lambda x, y: (x, y, H_oben), (0, 0, 1))
+        elif nm == "Abdeckung": setze(t, lambda x, y: (x, y, H_oben - T), (0, 0, 1))
         elif nm == "Schraege": setze(t, lambda x, y: (-schraege + x * schraege / sl_, y, x * H_oben / sl_), (-H_oben, 0, schraege))
         elif nm == "Schraege Seite 1": setze(t, lambda x, y: (-x, 0.0, y), (0, -1, 0))
         elif nm == "Schraege Seite 2": setze(t, lambda x, y: (-x, B, y), (0, 1, 0))
@@ -365,8 +365,43 @@ def pyramide(name, L, B, z, hp, u):
         tt = Teil(f"{name} - Dachflaeche {k+1}", tri, [], textur(tri, "ziegel"))
         n_ = (-(v[1] * e[2] - v[2] * e[1]), -(v[2] * e[0] - v[0] * e[2]), -(v[0] * e[1] - v[1] * e[0]))
         setze(tt, lambda x, y, p=p, e=e, v=v: (p[0] + x * e[0] + y * v[0], p[1] + x * e[1] + y * v[1], z + y * v[2]), n_)
+        tt._ebene = ((p[0], p[1], z), e, v, n_)
         t.append(tt)
-    return t
+    return grat_kappen(t)
+
+def grat_kappen(flaechen):
+    """Walm-/Pyramidenflaechen: jede zweite Flaeche an den Graten so kappen, dass sich die
+       Plattendicken nicht durchdringen (wie Waende, die zwischen zwei andere gesetzt werden)."""
+    n = len(flaechen)
+    def slab(tt):
+        P0, e, v, nn = tt._ebene
+        ln = math.sqrt(sum(c * c for c in nn)); nn = tuple(c / ln for c in nn)
+        s = 1 if nn[2] > 0.3 else -1                   # Konvention wie im 3D-/STEP-Aufbau
+        return P0, e, v, nn, (min(0, s * T), max(0, s * T))
+    info = [slab(tt) for tt in flaechen]
+    for k in range(1, n, 2):
+        P0, e, v, nk, (w0, w1) = info[k]
+        g = flaechen[k].outer
+        for j in ((k - 1) % n, (k + 1) % n):
+            Qj, _, _, nj, (wj0, wj1) = info[j]
+            c = sum(nk[i] * nj[i] for i in range(3))
+            a0 = sum((P0[i] - Qj[i]) * nj[i] for i in range(3))
+            ax = sum(e[i] * nj[i] for i in range(3)); ay = sum(v[i] * nj[i] for i in range(3))
+            lim = wj0 - max(w0 * c, w1 * c) - 0.02
+            # Halbebene a0 + ax*x + ay*y <= lim als grosses Polygon
+            x0, y0, x1, y1 = g.bounds; R = 4 * (x1 - x0 + y1 - y0) + 100
+            cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+            nl = math.hypot(ax, ay)
+            if nl < 1e-9: continue
+            ux, uy = ax / nl, ay / nl                    # Richtung zunehmender Funktion
+            d = (lim - (a0 + ax * cx + ay * cy)) / nl    # Abstand der Grenzlinie vom Mittelpunkt
+            bx, by = cx + ux * d, cy + uy * d
+            hp = Polygon([(bx - uy * R, by + ux * R), (bx + uy * R, by - ux * R),
+                          (bx + uy * R - ux * R, by - ux * R - uy * R), (bx - uy * R - ux * R, by + ux * R - uy * R)])
+            g = g.intersection(hp)
+        flaechen[k].outer = g
+        flaechen[k].engrave = [l for l in flaechen[k].engrave if all(g.buffer(0.01).contains(Point(p_)) for p_ in l)]
+    return flaechen
 
 def wasserturm():
     wu, wo, hs = mm(6000), mm(5400), mm(15000)
@@ -636,7 +671,8 @@ def seilbahn():
                   ueberstand=4, sockel=mm(600))
     t += gebaeude("Bergsockel", Lt, Bt, p["hs"], 0, "naturstein", "glatt",
                   [oeffnung(Lt / 2, 0, mm(1200), mm(2400), "tuer")], [], [], [], ueberstand=0, boden=False)
-    t += gebaeude("Talsockel", Lt, Bt, g["hst"], 0, "naturstein", "glatt", [], [], [], [], ueberstand=0, boden=True)
+    t += gebaeude("Talsockel", Lt, Bt, g["hst"], 0, "naturstein", "glatt", [], [], [], [], ueberstand=0, boden=True,
+                  dach=False)                            # oben schliesst die Bodenplatte der Talstation
     xa = g["xa"]; xg = g["xg"] - g["xab"]
     a3 = p["achse"] / 2 + 0.15
     kl, kb = p["servo"]
@@ -939,7 +975,7 @@ def fussgaenger():
         t.append(Teil(f"Steg - Stirngelaender {k}", box(0, 0, Wd - 2 * T, hG).difference(box(1.2, 1.2, Wd - 2 * T - 1.2, hG - 1.2)).union(box(0, hG / 2 - 0.6, Wd - 2 * T, hG / 2 + 0.6))))
     for k in (1, 2):
         t += turm(f"Turm {k}", Wd, Wd, Zd, "glatt", fachwerk_konisch(rand=2.0, feld=12))
-        t.append(Teil(f"Turm {k} - Kopfplatte", box(0, 0, Wd, Wd)))
+        t.append(Teil(f"Turm {k} - Kopfplatte", box(T, T, Wd - T, Wd - T)))     # zwischen den Turmwaenden
     for k in (1, 2):
         t += treppe(f"Treppe {k}", Zd + T, Wd - 2 * T - 1)
     return t
@@ -971,10 +1007,12 @@ def kirche():
     fen = reihe(L, 5, mm(2500), mm(1800), mm(5000), bogen=True, cols=2, rows=6)
     t = gebaeude("Kirchenschiff", L, B, H, 50, "naturstein", "ziegel", fen, fen, [],
                  [oeffnung(B / 2, mm(3000), mm(2400), mm(5500), bogen=True, cols=3, rows=6)], ueberstand=4, sockel=mm(800))
+    dach_anschluss(t, "Kirchenschiff", "anfang", 4)       # Turm steht am Giebel A
     Lc, Bc, Hc = mm(7000), mm(7500), mm(7500)
     t += gebaeude("Chor", Lc, Bc, Hc, 50, "naturstein", "ziegel", reihe(Lc, 2, mm(2500), mm(1500), mm(4000), bogen=True, cols=2, rows=5),
                   reihe(Lc, 2, mm(2500), mm(1500), mm(4000), bogen=True, cols=2, rows=5), [],
                   [oeffnung(Bc / 2, mm(2500), mm(1500), mm(4000), bogen=True, cols=2, rows=5)], ueberstand=3, sockel=mm(800))
+    dach_anschluss(t, "Chor", "anfang", 3)
     wu, h = mm(7000), mm(28000)
     def l(tuer):
         def f(wu_, wo_, hh):
@@ -988,7 +1026,7 @@ def kirche():
     for s in tu: uhr(s, wu / 2, h - mm(9500), 10)
     t += tu
     t.append(Teil("Kirchturm - Kopfplatte", box(0, 0, wu, wu)))
-    t += pyramide("Kirchturm Helm", wu, wu, h, mm(14000), 3.0)
+    t += pyramide("Kirchturm Helm", wu, wu, h + T, mm(14000), 3.0)   # auf der Kopfplatte
     t.append(Teil("Kirchturm - Kirchtuer", oeff_shape(oeffnung(mm(1000) + 2.5, 0, mm(2000) + 5, mm(3800) + 3, bogen=True)), [],
                   [[(mm(1000) + 2.5, 2), (mm(1000) + 2.5, mm(3800))]] + [[(x, 2), (x, mm(3000))] for x in frange(4, mm(2000), 1.6)]))
     return t
@@ -997,7 +1035,7 @@ def lay_kirche(t):
     L, B, wu, h = mm(20000), mm(11000), mm(7000), mm(28000)
     platziere(gruppe(t, "Chor"), L, (B - mm(7500)) / 2, 0)
     for k in finde(t, "Kirchturm - Kopfplatte"): setze(k, lambda x, y: (x, y, h), (0, 0, 1))
-    platziere(gruppe(t, "Kirchturm") + gruppe(t, "Kirchturm Helm"), -wu + 2, (B - wu) / 2, 0)
+    platziere(gruppe(t, "Kirchturm") + gruppe(t, "Kirchturm Helm"), -wu, (B - wu) / 2, 0)
 
 def tankstelle():
     t = gebaeude("Kassenhaus", mm(8000), mm(5000), mm(3200), 0, "putz", "pappe",
@@ -1129,7 +1167,7 @@ def windrad():
 def lay_windrad(t):
     hn = mm(15000); wu, wo = 40.0, 14.0
     for k in finde(t, "Gittermast - Kopfplatte"): setze(k, lambda x, y: (wu / 2 - wo / 2 - 2 + x, wu / 2 - wo / 2 - 2 + y, hn), (0, 0, 1))
-    for k in finde(t, "Gittermast - Fundament"): setze(k, lambda x, y: (-5 + x, -5 + y, -0.5), (0, 0, 1))
+    for k in finde(t, "Gittermast - Fundament"): setze(k, lambda x, y: (-5 + x, -5 + y, -dicke(k) - 0.15), (0, 0, 1))
     mx, my, mz = wu / 2 - mm(1300), wu / 2 - mm(600), hn + T
     platziere(gruppe(t, "Maschinenhaus"), mx, my, mz)
     hx, hz = mx - 2, mz + mm(600)
@@ -1219,7 +1257,8 @@ def schloss():
 
 def lay_schloss(t):
     L, B, wu, h = mm(28000), mm(14000), mm(7000), mm(18000)
-    for k, (x, y) in enumerate(((-wu / 2, -wu / 2), (L - wu / 2, -wu / 2), (L - wu / 2, B - wu / 2), (-wu / 2, B - wu / 2)), 1):
+    # Ecktuerme stehen vor den Giebeln (nicht in den Ecken des Hauptbaus, sonst durchdringen sich die Waende)
+    for k, (x, y) in enumerate(((-wu, -wu / 2), (L, -wu / 2), (L, B - wu / 2), (-wu, B - wu / 2)), 1):
         for p in finde(t, f"Eckturm {k} - Kopfplatte"): setze(p, lambda a, b: (a, b, h), (0, 0, 1))
         platziere(gruppe(t, f"Eckturm {k}") + gruppe(t, f"Eckturm {k} Helm"), x, y, 0)
 
@@ -1274,8 +1313,8 @@ def lay_stahlwerk(t):
     lz = 250.0; sl = math.hypot(lz, hg + 10); ca, sa = lz / sl, (hg + 10) / sl
     xf = cx + rk + 4 + lz
     for k in finde(t, "Schraegaufzug - Fahrbahn"): setze(k, lambda x, y: (xf - x * ca, cy - 8 + y, x * sa), (sa, 0, ca))
-    for kk, y in ((1, cy - 7), (2, cy + 7 - T)):
-        for k in finde(t, f"Schraegaufzug - Traeger {kk}"): setze(k, lambda x, y_, y=y: (xf - x * ca, y, x * sa + y_ + T))
+    for kk, y in ((1, cy - 8 + 1 + T / 2), (2, cy - 8 + 15 - T / 2)):    # ueber den Schlitzen der Fahrbahn
+        for k in finde(t, f"Schraegaufzug - Traeger {kk}"): setze(k, lambda x, y_, y=y: (xf - x * ca, y, x * sa + y_ + T / ca + 0.02))
     rc, hc = p["r_cowper"], p["h_cowper"]
     for k in (1, 2, 3):
         x = Lh + 30 + (k - 1) * 58; y = -40.0
@@ -1361,7 +1400,14 @@ def burgruine():
             if s.name.endswith(k): ruine_kante(s, H * lo, H * hi, 200 + i)
     t += pa
     mh = mm(7000)
-    for nr, lm, tor in ((1, 230.0, True), (2, 170.0, False), (3, 70.0, False), (4, 60.0, False)):
+    # Ecken: Mauer 1 laeuft durch (aussen), Mauern 2 und 3 stossen stumpf an; innen ist es umgekehrt
+    kappe = {1: dict(a=(0, 0), i=(14, 14), w=(14, 14)), 2: dict(a=(0, T), i=(0, T), w=(0, T)),
+             3: dict(a=(T, 0), i=(T, 0), w=(T, 0)), 4: dict(a=(0, 0), i=(0, 0), w=(0, 0))}
+    def kappen(tt, lm, se):
+        k = box(se[0], -50, lm - se[1], 500)
+        tt.outer = tt.outer.intersection(k)
+        tt.engrave = [l for l in tt.engrave if all(k.contains(Point(p_)) for p_ in l)]
+    for nr, lm, tor in ((1, 252.0, True), (2, 170.0, False), (3, 70.0, False), (4, 60.0, False)):
         zinnen = unary_union([box(0, 0, lm, mh)] + [box(x, mh, x + 4, mh + 5) for x in frange(2, lm - 5, 8)])
         aussen = Teil(f"Ringmauer {nr} - Aussen", zinnen)
         if tor:
@@ -1373,8 +1419,9 @@ def burgruine():
         innen.engrave = textur(innen.outer, "naturstein")
         ruine_kante(aussen, mh * 0.55, mh + 5, 300 + nr, (3, 8))
         ruine_kante(innen, mh * 0.5, mh - 6, 400 + nr, (3, 8))
-        wg = Teil(f"Ringmauer {nr} - Wehrgang", box(0, 0, lm, 14), [], [[(x, 0.5), (x, 13.5)] for x in frange(4, lm - 2, 4)])
-        if tor: wg.outer = box(0, 0, lm, 14)
+        wb = 14 - 2 * T                                    # zwischen Aussen- und Innenmauer
+        wg = Teil(f"Ringmauer {nr} - Wehrgang", box(0, 0, lm, wb), [], [[(x, 0.5), (x, wb - 0.5)] for x in frange(4, lm - 2, 4)])
+        kappen(aussen, lm, kappe[nr]["a"]); kappen(innen, lm, kappe[nr]["i"]); kappen(wg, lm, kappe[nr]["w"])
         t += [aussen, innen, wg]
         for k in range(max(2, int(lm // 50) + 1)):
             t.append(Teil(f"Ringmauer {nr} - Abstandhalter {k+1}", box(0, 0, 14 - 2 * T + 3, mh * 0.45)))
@@ -1384,14 +1431,15 @@ def lay_burgruine(t):
     wu, L, B = mm(8000), mm(18000), mm(10000)
     platziere(gruppe(t, "Bergfried"), L + 20, B - wu + 15, 0)
     mh = mm(7000)
-    seg = {1: ((-30, -45), (1, 0)), 2: ((-30, -45 + 170), (0, -1)), 3: ((200, -45), (0, 1)), 4: ((200, 70), (0, 1))}
+    xo = L + 14 + 1                                       # Ostmauer hinter dem Palas
+    seg = {1: ((-30, -45), (1, 0)), 2: ((-30, -45 + 170), (0, -1)), 3: ((xo, -45), (0, 1)), 4: ((xo, 70), (0, 1))}
     for nr, ((x0, y0), d) in seg.items():
         s = (-d[1], d[0])
         for k in finde(t, f"Ringmauer {nr} - Aussen"): setze(k, lambda x, y, x0=x0, y0=y0, d=d: (x0 + x * d[0], y0 + x * d[1], y), (-s[0], -s[1], 0))
         for k in finde(t, f"Ringmauer {nr} - Innen"):
             setze(k, lambda x, y, x0=x0, y0=y0, d=d, s=s: (x0 + x * d[0] + 14 * s[0], y0 + x * d[1] + 14 * s[1], y), s)
         for k in finde(t, f"Ringmauer {nr} - Wehrgang"):
-            setze(k, lambda x, y, x0=x0, y0=y0, d=d, s=s: (x0 + x * d[0] + y * s[0], y0 + x * d[1] + y * s[1], mh * 0.45), (0, 0, 1))
+            setze(k, lambda x, y, x0=x0, y0=y0, d=d, s=s: (x0 + x * d[0] + (y + T) * s[0], y0 + x * d[1] + (y + T) * s[1], mh * 0.45), (0, 0, 1))
 
 FT = dict(segmente=3, seg_h=250.0, r_fuss=27.0, r_kopf=15.0, korb_r=46.0, antenne=220.0)
 
@@ -1565,6 +1613,10 @@ def bogenviadukt():
             ring = Point(cx, 0).buffer(r + mm(900), 128).difference(Point(cx, 0).buffer(r, 128))
             eng = lift(g.difference(ring.buffer(0.6)))
             eng += [[(cx + (r + mm(900)) * math.cos(math.pi * j / 60), (r + mm(900)) * math.sin(math.pi * j / 60)) for j in range(61)]]
+            if seite == "aussen":                          # Knick ueber dem Pfeiler: Enden innen nicht ueberlappen lassen
+                e_ = tf * math.tan(th / 2) + 0.02
+                g = g.intersection(box(e_, -1, Lc - e_, hs + 1))
+                eng = [l for l in eng if all(g.buffer(0.05).contains(Point(p_)) for p_ in l)]
             q = Teil(f"Bogenviadukt - Feld {k + 1} Stirnwand {seite}", g, [], eng)
             ex, ey = (B[0] - A[0]) / Lc, (B[1] - A[1]) / Lc
             nrm = (math.sin(pm), -math.cos(pm), 0) if seite == "aussen" else (-math.sin(pm), math.cos(pm), 0)
@@ -1575,6 +1627,7 @@ def bogenviadukt():
             t.append(q)
             # Gesimsband unter der Fahrbahn
             gs = Teil(f"Bogenviadukt - Feld {k + 1} Gesims {seite}", box(0, 0, Lc + 2 * tf * math.tan(th / 2), v["gesims"]), [], [])
+            gs.keine_zinken = True                         # nur aufgeklebt
             o = tf * math.tan(th / 2)
             if seite == "aussen":
                 A2 = (A[0] + nrm[0] * tf, A[1] + nrm[1] * tf)
@@ -1642,7 +1695,7 @@ def bogenviadukt():
             ox = -poly.bounds[0]
             q = Teil(f"{nm} Stirn {seite}", affinity.translate(poly, ox, 0), [], [[(x + ox, y) for x, y in l] for l in eng])
             d = 1 if (not wl or k == 0) else -1              # lokal +x = Richtung Bruecke
-            setze(q, lambda x, y, C=C, ox=ox, d=d, g0=g0: (C[0] + d * (x - ox) * tg[0], C[1] + d * (x - ox) * tg[1], g0 + y), nrm)
+            setze(q, lambda x, y, C=C, ox=ox, d=d, g0=g0, tg=tg, rd=rd: (C[0] + d * (x - ox) * tg[0], C[1] + d * (x - ox) * tg[1], g0 + y), nrm)
             t.append(q)
         # Laibungsseiten (zum Bogen hin), schraeg im Grundriss und mit Anlauf
         Lw = W - 2 * tf
@@ -1650,44 +1703,45 @@ def bogenviadukt():
             hi, ho = hd(ri + tf), hd(ro - tf)
             Lb = math.hypot(hp_, tap)
             Ci = _pol(R, ri + tf, phi); Co = _pol(R, ro - tf, phi)
-            def f(a, b, Ci=Ci, Co=Co, hi=hi, ho=ho, sd=sd, tap=tap, Lb=Lb, hp_=hp_, g0=g0):
+            def f(a, b, Ci=Ci, Co=Co, hi=hi, ho=ho, sd=sd, tap=tap, Lb=Lb, hp_=hp_, g0=g0, tg=tg):
                 u = a / Lw; xo = (hi + (ho - hi) * u) + tap * (1 - b / Lb)
                 bx, by = Ci[0] + (Co[0] - Ci[0]) * u, Ci[1] + (Co[1] - Ci[1]) * u
                 return (bx + sd * xo * tg[0], by + sd * xo * tg[1], g0 + b * hp_ / Lb)
             q = Teil(f"{nm} Seite {'links' if sd < 0 else 'rechts'}", box(0, 0, Lw, Lb), [], textur(box(0, 0, Lw, Lb), "beton"))
+            q.keine_zinken = True                          # schraeg (Anlauf): stumpf zwischen die Stirnen kleben
             setze(q, f, (sd * tg[0], sd * tg[1], 0)); t.append(q)
         # Schott in der Achse (verbindet Pfeiler und Bogenzwickel, traegt die Fahrbahn)
         sh = zd - g0 - tf
-        q = Teil(f"{nm} Schott", box(0, 0, Lw, sh))
+        q = Teil(f"{nm} Schott", box(0, 0, Lw - 0.8, sh))   # aussen etwas kuerzer: die Stirnwaende knicken hier
         Ci = _pol(R, ri + tf, phi)
-        setze(q, lambda a, b, Ci=Ci, g0=g0: (Ci[0] + a * rd[0] - tf / 2 * tg[0], Ci[1] + a * rd[1] - tf / 2 * tg[1], g0 + tf + b), tg)
+        setze(q, lambda a, b, Ci=Ci, g0=g0, tg=tg, rd=rd: (Ci[0] + a * rd[0] - tf / 2 * tg[0], Ci[1] + a * rd[1] - tf / 2 * tg[1], g0 + tf + b), tg)
         trag(q); t.append(q)
         # Fuss
         h = hd(ro); fb = 2 * (h + tap) + 4 if not wl else v["widerlager"] + hd(ro) + tap + 4
         q = Teil(f"{nm} Fuss", box(0, 0, fb, W + 4))
         x0 = -(h + tap) - 2 if not wl else (-(v["widerlager"]) - 2 if k == 0 else -(hd(ro) + tap) - 2)
         Cm = _pol(R, ri - 2, phi)
-        setze(q, lambda a, b, Cm=Cm, x0=x0, g0=g0: (Cm[0] + (a + x0) * tg[0] + b * rd[0], Cm[1] + (a + x0) * tg[1] + b * rd[1], g0 - tf), (0, 0, 1))
+        setze(q, lambda a, b, Cm=Cm, x0=x0, g0=g0, tg=tg, rd=rd: (Cm[0] + (a + x0) * tg[0] + b * rd[0], Cm[1] + (a + x0) * tg[1] + b * rd[1], g0 - tf), (0, 0, 1))
         t.append(q)
         if wl:
             La = v["widerlager"]; dx = -La if k == 0 else La
             # Abschlusswand
             Ci = _pol(R, ri + tf, phi)
             q = Teil(f"{nm} Rueckwand", box(0, 0, Lw, H - ta - g0), [], textur(box(0, 0, Lw, H - ta - g0), "beton"))
-            setze(q, lambda a, b, Ci=Ci, dx=dx, g0=g0: (Ci[0] + dx * tg[0] + a * rd[0], Ci[1] + dx * tg[1] + a * rd[1], g0 + b),
+            setze(q, lambda a, b, Ci=Ci, dx=dx, g0=g0, tg=tg, rd=rd: (Ci[0] + dx * tg[0] + a * rd[0], Ci[1] + dx * tg[1] + a * rd[1], g0 + b),
                   (-tg[0], -tg[1], 0) if k == 0 else tg)
             t.append(q)
             # Fahrbahn und Bruestung auf dem Widerlager
             Pi = _pol(R, ri - tf, phi)
             q = Teil(f"{nm} Fahrbahn", box(0, 0, La, W + 2 * tf))
             x0 = -La if k == 0 else 0.0
-            setze(q, lambda a, b, Pi=Pi, x0=x0: (Pi[0] + (a + x0) * tg[0] + b * rd[0], Pi[1] + (a + x0) * tg[1] + b * rd[1], zd), (0, 0, 1))
+            setze(q, lambda a, b, Pi=Pi, x0=x0, tg=tg, rd=rd: (Pi[0] + (a + x0) * tg[0] + b * rd[0], Pi[1] + (a + x0) * tg[1] + b * rd[1], zd), (0, 0, 1))
             trag(q); t.append(q)
             for seite, rho in (("aussen", ro + tf), ("innen", ri - tf)):
                 Pq = _pol(R, rho, phi); nrm = (rd[0], rd[1], 0) if seite == "aussen" else (-rd[0], -rd[1], 0)
                 hb = v["bruestung"]
                 q = Teil(f"{nm} Bruestung {seite}", box(0, 0, La, hb), [], [[(0, hb - 1.2), (La, hb - 1.2)]])
-                setze(q, lambda a, b, Pq=Pq, x0=x0: (Pq[0] + (a + x0) * tg[0], Pq[1] + (a + x0) * tg[1], H + b), nrm)
+                setze(q, lambda a, b, Pq=Pq, x0=x0, tg=tg, rd=rd: (Pq[0] + (a + x0) * tg[0], Pq[1] + (a + x0) * tg[1], H + b), nrm)
                 t.append(q)
     return t
 
@@ -1792,7 +1846,7 @@ def schwarzwaldhof():
         w.name = f"Schwarzwaldhof - {nm}"
         t.append(w)
         for i, (o, s) in enumerate(z):
-            zz = zubehoer(o, s, f"{nm[0]}{i}")
+            zz = rahmen_zuschnitt(zubehoer(o, s, f"{nm[0]}{i}"), wl)
             if zz:
                 minx, miny = zz.outer.bounds[:2]; verschiebe(zz, -minx, -miny)
                 zz.name = f"Schwarzwaldhof - {zz.name}"; zz._wand = nm; zz._off = (minx, miny); t.append(zz)
@@ -1855,7 +1909,7 @@ def lay_bushaltestelle(t):
     L, B = mm(4000), mm(1600)
     S, D = mm(12000), mm(2500)
     for k in finde(t, "Bussteig"): setze(k, lambda x, y: (x - 40, y - D + 5, 0.0), (0, 0, 1))
-    for k in finde(t, "Bordstein"): setze(k, lambda x, y: (x - 40, -D + 5, y - 2), (0, -1, 0))
+    for k in finde(t, "Bordstein"): setze(k, lambda x, y, d=dicke(k): (x - 40, -D + 5 - d, y - 2), (0, -1, 0))
     platziere(gruppe(t, "Wartehalle"), 20, 5, T)
     for k in finde(t, "Wartehalle - Sitzbank"): setze(k, lambda x, y: (23 + T + x, 5 + B - T - y - 0.5, T + T + mm(450)), (0, 0, 1))
     for i, x in ((1, 24 + T), (2, 20 + L - 4 - T)):
@@ -1912,7 +1966,7 @@ def lay_bahnsteig_modul(t, name, x0, y0, L, B, rampe_l=False, rampe_r=False):
     H = bs_hoehe(); h = H - T
     P = {"Front": (lambda x, y: (x0 + x, y0, y), (0, -1, 0)), "Rueckwand": (lambda x, y: (x0 + L - x, y0 + B, y), (0, 1, 0)),
          "Stirn A": (lambda x, y: (x0, y0 + B - x, y), (-1, 0, 0)), "Stirn B": (lambda x, y: (x0 + L, y0 + x, y), (1, 0, 0)),
-         "Belag": (lambda x, y: (x0 + x, y0 + y, H), (0, 0, 1))}
+         "Belag": (lambda x, y: (x0 + x, y0 + y, h), (0, 0, 1))}   # Oberkante = H
     for k, (f, n) in P.items():
         for q in finde(t, f"{name} - {k}"): setze(q, f, n)
     rl = BS["rampe"]; sl = math.hypot(rl, H)
@@ -1991,7 +2045,7 @@ def lay_bahnsteige(t):
         for k, dx in ((1, 0.0), (2, mm(1800) - T)):
             for q in finde(t, f"Bank {i} Seite {k}"): setze(q, lambda a, b, x=x, dx=dx, y=y: (x + dx, y + a, H + b))
         for q in finde(t, f"Bank {i} Sitz"): setze(q, lambda a, b, x=x, y=y: (x + a, y + b, H + mm(450)), (0, 0, 1))
-        for q in finde(t, f"Bank {i} Lehne"): setze(q, lambda a, b, x=x, y=y: (x + a, y + mm(450), H + mm(500) + b))
+        for q in finde(t, f"Bank {i} Lehne"): setze(q, lambda a, b, x=x, y=y, d=dicke(q): (x + a, y + mm(450) + d / 2, H + mm(500) + b))
     for i, x in ((1, L * 0.5), (2, L * 1.5)):
         for q in finde(t, f"Stationsschild {i}"): setze(q, lambda a, b, x=x: (x - mm(1500) + a, ym, H + b))
     for q in finde(t, "Bahnsteiguhr"): setze(q, lambda a, b: (L + a, ym, H + T + b))
@@ -2087,7 +2141,12 @@ def kiosk():
         w = Teil(f"Wandfeld {k+1}", g, holes, eng); w._o = o
         t.append(w)
         z = zubehoer(o, oeff_shape(o), k + 1)
-        if z:
+        if z:                                               # innen hinter der Oeffnung: nicht in die Nachbarrahmen
+            kk = box(2 * T, -1e3, a - 2 * T, 1e4)
+            z.outer = z.outer.intersection(kk)
+            z.holes = [h for h in (h_.intersection(kk) for h_ in z.holes) if not h.is_empty]
+            z.engrave = [l for l in z.engrave if all(kk.contains(Point(p_)) for p_ in l)]
+        if z and not z.outer.is_empty:
             minx, miny = z.outer.bounds[:2]; verschiebe(z, -minx, -miny); z._feld = k; z._off = (minx, miny); t.append(z)
         if not tuer:
             t.append(Teil(f"Ablage {k+1}", box(0, 0, a - 3, 3)))
@@ -2318,6 +2377,13 @@ def drehscheibe_rls():
         t.append(Teil("Werkzeug - Feillehre Bettung", lehre, [], [[(rf - 14, 0), (rf - 3, 0)], [(rf - 6, 8.25), (rf - 2, 8.25)], [(rf - 6, -8.25), (rf - 2, -8.25)]]))
     return t
 
+def _zwischen(q, x0, x1):
+    """Teil in lokaler x-Richtung auf [x0, x1] kuerzen (z. B. Wand zwischen zwei Querwaenden)."""
+    k = box(x0, -1e3, x1, 1e4)
+    q.outer = q.outer.intersection(k)
+    q.holes = [h for h in (h_.intersection(k) for h_ in q.holes) if not h.is_empty]
+    q.engrave = [l for l in q.engrave if all(k.contains(Point(p_)) for p_ in l)]
+
 def lay_drehscheibe_rls(t):
     p = ds_p(); R = p["durchmesser"] / 2; tg = p["tiefe"]
     for q in finde(t, "Grube - Boden"): setze(q, lambda x, y: (x, y, 0.0), (0, 0, 1))
@@ -2331,6 +2397,9 @@ def lay_drehscheibe_rls(t):
     Lb, Wb, zb = p["Lb"], p["Wb"], p["zb"]
     for q in finde(t, "Buehne - Belag"): setze(q, lambda x, y: (x - Lb / 2, y - Wb / 2, zb), (0, 0, 1))
     Lt = p["Lt"]
+    for q in finde(t, "Buehne - Haupttraeger 1") + finde(t, "Buehne - Haupttraeger 2"):
+        if not getattr(q, "_unter_belag", False):            # Traeger enden unter dem Belag
+            q.outer = q.outer.intersection(box(-1e3, -1e3, 1e4, q.outer.bounds[3] - T)); q._unter_belag = True
     for q in finde(t, "Buehne - Haupttraeger 1"): setze(q, lambda x, y: (x - Lt / 2, -Wb / 2 + 2, zb + T + y - (tg - 2)), (0, -1, 0))
     for q in finde(t, "Buehne - Haupttraeger 2"): setze(q, lambda x, y: (Lt / 2 - x, Wb / 2 - 2, zb + T + y - (tg - 2)), (0, 1, 0))
     if p["cgleis"]: platziere(gruppe(t, "Buehnenhaus"), 29, Wb / 2, zb + T)
@@ -2348,12 +2417,12 @@ def lay_drehscheibe_rls(t):
             if nm == "Torwand":
                 for q in finde(t, f"Schuppen - Tor {k+1}"):
                     mx, my = q._off
-                    setze(q, lambda x, y, P0=P0, d=d, nn=nn, mx=mx, my=my: (P0[0] + (x + mx) * d[0] - nn[0] * 1.6, P0[1] + (x + mx) * d[1] - nn[1] * 1.6, y + my), nn)
+                    setze(q, lambda x, y, P0=P0, d=d, nn=nn, mx=mx, my=my: (P0[0] + (x + mx) * d[0] - nn[0] * T * 1.05, P0[1] + (x + mx) * d[1] - nn[1] * T * 1.05, y + my), nn)
             else:
                 for q in t:
                     if getattr(q, "_rw", None) == k:
                         mx, my = q._off
-                        setze(q, lambda x, y, P0=P0, d=d, nn=nn, mx=mx, my=my: (P0[0] + (x + mx) * d[0] - nn[0] * 1.6, P0[1] + (x + mx) * d[1] - nn[1] * 1.6, y + my), nn, "fenster")
+                        setze(q, lambda x, y, P0=P0, d=d, nn=nn, mx=mx, my=my: (P0[0] + (x + mx) * d[0] - nn[0] * T * 1.05, P0[1] + (x + mx) * d[1] - nn[1] * T * 1.05, y + my), nn, "fenster")
         rm = ri + lg / 2
         cx, cy = radial(rm, am)
         g = gruppe(t, f"Rauchabzug {k+1}")
@@ -2361,9 +2430,13 @@ def lay_drehscheibe_rls(t):
     for s_, a, sg in ((1, angs[0], -1), (2, angs[-1], 1)):
         nn = (-math.sin(math.radians(a)) * -sg, math.cos(math.radians(a)) * -sg, 0)
         nn = (math.sin(math.radians(a)) * (1 if s_ == 1 else -1), -math.cos(math.radians(a)) * (1 if s_ == 1 else -1), 0)
-        for q in finde(t, f"Schuppen - Seitenwand {s_}"): setze(q, lambda x, y, a=a: (*radial(ri + x, a), y), nn)
+        for q in finde(t, f"Schuppen - Seitenwand {s_}"):
+            _zwischen(q, T + 0.05, lg - T - 0.05)               # zwischen Torwand und Rueckwand
+            setze(q, lambda x, y, a=a: (*radial(ri + x, a), y), nn)
     for j in range(1, n):
-        for q in finde(t, f"Schuppen - Stuetzenreihe {j}"): setze(q, lambda x, y, a=angs[j]: (*radial(ri + x, a), y))
+        for q in finde(t, f"Schuppen - Stuetzenreihe {j}"):
+            _zwischen(q, T + 0.05, lg - T - 0.05)
+            setze(q, lambda x, y, a=angs[j]: (*radial(ri + x, a), y))
     for q in t:
         if q.name.startswith("Schuppen - Dach "): setze(q, lambda x, y: (x, y, H), (0, 0, 1))
     # Ringlokschuppen steht auf Anlagenniveau (Oberkante Grubenrand), die Grube ist eingelassen
@@ -2439,7 +2512,7 @@ def wasserkran_schlacke():
 
 def lay_wasserkran_schlacke(t):
     Lg, Wi, tg = mm(15000), mm(1435) - 2.0, 10.0
-    for q in finde(t, "Schlackegrube - Boden"): setze(q, lambda x, y: (x, y, -tg), (0, 0, 1))
+    for q in finde(t, "Schlackegrube - Boden"): setze(q, lambda x, y: (x, y, -tg - T), (0, 0, 1))   # unter den Waenden
     for q in finde(t, "Schlackegrube - Laengswand 1"): setze(q, lambda x, y: (x, 0.0, -tg + y), (0, -1, 0))
     for q in finde(t, "Schlackegrube - Laengswand 2"): setze(q, lambda x, y: (Lg - x, Wi + 2 * T, -tg + y), (0, 1, 0))
     for q in finde(t, "Schlackegrube - Stirnwand 1"): setze(q, lambda x, y: (0.0, T + x, -tg + y), (-1, 0, 0))
@@ -2477,8 +2550,8 @@ def lay_gueterschuppen(t):
     platziere(gruppe(t, "Gueterschuppen"), 0, 0, zr)
     platziere(gruppe(t, "Dienstraum"), -mm(5000), 0, 0)
     platziere(gruppe(t, "Rampe Gleis"), 0, -mm(2500), 0)
-    platziere(gruppe(t, "Rampe Strasse"), 0, B / 2, 0)
-    vd = mm(2500); zv = zr + H
+    platziere(gruppe(t, "Rampe Strasse"), L, B / 2 + hb, 0, 180)    # Front/Treppe zur Strasse
+    vd = mm(2500); zv = zr + H - T - 1.2                      # Vordach unter der Dachtraufe
     for s, y0, sg in (("Gleis", -vd, -1), ("Strasse", B, 1)):
         for q in finde(t, f"Vordach {s}"): setze(q, lambda x, y, y0=y0: (x - 3, y0 + y, zv), (0, 0, 1))
         for k in range(1, 6):
@@ -2782,7 +2855,10 @@ def lay_zeche(t):
         for q in finde(t, f"Strebe {k}"): setze(q, lambda x, yy, y=y: (tx + tw + 110 - x * ca, y, x * sa + yy))
     for k, y in ((1, ty + 10), (2, ty + tw - 10)):
         for q in finde(t, f"Seilscheibe {k}"): setze(q, lambda x, yy, y=y: (tx + tw / 2 + x, y, th + T + 16 + yy - 2))
-        for q in finde(t, f"Seilscheibe {k} Lagerbock"): setze(q, lambda x, yy, y=y: (tx + tw / 2 - 5 + x, y + 2, th + T + yy))
+        dw = max([dicke(q_) for q_ in finde(t, f"Seilscheibe {k}")] + [T])
+        for q in finde(t, f"Seilscheibe {k} Lagerbock"):
+            off = (dw + dicke(q)) / 2 + 0.3                      # neben der Scheibe, nicht in ihr
+            setze(q, lambda x, yy, y=y, off=off: (tx + tw / 2 - 5 + x, y + off, th + T + yy))
     platziere(gruppe(t, "Foerdermaschinenhaus"), tx + tw + 150, ty - 40, 0)
     for k, y in ((1, ty + 10), (2, ty + tw - 10)):
         t.append(seil(f"Foerderseil {k}", (tx + tw / 2 + 14, y, th + T + 14), (tx + tw + 150, y, 70)))
@@ -2794,6 +2870,16 @@ def ziegelei():
     t = gebaeude("Ringofen", L, B, H, 20, "klinker", "pappe", tueren, tueren,
                  [oeffnung(B / 2, 0, mm(1300), mm(2000), "offen", bogen=True)], [oeffnung(B / 2, 0, mm(1300), mm(2000), "offen", bogen=True)],
                  ueberstand=mm(1500), sockel=None)
+    # Schornstein geht durch den First: Aussparung in beiden Dachflaechen
+    u, a = mm(1500), math.radians(20); ca = math.cos(a)
+    x0, x1 = L / 2 - mm(1300) - 0.3, L / 2 + mm(1300) + 0.3; y0, y1 = B / 2 - mm(1300) - 0.3, B / 2 + mm(1300) + 0.3
+    for q in t:
+        if q.name == "Ringofen - Dach A":
+            q.outer = q.outer.difference(box(x0 + u, y0 / ca + u, x1 + u, y1 / ca + u))
+        elif q.name == "Ringofen - Dach B":
+            q.outer = q.outer.difference(box(L + u - x1, (B - y1) / ca + u, L + u - x0, (B - y0) / ca + u))
+        if q.name in ("Ringofen - Dach A", "Ringofen - Dach B"):
+            q.engrave = [l for l in q.engrave if all(q.outer.buffer(0.05).contains(Point(p_)) for p_ in l)]
     t += turm("Ziegelei Schornstein", mm(2600), mm(1700), mm(28000), "klinker")
     t.append(Teil("Ziegelei Schornstein - Fussplatte", box(0, 0, mm(2600) + 6, mm(2600) + 6)))
     Ls, Bs, Hs = mm(26000), mm(7000), mm(4500)
@@ -2832,8 +2918,8 @@ def brauerei():
 
 def lay_brauerei(t):
     L, B = mm(16000), mm(12000); wu = mm(6000)
-    platziere(gruppe(t, "Darrturm") + gruppe(t, "Darrhaube"), L - wu / 2, -wu / 2 + 10, 0)
-    for q in finde(t, "Darrturm - Kopfplatte"): setze(q, lambda x, y: (L - wu / 2 + x, -wu / 2 + 10 + y, mm(20000)), (0, 0, 1))
+    platziere(gruppe(t, "Darrturm") + gruppe(t, "Darrhaube"), L, -wu / 2 + 10, 0)       # vor dem Giebel B
+    for q in finde(t, "Darrturm - Kopfplatte"): setze(q, lambda x, y: (L + x, -wu / 2 + 10 + y, mm(20000)), (0, 0, 1))
     platziere(gruppe(t, "Gaerkeller"), 0, B + 30, 0)
     platziere(gruppe(t, "Brauerei Schornstein"), -40, B / 2, 0)
 
@@ -2881,8 +2967,9 @@ def lay_hafen(t):
         xk = 30 + (k - 1) * 60
         for i, z in ((1, 0), (2, T), (3, 2 * T)):
             for q in finde(t, f"Poller {k} Scheibe {i}"): setze(q, lambda x, y, xk=xk, z=z: (xk + x, 5 + y, T + z), (0, 0, 1))
-    platziere(gruppe(t, "Speicher"), 40, 70, T)
-    for q in finde(t, "Speicher - Windenausleger"): setze(q, lambda x, y: (40 + mm(11000), 70 - x, T + mm(15500) + y))
+    ys = 30 + mm(10000) / 2 + 8                           # Speicher hinter dem Kranportal
+    platziere(gruppe(t, "Speicher"), 40, ys, T)
+    for q in finde(t, "Speicher - Windenausleger"): setze(q, lambda x, y: (40 + mm(11000), ys - x, T + mm(15500) + y))
     S, Hk = mm(10000), mm(9000); kx = 230
     for k, x in ((1, kx - 12), (2, kx + 12)):
         for q in finde(t, f"Hafenkran - Portal {k}"): setze(q, lambda a, b, x=x: (x, 30 + a, T + b))
@@ -2986,9 +3073,10 @@ def dachreiter(name, w, h, neigung, helm=None):
 
 def lay_dachreiter(t, name, xm, ym, zr, w, h, neigung):
     ta = math.tan(math.radians(neigung)); dz = w / 2 * ta
-    for k, x in ((1, xm - w / 2 + T), (2, xm + w / 2)):
+    zr += T / math.cos(math.radians(neigung))            # zr = First-Unterkante -> auf die Dachoberflaeche
+    for k, x in ((1, xm - w / 2), (2, xm + w / 2)):
         for q in finde(t, f"{name} - Querwand {k}"): setze(q, lambda a, b, x=x: (x, ym - w / 2 + a, zr - dz + b), (-1 if k == 1 else 1, 0, 0))
-    for k, y in ((1, ym - w / 2), (2, ym + w / 2 - T)):
+    for k, y in ((1, ym - w / 2), (2, ym + w / 2)):
         for q in finde(t, f"{name} - Laengswand {k}"): setze(q, lambda a, b, y=y: (xm - w / 2 + T + a, y, zr - dz + b), (0, -1 if k == 1 else 1, 0))
     for q in finde(t, f"{name} - Deckel"): setze(q, lambda a, b: (xm - w / 2 - 1 + a, ym - w / 2 - 1 + b, zr + h), (0, 0, 1))
     hg = gruppe(t, f"{name} Helm"); platziere(hg, xm - w / 2, ym - w / 2, zr + h + T)
@@ -3094,7 +3182,7 @@ def lay_schule_post_polizei(t):
     L, B, H = mm(24000), mm(12000), mm(8000)
     lay_dachreiter(t, "Schulglocke", L * 0.75, B / 2, T + H + B / 2 * math.tan(math.radians(40)), 18, 16, 40)
     platziere(gruppe(t, "Post"), 0, B + 40, 0)
-    for q in finde(t, "Post - Schild"): setze(q, lambda x, y: (mm(4000) + x, B + 40 - 0.5, T + mm(3200) + y), (0, -1, 0))
+    for q in finde(t, "Post - Schild"): setze(q, lambda x, y, d=dicke(q): (mm(4000) + x, B + 40 - d, T + mm(3200) + y), (0, -1, 0))
     for q in finde(t, "Post - Briefkasten"): setze(q, lambda x, y: (mm(9000) + x, B + 40 - 0.6, T + mm(800) + y), (0, -1, 0))
     platziere(gruppe(t, "Polizei"), mm(12000) + 30, B + 40, 0)
     for q in finde(t, "Polizei - Lampe"): setze(q, lambda x, y: (mm(12000) + 30 + mm(5000) + x, B + 40 - 3, T + mm(2900) + y))
@@ -3123,7 +3211,7 @@ def lay_laeden(t):
         for q in finde(t, f"{nm} - Markise"): setze(q, lambda x, y, xm=xm, zm=zm: (xm + x, -y * math.cos(a), zm - y * math.sin(a)), (0, -math.sin(a), math.cos(a)))
         for k, xs in ((1, xm), (2, xm + mm(4200))):
             for q in finde(t, f"{nm} - Markise Seite {k}"): setze(q, lambda x, y, xs=xs, zm=zm: (xs, -x, zm - mm(700) + y))
-        for q in finde(t, f"{nm} - Schild"): setze(q, lambda x, y, x0=x0: (x0 + L / 2 - mm(2500) + x, -0.5, T + mm(3300) - mm(300) + y), (0, -1, 0))
+        for q in finde(t, f"{nm} - Schild"): setze(q, lambda x, y, x0=x0, d=dicke(q): (x0 + L / 2 - mm(2500) + x, -d, T + mm(3250) + y), (0, -1, 0))
 
 # ---------- Autowerkstatt + Garagen ----------
 def werkstatt():
@@ -3142,7 +3230,7 @@ def werkstatt():
 def lay_werkstatt(t):
     L, B = mm(16000), mm(10000)
     platziere(gruppe(t, "Werkstattbuero"), L, 0, 0)
-    for q in finde(t, "Werkstatt - Schild"): setze(q, lambda x, y: (L / 2 - mm(4000) + x, -0.5, T + mm(4000) + y), (0, -1, 0))
+    for q in finde(t, "Werkstatt - Schild"): setze(q, lambda x, y, d=dicke(q): (L / 2 - mm(4000) + x, -d, T + mm(4000) + y), (0, -1, 0))
     platziere(gruppe(t, "Garagenzeile"), 0, B + 60, 0)
 
 # ---------- Parkhaus ----------
@@ -3272,7 +3360,13 @@ def lay_windmuehle(t):
             u = x - wb / 2
             r = ab - (ab - at) * y / sh
             return (r * math.cos(th) + u * ex[0], r * math.sin(th) + u * ex[1], z0 + y * h / sh)
-        for q in finde(t, f"Mantel-Feld {k+1}"): setze(q, f, (math.cos(th), math.sin(th), (ab - at) / h))
+        for q in finde(t, f"Mantel-Feld {k+1}"):
+            setze(q, f, (math.cos(th), math.sin(th), (ab - at) / h))
+            P0 = f(0, 0); q._ebene = (P0, tuple(f(1, 0)[i] - P0[i] for i in range(3)), tuple(f(0, 1)[i] - P0[i] for i in range(3)), q.aussen)
+    felder = [q for k in range(8) for q in finde(t, f"Mantel-Feld {k+1}")]
+    if len(felder) == 8 and not getattr(felder[1], "_gekappt", False):
+        grat_kappen(felder)                                 # jedes zweite Feld zwischen die Nachbarn setzen
+        for q in felder: q._gekappt = True
     for q in finde(t, "Bodenplatte"): setze(q, lambda x, y: (x, y, 0.0), (0, 0, 1))
     for q in finde(t, "Kopfring"): setze(q, lambda x, y: (x, y, z0 + h), (0, 0, 1))
     zg = p["galerie"]
@@ -3542,13 +3636,13 @@ def lay_jagd(t):
     for k, y in ((1, 0.0), (2, w + 6 - T)):
         for q in finde(t, f"Hochsitz Bock {k}"): setze(q, lambda a, b, y=y: (a - 4, y, b))
     for q in finde(t, "Hochsitz Boden"): setze(q, lambda a, b: (a, b, hh), (0, 0, 1))
-    platziere(gruppe(t, "Kanzel"), 0, 0, hh)
+    platziere(gruppe(t, "Kanzel"), 0, 0, hh + T)   # auf dem Boden
     for q in finde(t, "Hochsitz Leiter"): setze(q, lambda a, b: (-12 + b * 0.25, w / 2 - 3.5 + a, b * 0.95))
     platziere(gruppe(t, "Jagdhuette"), 60, -10, 0)
     for k in (1, 2):
         x0 = 60 + (k - 1) * 50.0
         for s, dy in (("A", 0.0), ("B", 40.0)):
-            for q in finde(t, f"Holzpolter {k} Stirn {s}"): setze(q, lambda a, b, x0=x0, dy=dy: (x0 + a, -50 + dy, b), (0, -1, 0))
+            for q in finde(t, f"Holzpolter {k} Stirn {s}"): setze(q, lambda a, b, x0=x0, dy=dy: (x0 + a, -56 + dy, b), (0, -1, 0))
 
 # ---------- Spielplatz + Schrebergarten ----------
 def spiel_garten():
@@ -3655,8 +3749,17 @@ def baeume2():
     return t
 
 def lay_baeume2(t):
+    breite = {}
+    for i, (art, h) in enumerate(BAEUME2, 1):            # Abstand nach Kronenbreite, damit sich nichts beruehrt
+        b = [q.outer.bounds for q in finde(t, f"Baum {i} {art} {h} - A") + finde(t, f"Baum {i} {art} {h} - B")]
+        breite[i] = max([max(abs(x0_), abs(x1_)) for x0_, _, x1_, _ in b] + [10.0])
+    xs, x = {}, 0.0
+    for i in range(1, len(BAEUME2) + 1):
+        if (i - 1) % 5 == 0: x = 0.0
+        else: x += breite[i - 1] + breite[i] + 6
+        xs[i] = x
     for i, (art, h) in enumerate(BAEUME2, 1):
-        x0, y0 = (i - 1) % 5 * 70, (i - 1) // 5 * 80
+        x0, y0 = xs[i], (i - 1) // 5 * 80
         for q in finde(t, f"Baum {i} {art} {h} - A"): setze(q, lambda x, y, x0=x0, y0=y0: (x0 + x, y0, y))
         for q in finde(t, f"Baum {i} {art} {h} - B"): setze(q, lambda x, y, x0=x0, y0=y0: (x0, y0 + x, y))
     for k in (1, 2):
@@ -3741,7 +3844,8 @@ def servo_halter_teile(nr):
           Point(bl / 2 + la / 2, hh - 8 - kb / 2).buffer(p["loch"] / 2, 16), box(4, 4, 6, 4 + TA()), box(bl - 6, 4, bl - 4, 4 + TA())]
     t.append(trag(Teil(f"Servohalter {nr} - Servoplatte", g, ho, [[(bl / 2 - kl / 2 + p["achse"], hh - 8 - kb - 2), (bl / 2 - kl / 2 + p["achse"], hh - 8 - kb - 5)]])))
     for k in (1, 2):
-        t.append(trag(Teil(f"Servohalter {nr} - Knotenblech {k}", unary_union([Polygon([(0, 0), (12, 0), (0, 22)]), box(4, -TA(), 12, 0.01)]))))
+        # Zapfen genau unter dem Schlitz der Grundplatte (y = 10 ... 18 dort, Blech beginnt bei 6 + TA/2)
+        t.append(trag(Teil(f"Servohalter {nr} - Knotenblech {k}", unary_union([Polygon([(0, 0), (12, 0), (0, 22)]), box(4 - TA() / 2, -TA(), 12 - TA() / 2, 0.01)]))))
     return t
 
 def servo_halter():
@@ -3758,7 +3862,7 @@ def lay_servo_halter(t):
         x0 = (i - 1) % 4 * 70.0; y0 = (i - 1) // 4 * 60.0
         for q in finde(t, f"Servohalter {i} - Grundplatte"): setze(q, lambda a, b, x0=x0, y0=y0: (x0 + a, y0 + b, hh + TA()), (0, 0, 1))
         for q in finde(t, f"Servohalter {i} - Servoplatte"): setze(q, lambda a, b, x0=x0, y0=y0: (x0 + a, y0 + 6 - TA() / 2, hh + TA() - b), (0, -1, 0))
-        for k, x in ((1, 6 - TA() / 2), (2, bl - 6 - TA() / 2)):
+        for k, x in ((1, 6.0), (2, bl - 6.0)):                # Mitte ueber dem Schlitz (Blech mittig gesetzt)
             for q in finde(t, f"Servohalter {i} - Knotenblech {k}"): setze(q, lambda a, b, x0=x0, y0=y0, x=x: (x0 + x, y0 + 6 + TA() / 2 + a, hh + TA() - b))
         sv = Teil(f"SG90 3D {i}", box(0, 0, kl, 22.7)); sv.nur3d = True; sv.mat = "fenster"
         sv.pose = lambda a, b, x0=x0, y0=y0: (x0 + bl / 2 - kl / 2 + a, y0 + 6 + TA() / 2 + 6, hh + TA() - (hh - 8) + kb - b * 0.5); t.append(sv)
@@ -3794,7 +3898,7 @@ def lay_stellpult(t):
     p = GBS; W, D, Hh, Hv = p["breite"], p["tiefe"], p["hinten"], p["vorn"]
     sl = math.hypot(D - 10, Hh - Hv); ca, sa = (D - 10) / sl, (Hh - Hv) / sl
     for q in finde(t, "Boden"): setze(q, lambda x, y: (x, y, 0.0), (0, 0, 1))
-    for k, x in ((1, T), (2, W - 2 * T)):
+    for k, x in ((1, 1.5 * T), (2, W - 1.5 * T)):          # Mitte ueber den Bodenschlitzen
         for q in finde(t, f"Seitenwange {k}"): setze(q, lambda a, b, x=x: (x, a, T + b))
     for q in finde(t, "Rueckwand"): setze(q, lambda a, b: (2 * T + a, D - T, T + b), (0, 1, 0))
     for q in finde(t, "Frontleiste"): setze(q, lambda a, b: (2 * T + a, 0.0, T + b), (0, -1, 0))
@@ -3809,8 +3913,8 @@ def lay_weichenantrieb(t):
     p = SV; kl, kb = p["koerper"]; bl, bb, hh = 50.0, 28.0, 34.0
     zb = hh + TA()
     for q in finde(t, "Servohalter 1 - Grundplatte"): setze(q, lambda a, b: (a, b, zb), (0, 0, -1))
-    for q in finde(t, "Servohalter 1 - Servoplatte"): setze(q, lambda a, b: (a, 6 - TA() / 2, zb - b))
-    for k, x in ((1, 6 - TA() / 2), (2, bl - 6 - TA() / 2)):
+    for q in finde(t, "Servohalter 1 - Servoplatte"): setze(q, lambda a, b: (a, 6.0, zb - b))
+    for k, x in ((1, 6.0), (2, bl - 6.0)):
         for q in finde(t, f"Servohalter 1 - Knotenblech {k}"): setze(q, lambda a, b, x=x: (x, 6 + TA() / 2 + a, zb - b))
     z_lo = zb - (hh - 8); x0 = bl / 2 - kl / 2; ys = 6 + TA() / 2
     t += quader3d("SG90 Unterteil", x0, ys - TA() - 15.9, z_lo, kl, 15.9 + TA(), kb, "servo")
@@ -3878,8 +3982,9 @@ def lay_signale(t):
         prof, leds, top = signal_profil(typ)
         for n in range(1, p["anzahl"] + 1):
             nm = f"{typ} {n}"
-            for k, (lage, y) in enumerate((("Rueckwand", 2 * T), ("LED-Lage", T), ("Front", 0.0))):
-                for q in finde(t, f"{nm} - {lage}"): setze(q, lambda a, b, x=x, y=y: (x + a, y, b), (0, -1, 0) if lage == "Front" else None)
+            for k, (lage, y) in enumerate((("Rueckwand", 3), ("LED-Lage", 2), ("Front", 0))):
+                for q in finde(t, f"{nm} - {lage}"):
+                    setze(q, lambda a, b, x=x, y=y * dicke(q): (x + a, y, b), (0, -1, 0) if lage == "Front" else (0, 1, 0))
             for i, (lx, ly) in enumerate(leds, 1):
                 for q in finde(t, f"{nm} - Schute {i}"):
                     setze(q, lambda a, b, lx=lx, ly=ly, x=x: (x + lx + a, -b * 0.4, ly + b * 0.2 + 0.2))
@@ -3975,12 +4080,12 @@ def lay_strassenlampen(t):
         for k in range(1, n + 1):
             nm = f"Leuchte {art} {k}"
             x0 = x - prof.bounds[0]
-            for lage, y in (("Rueckwand", 2 * L15), ("Front", 0.0)):
+            for lage, y in (("Rueckwand", 3 * L15), ("Front", 0.0)):
                 for q in finde(t, f"{nm} - {lage}"):
                     setze(q, lambda a, b, x0=x0, y=y: (x0 + a, y, b + LAMPEN["fuss"]), (0, -1, 0) if lage == "Front" else (0, 1, 0))
             for q in t:
                 if q.name.startswith(f"{nm} - LED-Lage"):
-                    setze(q, lambda a, b, x0=x0: (x0 + a, L15, b + LAMPEN["fuss"]), (0, 1, 0))
+                    setze(q, lambda a, b, x0=x0: (x0 + a, 2 * L15, b + LAMPEN["fuss"]), (0, 1, 0))
             x += w + 8.0
 
 # ======================= WEICHENANTRIEB C-GLEIS (nach Thingiverse 2155183) =======================
@@ -4162,7 +4267,7 @@ def riesenrad():
     t.append(Teil("Riesenrad - Grundplatte oben", box(0, 0, L, B), sl, textur(box(0, 0, L, B), "platten")))
     t.append(Teil("Riesenrad - Grundplatte unten", box(0, 0, L, B)))
     t.append(Teil("Riesenrad - Podest", box(0, 0, 44, 34), [], textur(box(0, 0, 44, 34), "bretter")))
-    for k in range(1, (3 if T < 2 else 1) + 1):
+    for k in range(1, (2 if T < 2 else 0) + 1):          # Podest-Oberkante unter dem Boden der untersten Gondel
         t.append(Teil(f"Riesenrad - Podest Lage {k}", box(0, 0, 44, 34)))
     t.append(Teil("Riesenrad - Kassenhaus Schild", box(0, 0, 30, 8), [], [[(3, 4), (27, 4)]]))
     # Gondeln
@@ -4200,7 +4305,7 @@ def lay_riesenrad(t):
         y0 = cy + sy * (m["ya"] + T / 2)
         for q in finde(t, f"Riesenrad - Seitenstrebe {k}"):
             setze(q, lambda a, b, y0=y0, sy=sy, sx=sx, k=k: (cx + sx * m["fuss"] * rr_strebe_z(k) / zn, y0 + sy * a, m["zp"] + b))
-    npl = 3 if T < 2 else 1
+    npl = 2 if T < 2 else 0
     for i in range(1, npl + 1):
         for q in finde(t, f"Riesenrad - Podest Lage {i}"): setze(q, lambda a, b, i=i: (cx - 22 + a, cy - 17 + b, m["zp"] + (i - 1) * T), (0, 0, 1))
     for q in finde(t, "Riesenrad - Podest"): setze(q, lambda a, b: (cx - 22 + a, cy - 17 + b, m["zp"] + npl * T), (0, 0, 1))
@@ -4365,7 +4470,7 @@ def lay_karussell(t):
                 setze(q, lambda u, v, x=x, y=y, c=c, s=s, dz=dz, off=off, sp_=sp_:
                       (x + sp_ * (u - xs) * -s + c * off, y + sp_ * (u - xs) * c + s * off, m["zb"] + 6 + dz + v), (c, s, 0))
         t += quader3d(f"Stange {k + 1}", x - 0.75, y - 0.75, m["zb"], 1.5, 1.5, m["zd"] - m["zb"], "metall")
-    for q in finde(t, "Karussell - Stufe"): setze(q, lambda a, b: (R - 2 + b, -15 + a, T), (0, 0, 1))
+    for q in finde(t, "Karussell - Stufe"): setze(q, lambda a, b: (R + 1.05 + b, -15 + a, T), (0, 0, 1))   # vor dem Sockel
 
 AB = dict(gerade=212.0, r=68.0, spur=12.0, deck=20.0, z_station=12.0, z_lift=120.0, abstand=17.0, wagen=3)
 # Holzachterbahn: Grundriss = zwei Geraden (gerade) + zwei Halbkreise (r), Spurweite spur, Fahrbahnbreite deck,
@@ -4494,6 +4599,10 @@ def lay_bahnhof(t):
     dl, dt, sh = mm(20000), mm(5000), mm(3500)
     ym = -48 + mm(2000)
     for k in finde(t, "Bahnsteigdach - Dach"):
+        hinten = -(ym - dt / 2)                              # Dach endet an der Hauswand (y = 0)
+        if hinten < k.outer.bounds[3]:
+            k.outer = k.outer.intersection(box(-1e3, -1e3, 1e4, hinten))
+            k.engrave = [l for l in k.engrave if max(p_[1] for p_ in l) <= hinten]
         setze(k, lambda x, y: (-23 + x, ym - dt / 2 + y, bh + sh), (0, 0, 1))
     for i in range(4):
         xk = -23 + 30 + i * (dl - 60) / 3
@@ -4520,12 +4629,12 @@ def lay_wassermuehle(t):
         th = math.radians(i * 360 / n)
         for k in finde(t, f"Wasserrad - Schaufel {i+1}"):
             setze(k, lambda x, y, th=th: (cx + (R - hoch + y) * math.cos(th), y1 + T + x, cz + (R - hoch + y) * math.sin(th)))
-    for k in finde(t, "Wasserrad - Lagerbock 1"): setze(k, lambda x, y: (cx - 11 + x, B + 2.5, y))
+    for k in finde(t, "Wasserrad - Lagerbock 1"): setze(k, lambda x, y: (cx - 11 + x, y1 - T - 0.3, y))   # neben der Radscheibe
     for k in finde(t, "Wasserrad - Lagerbock 2"): setze(k, lambda x, y: (cx - 11 + x, y1 + 2 * T + br + 3, y))
     gx, gy, gw, gh, hg = cx - 10, y1 - 1, mm(1400), mm(800), d + 8
     for k in finde(t, "Gerinne - Boden"): setze(k, lambda x, y: (gx + x, gy + y, hg), (0, 0, 1))
-    for k in finde(t, "Gerinne - Seite 1"): setze(k, lambda x, y: (gx + x, gy, hg + y), (0, -1, 0))
-    for k in finde(t, "Gerinne - Seite 2"): setze(k, lambda x, y: (gx + 90 - x, gy + gw, hg + y), (0, 1, 0))
+    for k in finde(t, "Gerinne - Seite 1"): setze(k, lambda x, y: (gx + x, gy, hg + T + y), (0, -1, 0))   # auf dem Boden
+    for k in finde(t, "Gerinne - Seite 2"): setze(k, lambda x, y: (gx + 90 - x, gy + gw, hg + T + y), (0, 1, 0))
     for j, xb in ((1, gx + 45), (2, gx + 82)):
         for k in finde(t, f"Gerinne - Stuetzbock {j}"): setze(k, lambda x, y, xb=xb: (xb, gy - 6 + x, y))
 
@@ -4538,7 +4647,7 @@ def lay_kraftwerk(t):
 def lay_hochhaus(t):
     L, B = mm(24000), mm(14000)
     H = max(p.pose(0, 0)[2] for p in gruppe(t, "Hochhaus") if p.name.endswith("Dach"))
-    platziere(gruppe(t, "Dachaufbau"), (L - mm(8000)) / 2, (B - mm(5000)) / 2, H + 0.5)
+    platziere(gruppe(t, "Dachaufbau"), (L - mm(8000)) / 2, (B - mm(5000)) / 2, H + T)
 
 def lay_wasserturm(t):
     wu, wo, hs, L = mm(6000), mm(5400), mm(15000), mm(9000)
@@ -4546,13 +4655,15 @@ def lay_wasserturm(t):
 
 def lay_brueckenstellwerk(t):
     L, B, lh, sw = mm(14000), mm(4000), mm(6000), mm(2600)
-    platziere(gruppe(t, "Stellwerk"), 0, 0, lh + 1.0)
+    platziere(gruppe(t, "Stellwerk"), 0, 0, lh + T)
     for k, x in ((1, 0.0), (2, L - sw)):
         for p in finde(t, f"Stuetze {k} - Kopfplatte"): setze(p, lambda a, b: (a, b, lh), (0, 0, 1))
         platziere(gruppe(t, f"Stuetze {k}"), x, (B - sw) / 2, 0)
-    for k, y in ((1, mm(600)), (2, B - mm(600))):
-        for p in finde(t, f"Laengstraeger {k}"): setze(p, lambda a, b, y=y: (a, y, lh + 1.0 - mm(700) + b), (0, -1, 0))
-    hz = lh + 1.0 + T
+    for k in (1, 2):                                       # Laengstraeger aussen an den Stuetzen vorbei
+        for p in finde(t, f"Laengstraeger {k}"):
+            d = dicke(p); y = (B - sw) / 2 - d - 0.05 if k == 1 else (B + sw) / 2 + 0.05
+            setze(p, lambda a, b, y=y: (a, y, lh + T - mm(700) + b), (0, -1, 0))
+    hz = lh + 2 * T                                       # Oberkante Stellwerksboden
     for p in finde(t, "Treppe - Podest"): setze(p, lambda a, b: (-18 + a, -2 + b, hz - T), (0, 0, 1))
     for k, x in ((1, -17.0), (2, -3.0)):
         for p in finde(t, f"Treppe - Podeststuetze {k}"): setze(p, lambda a, b, x=x: (x + a, -1.0, b), (0, -1, 0))
@@ -4653,7 +4764,7 @@ def lay_seilbahn(t):
         else:
             zfl = g["zfT"] if i == 0 else g["zfB"]
             for k, y in ((1, yc - 5), (2, yc + 5)):
-                for q in finde(t, f"{P} - Pfosten {k}"): setze(q, lambda a, b, y=y: (xs_ - 3 + a, y, zfl + b))
+                for q in finde(t, f"{P} - Pfosten {k}"): setze(q, lambda a, b, y=y, xs_=xs_, zfl=zfl: (xs_ - 3 + a, y, zfl + b))
         for q in finde(t, f"{P} - Querjoch"): setze(q, lambda a, b, x=xs_, z=zj: (x - 4 + b, yc - kw / 2 + a, z), (0, 0, 1))
         for j, sg in ((1, -1), (2, 1)):
             def Y(u, sg=sg): return yc + sg * (sp + u)
@@ -4904,7 +5015,8 @@ def ssb_wagen(nr, g, s_c):
     for i in range(p["abteile"]):
         xa = x0 + i * ab_l; xb = xa + ab_l
         zt = z0_ + (xb - x0) * (z1_ - z0_) / (x1 - x0)
-        q = Teil(f"{N} - Stufe {i+1}", box(0, -bw / 2 + T, ab_l, bw / 2 - T), [], [])
+        a0_ = T if i == 0 else 0.0; a1_ = ab_l - (T if i == p["abteile"] - 1 else 0.0)   # zwischen den Stirnwaenden
+        q = Teil(f"{N} - Stufe {i+1}", box(a0_, -bw / 2 + T, a1_, bw / 2 - T), [], [])
         setze(q, lambda a_, b_, xa=xa, zt=zt: (xa + a_, yc + b_, zt), (0, 0, 1)); t.append(q)
     # Dach
     q = Teil(f"{N} - Dach", box(-lw / 2 - 2, -bw / 2 - 2, lw / 2 + 2, bw / 2 + 2), [], [[(-lw / 2, y), (lw / 2, y)] for y in frange(-bw / 2 + 2, bw / 2 - 2, 3)])
@@ -4938,6 +5050,11 @@ def standseilbahn():
     s_sh_b, s_sh_t = g["sr0"] - 8 - p["ablenk"], g["sr1"] + 8 + p["ablenk"]
     s_berg = S - p["halle_berg"] / c
     pfeiler_s = [s for s in frange(25, S - 25, p["pfeiler_abst"]) if not (abs(s - s_sh_t) < 35 or abs(s - s_sh_b) < 30)]
+    def _weg_vom_stoss(s):                               # Pfeiler nicht unter die Laschen der Segmentstoesse
+        for gz in grenzen[1:-1]:
+            if abs(s - gz) < 26: return gz - 26 if s < gz else gz + 26
+        return s
+    pfeiler_s = [_weg_vom_stoss(s_) for s_ in pfeiler_s]
     for i in range(len(grenzen) - 1):
         s0, s1 = grenzen[i], grenzen[i + 1]
         um = ssb_umriss(g, s0, s1, p["rand"])
@@ -5003,7 +5120,7 @@ def standseilbahn():
     n_st = g["n_dk"] + TA() + 0.5              # Tal: Scheibe auf dem Spannschlitten
     for nm, ss, nb in (("Bergstation - Antriebsscheibe", s_sh_t, n_sb), ("Talstation - Spannscheibe", s_sh_b, n_st)):
         for q in seilscheibe_lagen(nm, p["scheibe"]):
-            lg = int(q.name[-1]); nn = nb + (lg - 1) * L15
+            lg = int(q.name[-1]); nn = nb + (lg - 1) * dicke(q)
             if "Antrieb" in nm and lg == 1: q.holes = [Point(0, 0).buffer(SB["servo_horn"] / 2 + 0.2, 48)]   # Horn eingelassen
             elif "Antrieb" in nm: q.holes = [h for h in q.holes if h.area > 20] + [Point(0, 0).buffer(1.6, 24)]
             else: q.holes = [h for h in q.holes if h.area > 20] + [Point(0, 0).buffer(1.6 + 0.125, 24)]
@@ -5072,17 +5189,21 @@ def standseilbahn():
         setze(q, lambda a_, b_, sa_=sa_: W(sa_ + a_, b_, nh + T), (-sn, 0, c)); t.append(q)
         # Stirnwand an der Talseite (Tal: mit Tuer), Bergseite der Bergstation geschlossen
         if st_ == "Talstation":
-            hgt = top(Xa) - Za0
-            q = Teil(f"{st_} - Stirnwand", box(-wy - T, 0, wy + T, hgt), [box(-8, 0, 8, 26)], textur(box(-wy - T, 0, wy + T, hgt), "klinker"))
-            setze(q, lambda a_, b_: (Xa - 2, a_, Za0 + b_), (-1, 0, 0)); t.append(q)
+            ta_ = math.tan(g["a"])
+            hgt = top(Xa) - Za0 - 2.1 * ta_ - 0.2            # unter der Dachflaeche (die faellt nach aussen)
+            z_lo = Za - 2.1 * ta_ - 0.4 - Za0; z_hi = Za + TA() / c + 0.4 - Za0   # Durchlass fuer die Fahrbahn
+            fb_ = box(-wy + 0.5, z_lo, wy - 0.5, z_hi)
+            q = Teil(f"{st_} - Stirnwand", box(-wy - T, 0, wy + T, hgt), [box(-8, 0, 8, min(26, z_lo - 1)), fb_],
+                     textur(box(-wy - T, 0, wy + T, hgt).difference(fb_), "klinker"))
+            setze(q, lambda a_, b_, Xa=Xa, Za0=Za0: (Xa - 2, a_, Za0 + b_), (-1, 0, 0)); t.append(q)
         else:
             hgt = top(Xb) - Za0
             q = Teil(f"{st_} - Stirnwand", box(-wy - T, 0, wy + T, hgt), [], textur(box(-wy - T, 0, wy + T, hgt), "klinker"))
-            setze(q, lambda a_, b_: (Xb + 2 + T, a_, Za0 + b_), (1, 0, 0)); t.append(q)
+            setze(q, lambda a_, b_, Xb=Xb, Za0=Za0: (Xb + 2 + T, a_, Za0 + b_), (1, 0, 0)); t.append(q)
     # Bergsockel unter der Bergstation (bis zum Boden), oben eine Decke
     Xa, _, Za = W(s_berg, 0, 0.0); Xb = W(S, 0, 0.0)[0]
     Bs = p["breite_station"] + 2 * T + 2
-    t += gebaeude("Bergsockel", Xb - Xa + 4, Bs, z_decke - T, 0, "naturstein", "glatt", [oeffnung((Xb - Xa) / 2, 0, 16, 26, "tuer")], [], [], [], ueberstand=0, dach=False)
+    t += gebaeude("Bergsockel", Xb - Xa + 4, Bs, z_decke - 2 * T, 0, "naturstein", "glatt", [oeffnung((Xb - Xa) / 2, 0, 16, 26, "tuer")], [], [], [], ueberstand=0, dach=False)
     platziere(gruppe(t, "Bergsockel"), Xa - 2, -Bs / 2, 0)
     q = Teil("Bergsockel - Decke", box(0, 0, Xb - Xa + 4, Bs), [], [])
     setze(q, lambda a_, b_: (Xa - 2 + a_, -Bs / 2 + b_, z_decke - T), (0, 0, 1)); t.append(q)
@@ -5264,8 +5385,10 @@ def aufbauen(name, zinken_an=True):
     teile = MODELLE[name]()
     if name in LAYOUT: LAYOUT[name](teile)
     if name in ACHSEN: ACHSEN[name](teile)
+    import zinken
+    zinken.ueberstaende_kappen(teile)
+    zinken.ueberlappungen_aufloesen(teile)
     if zinken_an:
-        import zinken
         zinken.verbinde(teile)
     return teile
 

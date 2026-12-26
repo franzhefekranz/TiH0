@@ -303,6 +303,18 @@ def wand(name, w, h, tab, oeff=(), wandtextur="putz", giebel_r=0, sockel=None, l
         eng += clip_lines([LineString([(0, y), (w, y)])], la, 0.3)
     return Teil(name, poly, holes, eng), [(o, oeff_shape(o)) for o in oeff]
 
+def rahmen_zuschnitt(z, wl):
+    """Rahmen/Tor innen hinter einer Wandoeffnung (Wandkoordinaten): nicht unter die Wand-Unterkante
+       (Bodenplatte) und nicht in Nachbarwaende bzw. deren Rahmen ragen lassen."""
+    if not z: return z
+    rr = 2.1 * T; b = z.outer.bounds
+    k = box(rr, 0, wl - rr, 1e4)
+    if b[1] < 0 or b[0] < rr or b[2] > wl - rr:
+        z.outer = z.outer.intersection(k)
+        z.holes = [h for h in (h_.intersection(k) for h_ in z.holes) if not h.is_empty]
+        z.engrave = [l for l in z.engrave if all(k.buffer(0.01).contains(Point(p_)) for p_ in l)]
+    return z if not z.outer.is_empty else None
+
 # ---------------- Gebaeude (Kasten mit Sattel- oder Flachdach) ----------------
 def gebaeude(name, L, B, H, neigung=0, wand_t="putz", dach_t="ziegel", seite_a=(), seite_b=(),
              giebel_a=(), giebel_b=(), ueberstand=3.0, boden=True, dach=True, sockel=None, linien=(),
@@ -321,14 +333,16 @@ def gebaeude(name, L, B, H, neigung=0, wand_t="putz", dach_t="ziegel", seite_a=(
                                 ("Giebel A", giebel_a, B, False, r), ("Giebel B", giebel_b, B, False, r)):
         t, z = wand(nm, wl, H, tab, oe, wand_t, rr, sockel, linien, fw=fw, sockel_t=sockel_t)
         f, n = posen[nm]; setze(t, f, n); teile.append(t)
-        zub += [(o, sh, f, n) for o, sh in z]
+        zub += [(o, sh, f, n, wl) for o, sh in z]
     u = ueberstand
     if dach:
         if neigung:
             a = math.radians(neigung); ca, sa = math.cos(a), math.sin(a)
-            s = (B / 2) / ca + u
-            for nm, ex in (("Dach A", 0), ("Dach B", T)):
-                p = box(0, 0, L + 2 * u, s + ex)
+            # First: Dach A endet so, dass seine obere Kante unter Dach B liegt; Dach B laeuft darueber.
+            sa_ = min((B / 2) / ca - T * math.cos(2 * a) / math.sin(2 * a), (B / 2) / ca)   # steil: Unterkante bis First
+            sb_ = (B - (sa_ * ca - T * sa)) / ca
+            for nm, ss in (("Dach A", sa_), ("Dach B", sb_)):
+                p = box(0, 0, L + 2 * u, ss + u)
                 t = Teil(nm, p, [], textur(p, dach_t))
                 if nm == "Dach A":
                     setze(t, lambda x, y: (x - u, (y - u) * ca, zb + H + (y - u) * sa), (0, -sa, ca))
@@ -342,15 +356,44 @@ def gebaeude(name, L, B, H, neigung=0, wand_t="putz", dach_t="ziegel", seite_a=(
     if boden:
         teile.append(setze(Teil("Bodenplatte", box(0, 0, L, B), led_loecher(name, L, B), []), lambda x, y: (x, y, 0.0), (0, 0, 1)))
     nr = 1
-    for o, sh, f, n in zub:
+    belegt = {}                                        # je Wand: schon gesetzte Rahmen (Wandkoordinaten)
+    for o, sh, f, n, wl in zub:
         z = zubehoer(o, sh, nr)
-        if z:
+        if z and id(f) in belegt and z.outer.intersects(belegt[id(f)]):   # Nachbarrahmen nicht ueberlappen
+            z.outer = z.outer.difference(belegt[id(f)].buffer(0.05))
+            if z.outer.geom_type == "MultiPolygon": z.outer = max(z.outer.geoms, key=lambda g_: g_.area)
+            z.engrave = [l for l in z.engrave if all(z.outer.buffer(0.05).contains(Point(p_)) for p_ in l)]
+        if z: belegt[id(f)] = z.outer.union(belegt[id(f)]) if id(f) in belegt else z.outer
+        if z:                                          # Rahmen/Tore innen hinter der Oeffnung: nicht in Bodenplatte
+            b = z.outer.bounds                         # oder die Nachbarwaende ragen lassen
+            rr = 2.1 * T                               # frei von Nachbarwand und deren Rahmen
+            k = box(rr, 0, wl - rr, 1e4)
+            if b[1] < 0 or b[0] < rr or b[2] > wl - rr:
+                z.outer = z.outer.intersection(k)
+                z.holes = [h.intersection(k) for h in z.holes]
+                z.holes = [h for h in z.holes if not h.is_empty]
+                z.engrave = [l for l in z.engrave if all(k.buffer(0.01).contains(Point(p_)) for p_ in l)]
+        if z and not z.outer.is_empty:
             minx, miny = z.outer.bounds[:2]
             verschiebe(z, -minx, -miny)
             setze(z, lambda x, y, f=f, n=n, mx=minx, my=miny: tuple(fi - ni * T * 1.05 for fi, ni in zip(f(x + mx, y + my), n)),
                   n, "fenster" if z.name.startswith("Fenster") else "holz")
             teile.append(z); nr += 1
     return [umbenennen(t, name) for t in teile]
+
+def dach_anschluss(teile, name, ende="anfang", u=3.0, rest=0.0):
+    """Dachueberstand eines Anbaus auf der Seite kappen, an der er an ein anderes Gebaeude stoesst.
+       ende="anfang": Giebel A (x = 0), "ende": Giebel B (x = L). rest = verbleibender Ueberstand."""
+    for t in teile:
+        if not t.name.startswith(name + " - Dach"): continue
+        x0, y0, x1, y1 = t.outer.bounds
+        L2 = x1 - x0                                    # = L + 2u
+        a = t.name.endswith("Dach B")                   # Dach B ist in x gespiegelt
+        if (ende == "anfang") != a: k = box(x0 + u - rest, y0 - 1, x1 + 1, y1 + 1)
+        else: k = box(x0 - 1, y0 - 1, x1 - u + rest, y1 + 1)
+        t.outer = t.outer.intersection(k)
+        t.engrave = [l for l in t.engrave if all(k.contains(Point(p_)) for p_ in l)]
+    return teile
 
 # Gebaeudebeleuchtung: Bohrungen fuer normale LEDs (3 oder 5 mm) in der Bodenplatte, von unten eingesteckt
 LICHT = dict(an=True, led=3.0, abstand=60.0, rand=12.0,

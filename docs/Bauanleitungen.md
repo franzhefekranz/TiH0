@@ -410,7 +410,7 @@ Bei beleuchteten Gebaeuden alle Innenseiten erst schwarz, dann weiss oder hellgr
 
 ## Seilbahn
 
-209 Laserteile. Kaufteile (siehe Stueckliste/3D-Ansicht): Druckfeder, Endschalter, Kugellager, MG996R, Raendelmutter.
+208 Laserteile. Kaufteile (siehe Stueckliste/3D-Ansicht): Druckfeder, Endschalter, Kugellager, MG996R, Raendelmutter.
 
 **Aus 3 mm Sperrholz** (Platten `_Sperrholz_3mm`): Antrieb - Lagerplatte, Antrieb - Ritzel, Antrieb - Servobruecke, Antrieb - Wange, Antrieb - Zahnrad, Seilspanner - Distanzleiste, Seilspanner - Lagerplatte, Seilspanner - Schlitten, Seilspanner - Wange.
 
@@ -427,7 +427,7 @@ Bei beleuchteten Gebaeuden alle Innenseiten erst schwarz, dann weiss oder hellgr
 3. **Innenteile:** Zwischendecken, Spanten und Stuetzgiebel einsetzen. Sie halten die Waende im Winkel und tragen spaeter das Dach.  
    Teile: Dach-Stuetzgiebel, Bergstation - Dach-Stuetzgiebel.
 4. **Dach:** Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.  
-   Teile: Dach A, Dach B, Bergstation - Dach A, Bergstation - Dach B, Bergsockel - Dach, Talsockel - Dach, Gondel - Dach.
+   Teile: Dach A, Dach B, Bergstation - Dach A, Bergstation - Dach B, Bergsockel - Dach, Gondel - Dach.
 5. **Fenster und Tueren:** Fensterrahmen und Tueren von aussen in die Oeffnungen kleben. Vorher die Rueckseite mit Klarsichtfolie (Fensterglas) bekleben, wenn gewuenscht.  
    Teile: Fensterrahmen, Tuer, Bergstation - Fensterrahmen, Bergstation - Tuer, Bergsockel - Tuer.
 6. **Mechanik:** Bewegliche Teile zuletzt und ohne Leim an den Lagerstellen einbauen (siehe Funktionshinweise unten).  
@@ -677,7 +677,7 @@ Bei beleuchteten Gebaeuden alle Innenseiten erst schwarz, dann weiss oder hellgr
 
 ## Burgruine
 
-33 Laserteile.
+34 Laserteile.
 
 ### Bauschritte
 
@@ -1600,7 +1600,7 @@ Bei beleuchteten Gebaeuden alle Innenseiten erst schwarz, dann weiss oder hellgr
 
 ## Riesenrad
 
-97 Laserteile. Kaufteile (siehe Stueckliste/3D-Ansicht): Kugellager, MG996R.
+96 Laserteile. Kaufteile (siehe Stueckliste/3D-Ansicht): Kugellager, MG996R.
 
 **Aus 3 mm Sperrholz** (Platten `_Sperrholz_3mm`): Riesenrad - A-Bock, Riesenrad - Antrieb Ritzel, Riesenrad - Antrieb Zahnkranz, Riesenrad - Servoplatte.
 
