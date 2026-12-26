@@ -83,6 +83,17 @@ Modelle
                               Gondeln werden immer fuer 1,5 mm erzeugt.
   Tunnelportal_1gleisig       Naturstein mit Bogensteinen, Fluegelmauern, Gesims, 3 Roehrenspanten
   Tunnelportal_2gleisig       dto. fuer Gleisabstand 77,5 mm (Maerklin C), Korbbogen
+  Flussbruecke_Fachwerk       Stahlbruecke 30 m (345 mm) mit parabelfoermigem Obergurt (7,5 m Mitte,
+                              2,5 m Enden), Pfosten und Zugstreben, Querriegel und Portale nur dort,
+                              wo der Lichtraum frei ist, Widerlager aus Naturstein; Masse in PB_BR
+  Haltepunkt                  Bahnsteig 28 m (Hoehe wie Bahnsteige) mit Wartehaeuschen (Bretter,
+                              offen zum Gleis), Lampen, Bank, Stationsschild, Fahrkartenautomat
+  Besandungsanlage            Sandbunker auf Stahlgeruest mit Kreuzverbaenden und Fallrohr uebers
+                              Gleis, Sandtrockenhaus (Klinker) mit Ofenschornstein
+  Gleiswaage                  Waagbruecke 12 m im Gleis (Rahmen + Platte, bodeneben einlassen) und
+                              Waaghaus mit Fenster zum Gleis
+  Bahnmeisterei               Dienstgebaeude (Klinker), Geraeteschuppen und Draisinenschuppen mit
+                              Stumpfgleis (Bretter)
   Bruecke_gerade              Fachwerkbruecke 188,3 mm (C-Gleis gerade), Traeger mit Laschen in
                               Schlitzen der Fahrbahn, Querriegel, Portalrahmen, 2 Natursteinpfeiler
   Bruecke_Kurve_R2            Blechtraegerbruecke R2 437,5 mm / 30 Grad, 8 Traegerfelder, 2 Pfeiler

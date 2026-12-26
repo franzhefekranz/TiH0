@@ -18,7 +18,7 @@ ergänzt. Fertige Laserdateien gibt es unter **[Releases](../../releases)** – 
 
 | Bereich | Modelle |
 |---|---|
-| Bahnbetrieb | Bahnhof, Bahnsteige (gerade/Kurve), Stellwerk, Brückenstellwerk, Lokschuppen, Drehscheibe mit Ringlokschuppen (mit Schrittmotor-Antrieb), Bekohlung, Wasserkran/Schlackegrube, Güterschuppen, Schrankenposten, Signalbrücke, Prellböcke/Gleissperren, Oberleitung, Lokleitung Bw, Laderampe |
+| Bahnbetrieb | Bahnhof, Bahnsteige (gerade/Kurve), Stellwerk, Brückenstellwerk, Lokschuppen, Drehscheibe mit Ringlokschuppen (mit Schrittmotor-Antrieb), Bekohlung, Wasserkran/Schlackegrube, Güterschuppen, Schrankenposten, Signalbrücke, Prellböcke/Gleissperren, Oberleitung, Lokleitung Bw, Laderampe, Haltepunkt mit Wartehäuschen, Besandungsanlage, Gleiswaage, Bahnmeisterei, Flussbrücke (Parabel-Fachwerk) |
 | Kunstbauten | Tunnelportale (1-/2-gleisig), Brücke gerade, Brücke Kurve R2, Bogenviadukt (nach Glenfinnan, im Gleisbogen), Natursteinviadukt, Fußgängerüberführung |
 | Industrie | Werkhalle (Blech/Klinker), Kesselhaus mit Schornstein, Silo mit Verladebrücke, Sägewerk, Wassermühle, Kraftwerk, Stahlwerk mit Hochofen, Portalkran, Container, Gasometer, Kühlturm, Zeche, Ziegelei, Brauerei, Hafen, Tanklager |
 | Stadt und Dorf | Einfamilienhaus, Stadthaus, Häuserzeile, Fachwerkhaus, Hochhaus, Rathaus, Schule/Post/Polizei, Läden, Kirche, Tankstelle, Feuerwehr, Autowerkstatt/Garagen, Parkhaus, Gasthaus, Kiosk, Bushaltestelle, Gründerzeit-Eckhaus, Plattenbau, Reihenhauszeile, Kino, Hotel, Supermarkt, Bäckerei |

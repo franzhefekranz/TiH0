@@ -2015,11 +2015,12 @@ def bahnsteige():
     t += bahnsteiguhr()
     return t
 
-def gleis3d(t, name, punkte):
+def gleis3d(t, name, punkte, z=None):
+    z = BS["so"] if z is None else z
     for s in (-8.25, 8.25):
         for i in range(len(punkte) - 1):
             (x0, y0, nx0, ny0), (x1, y1, nx1, ny1) = punkte[i], punkte[i + 1]
-            t.append(seil(f"{name} {s} {i}", (x0 + nx0 * s, y0 + ny0 * s, BS["so"] + 0.4), (x1 + nx1 * s, y1 + ny1 * s, BS["so"] + 0.4)))
+            t.append(seil(f"{name} {s} {i}", (x0 + nx0 * s, y0 + ny0 * s, z + 0.4), (x1 + nx1 * s, y1 + ny1 * s, z + 0.4)))
 
 def lay_bahnsteige(t):
     p = BS; L = p["modul"]; H = bs_hoehe()
@@ -5097,7 +5098,183 @@ def lay_baeckerei(t):
     for q in finde(t, "Baeckerei - Schild"):
         setze(q, lambda x, y, d=dicke(q): (L / 2 - mm(2500) + x, -d, T + mm(3200) + y), (0, -1, 0))
 
-LAYOUT = {"Eckhaus_Gruenderzeit": lay_eckhaus, "Plattenbau": lay_plattenbau, "Reihenhauszeile": lay_reihenhaeuser,
+
+# =====================================================================================
+# BAHNMODELLE: Parabel-Fachwerkbruecke, Haltepunkt, Besandungsanlage, Gleiswaage, Bahnmeisterei
+# =====================================================================================
+PB_BR = dict(laenge=mm(30000), h_end=mm(2500), h_mitte=mm(7500), felder=10, lichtraum=62.0)
+
+def parabel_traeger(name, L, h0, h1, n=10, gurt=2.6, stab=1.8):
+    """Fachwerktraeger mit parabelfoermigem Obergurt (Schwedler-/Halbparabeltraeger), Pfosten und Streben."""
+    top = lambda x: h0 + (h1 - h0) * (1 - (2 * x / L - 1) ** 2)
+    pts = [(0, 0), (L, 0)] + [(L * (1 - i / 60), top(L * (1 - i / 60))) for i in range(61)]
+    outer = unary_union([Polygon(pts)] + [box(x, -T, x + 8, 0.01) for x in tab_pos(L)])
+    e = 2.5
+    inner = Polygon([(e, gurt)] + [(e + (L - 2 * e) * i / 60, top(e + (L - 2 * e) * i / 60) - gurt) for i in range(61)] + [(L - e, gurt)])
+    xs = [L * i / n for i in range(n + 1)]
+    staebe = [LineString([(x, 0), (x, top(x))]).buffer(stab / 2) for x in xs[1:-1]]
+    for i in range(n):                                  # Streben fallen zur Mitte hin (Zugstreben)
+        a, b = xs[i], xs[i + 1]
+        staebe.append((LineString([(a, top(a)), (b, 0)]) if i < n / 2 else LineString([(a, 0), (b, top(b))])).buffer(stab / 2))
+    holes = [g for g in geoms(inner.difference(unary_union(staebe))) if g.area > 1.5]
+    eng = [[(x, gurt / 2), (x + 0.01, gurt / 2)] for x in frange(2, L - 2, 2.5)]
+    eng += [[(x, top(x) - gurt / 2), (x + 0.01, top(x) - gurt / 2)] for x in frange(2, L - 2, 2.5)]
+    return Teil(name, outer, holes, eng), top
+
+def fachwerkbruecke():
+    p = PB_BR; L, W, z = p["laenge"], GL["deck_b"], GL["deck_z"]
+    sl = [box(x, 2, x + 8, 2 + T) for x in tab_pos(L)] + [box(x, W - 2 - T, x + 8, W - 2) for x in tab_pos(L)]
+    t = [Teil("Flussbruecke - Fahrbahn", box(0, 0, L, W), sl, [[(x, 6), (x, W - 6)] for x in frange(4, L - 4, 6)])]
+    for k in (1, 2):
+        tr, top = parabel_traeger(f"Flussbruecke - Haupttraeger {k}", L, p["h_end"], p["h_mitte"], p["felder"])
+        t.append(tr)
+    xs = [L * i / p["felder"] for i in range(1, p["felder"])]
+    oben = [x for x in xs if top(x) - 2.6 >= p["lichtraum"]]
+    for i, x in enumerate(oben):
+        t.append(Teil(f"Flussbruecke - Querriegel {i + 1}", box(0, 0, W - 4, 3.0)))
+    for k in (1, 2):
+        b = W - 4 - 2 * T
+        pr = box(0, 0, b, 10).difference(Point(b / 2, 0).buffer(b / 2 - 3.5, 48))
+        t.append(Teil(f"Flussbruecke - Portal {k}", pr))
+    for k in (1, 2):
+        t += pfeiler(f"Widerlager {k}", 30, W + 20, z - T)
+    return t
+
+def lay_fachwerkbruecke(t):
+    p = PB_BR; L, W, z = p["laenge"], GL["deck_b"], GL["deck_z"]
+    top = lambda x: p["h_end"] + (p["h_mitte"] - p["h_end"]) * (1 - (2 * x / L - 1) ** 2)
+    for k in finde(t, "Flussbruecke - Fahrbahn"): setze(k, lambda x, y: (x, y, z), (0, 0, 1))
+    for k in finde(t, "Flussbruecke - Haupttraeger 1"): setze(k, lambda x, y: (x, 2.0, z + T + y), (0, -1, 0))
+    for k in finde(t, "Flussbruecke - Haupttraeger 2"): setze(k, lambda x, y: (L - x, W - 2.0, z + T + y), (0, 1, 0))
+    xs = [L * i / p["felder"] for i in range(1, p["felder"])]
+    oben = [x for x in xs if top(x) - 2.6 >= p["lichtraum"]]
+    for i, xq in enumerate(oben):                      # Obergurt-Querriegel knapp unter dem Obergurt
+        zq = z + T + top(xq) - 2.6 - 3.0
+        for k in finde(t, f"Flussbruecke - Querriegel {i + 1}"): setze(k, lambda x, y, xq=xq, zq=zq: (xq - 1.5 + y, 2 + x, zq), (0, 0, 1))
+    if oben:
+        for i, xe in ((1, oben[0]), (2, oben[-1])):
+            zp = z + T + top(xe) - 2.6 - 3.0 - 10
+            for k in finde(t, f"Flussbruecke - Portal {i}"): setze(k, lambda x, y, xe=xe, zp=zp: (xe + (2.0 if i == 1 else -2.0), 2 + T + x, zp + y))
+    for k, x0 in ((1, -25.0), (2, L - 5.0)):
+        platziere(gruppe(t, f"Widerlager {k}"), x0, -10, 0)
+    gleis3d(t, "Gleis", [(-60, W / 2, 0, 1), (L + 60, W / 2, 0, 1)], z=z + T + 2.5)
+
+# ---------- Haltepunkt (Bahnsteig mit Wartehaeuschen) ----------
+def haltepunkt():
+    H = bs_hoehe(); L, B = mm(28000), mm(3000)
+    t = rampe("Haltepunkt Bahnsteig", L, B, H, "beton", "platten", schraege=40.0, treppe=False)
+    t += gebaeude("Wartehaeuschen", mm(4500), mm(2000), mm(2600), 0, "bretter", "pappe",
+                  [oeffnung(mm(2250), 0, mm(3000), mm(2300), "offen")], [oeffnung(mm(2250), mm(1000), mm(2600), mm(1000), cols=3, rows=1)],
+                  [oeffnung(mm(1000), mm(1000), mm(900), mm(1000), cols=1, rows=1)], [oeffnung(mm(1000), mm(1000), mm(900), mm(1000), cols=1, rows=1)],
+                  ueberstand=3, sockel=None)
+    t += lampe(1) + lampe(2) + bank(1) + stationsschild(1)
+    t.append(Teil("Fahrkartenautomat", box(0, 0, mm(800), mm(1700)), [], [list(box(1.5, 8, mm(800) - 1.5, 15).exterior.coords)]))
+    return t
+
+def lay_haltepunkt(t):
+    H = bs_hoehe(); L, B = mm(28000), mm(3000); k0 = BS["kante"]
+    for q in gruppe(t, "Haltepunkt Bahnsteig"):            # Vorderkante zum Gleis (y = 0 -> Gleisseite)
+        if q.pose:
+            f = q.pose
+            q.pose = lambda x, y, f=f: (lambda P: (P[0], k0 + B - P[1], P[2]))(f(x, y))
+            if q.aussen: q.aussen = (q.aussen[0], -q.aussen[1], q.aussen[2])
+    xw = L / 2 - mm(2250); yw = k0 + B - mm(2000) - 3
+    platziere(gruppe(t, "Wartehaeuschen"), xw, yw, H)       # offene Seite (Traufwand A) zeigt zum Gleis
+    ym = k0 + B / 2
+    for i, x in ((1, 30.0), (2, L - 30.0)):
+        for q in finde(t, f"Lampe {i}"): setze(q, lambda a, b, x=x: (x + a, ym, H + T + b))
+        for q in finde(t, f"Lampe {i} Fuss"): setze(q, lambda a, b, x=x: (x - 3 + a, ym - 3 + b, H), (0, 0, 1))
+    x, y = L * 0.25, ym - 2.5
+    for k, dx in ((1, 0.0), (2, mm(1800) - T)):
+        for q in finde(t, f"Bank 1 Seite {k}"): setze(q, lambda a, b, dx=dx: (x + dx, y + a, H + b))
+    for q in finde(t, "Bank 1 Sitz"): setze(q, lambda a, b: (x + a, y + b, H + mm(450)), (0, 0, 1))
+    for q in finde(t, "Bank 1 Lehne"): setze(q, lambda a, b, d=dicke(q): (x + a, y + mm(450) + d / 2, H + mm(500) + b))
+    for q in finde(t, "Stationsschild 1"): setze(q, lambda a, b: (L * 0.75 - mm(1500) + a, ym, H + b))
+    for q in finde(t, "Fahrkartenautomat"): setze(q, lambda a, b: (L * 0.62 + a, ym + 6, H + b))
+    gleis3d(t, "Gleis", [(-40, 0.0, 0, 1), (L + 40, 0.0, 0, 1)])
+
+# ---------- Besandungsanlage (Sandtrockenhaus, Sandbunker auf Stahlgeruest, Fallrohr) ----------
+def besandung():
+    t = gebaeude("Sandtrockenhaus", mm(6000), mm(4000), mm(3500), 25, "klinker", "pappe",
+                 [oeffnung(mm(1500), 0, mm(1200), mm(2200), "tuer"), oeffnung(mm(4200), mm(900), mm(1600), mm(1200), cols=3, rows=2)],
+                 [oeffnung(mm(3000), mm(900), mm(1600), mm(1200), cols=3, rows=2)], [], [], ueberstand=2, sockel=mm(400))
+    t += turm("Sandofen Schornstein", mm(1100), mm(900), mm(7500), "klinker")
+    t += gebaeude("Sandbunker", mm(2600), mm(2600), mm(2800), 0, "blech", "blech", [], [], [], [], ueberstand=1.5, boden=True)
+    hs = mm(5000)
+    for k in range(4): t.append(Teil(f"Sandbunker - Stuetze {k + 1}", box(0, 0, mm(250), hs)))
+    b = mm(2600) - 2 * mm(250)
+    for k in (1, 2):                                    # Kreuzverband zwischen den Stuetzen
+        x = unary_union([LineString([(0, 0), (b, hs * 0.8)]).buffer(0.8), LineString([(b, 0), (0, hs * 0.8)]).buffer(0.8),
+                         box(0, 0, b, 1.6), box(0, hs * 0.8 - 1.6, b, hs * 0.8)]).intersection(box(0, 0, b, hs * 0.8))
+        t.append(Teil(f"Sandbunker - Verband {k}", x))
+    arm = unary_union([LineString([(0, 0), (mm(3200), -mm(1200))]).buffer(0.9), Point(mm(3200), -mm(1200)).buffer(1.5)])
+    t.append(Teil("Sandbunker - Fallrohr", arm))
+    return t
+
+def lay_besandung(t):
+    yb = mm(3600)                                       # Abstand Bunkermitte - Gleismitte
+    hs = mm(5000); s = mm(2600); w = mm(250)
+    xb = 0.0
+    platziere(gruppe(t, "Sandbunker"), xb, yb - s / 2, hs)
+    for k, (x, y) in enumerate(((xb, yb - s / 2), (xb + s - w, yb - s / 2), (xb, yb + s / 2 - 1.5), (xb + s - w, yb + s / 2 - 1.5)), 1):
+        for q in finde(t, f"Sandbunker - Stuetze {k}"): setze(q, lambda a, b, x=x, y=y: (x + a, y, b), (0, -1, 0))
+    for k, y in ((1, yb - s / 2 - 1.5), (2, yb + s / 2)):
+        for q in finde(t, f"Sandbunker - Verband {k}"): setze(q, lambda a, b, y=y: (xb + w + a, y, b + mm(300)), (0, -1, 0))
+    for q in finde(t, "Sandbunker - Fallrohr"):         # vom Bunkerboden schraeg uebers Gleis
+        setze(q, lambda a, b: (xb + s / 2, yb - s / 2 - a * 0.9, hs + b), (1, 0, 0))
+    yh = mm(2700)                                       # Lichtraum zum Gleis freihalten
+    platziere(gruppe(t, "Sandtrockenhaus"), xb + s + 25, yh, 0)
+    platziere(gruppe(t, "Sandofen Schornstein"), xb + s + 25 + mm(6000), yh + mm(2500), 0)
+    gleis3d(t, "Gleis", [(-60, 0.0, 0, 1), (160, 0.0, 0, 1)])
+
+# ---------- Gleiswaage (Waaghaus und Waagbruecke) ----------
+def gleiswaage():
+    t = gebaeude("Waaghaus", mm(3500), mm(3000), mm(2700), 30, "putz", "ziegel",
+                 [oeffnung(mm(1750), mm(900), mm(2000), mm(1200), cols=3, rows=2)], [oeffnung(mm(1200), 0, mm(1000), mm(2100), "tuer")],
+                 [oeffnung(mm(1500), mm(900), mm(1000), mm(1100), cols=2, rows=2)], [], ueberstand=3, sockel=mm(400))
+    Lw, Bw = mm(12000), mm(3200)
+    t.append(Teil("Waagbruecke - Rahmen", box(0, 0, Lw + 4, Bw + 4).difference(box(2, 2, Lw + 2, Bw + 2))))
+    t.append(Teil("Waagbruecke - Platte", box(0, 0, Lw - 0.4, Bw - 0.4), [], [[(x, 1), (x, Bw - 1.4)] for x in frange(6, Lw - 4, 6)]))
+    t.append(_schild("Waaghaus - Schild", mm(2400), mm(500)))
+    return t
+
+def lay_gleiswaage(t):
+    Lw, Bw = mm(12000), mm(3200)
+    for q in finde(t, "Waagbruecke - Rahmen"): setze(q, lambda a, b: (-2 + a, -Bw / 2 - 2 + b, -dicke(q)), (0, 0, 1))
+    for q in finde(t, "Waagbruecke - Platte"): setze(q, lambda a, b: (0.2 + a, -Bw / 2 + 0.2 + b, -dicke(q)), (0, 0, 1))
+    xh, yh = Lw / 2 - mm(1750), Bw / 2 + mm(2500)
+    platziere(gruppe(t, "Waaghaus"), xh, yh, 0)
+    for q in finde(t, "Waaghaus - Schild"): setze(q, lambda a, b, d=dicke(q): (xh + mm(550) + a, yh - d, T + mm(2300) + b), (0, -1, 0))
+    gleis3d(t, "Gleis", [(-50, 0.0, 0, 1), (Lw + 50, 0.0, 0, 1)])
+
+# ---------- Bahnmeisterei (Dienstgebaeude, Geraeteschuppen, Draisinenschuppen) ----------
+def bahnmeisterei():
+    L, B, H = mm(12000), mm(8000), mm(3400)
+    t = gebaeude("Bahnmeisterei", L, B, H, 38, "klinker", "ziegel",
+                 reihe(L, 4, mm(900), mm(1200), mm(1500), cols=2, rows=2) + [oeffnung(L * .5, 0, mm(1200), mm(2300), "tuer")],
+                 reihe(L, 4, mm(900), mm(1200), mm(1500), cols=2, rows=2), [oeffnung(B / 2, mm(900), mm(1200), mm(1500), cols=2, rows=2)],
+                 [oeffnung(B / 2, mm(900), mm(1200), mm(1500), cols=2, rows=2)], ueberstand=3, sockel=mm(500))
+    t += gebaeude("Geraeteschuppen", mm(8000), mm(5000), mm(3000), 20, "bretter", "pappe",
+                  [oeffnung(mm(2500), 0, mm(3000), mm(2600), "holztor"), oeffnung(mm(6200), 0, mm(1000), mm(2100), "tuer")], [], [], [],
+                  ueberstand=3, sockel=None)
+    t += gebaeude("Draisinenschuppen", mm(7000), mm(3800), mm(3200), 18, "bretter", "pappe", [], [],
+                  [oeffnung(mm(1900), mm(1200), mm(1200), mm(800), cols=2, rows=1)], [oeffnung(mm(1900), 0, mm(2800), mm(2800), "holztor")],
+                  ueberstand=3, sockel=None)
+    t.append(_schild("Bahnmeisterei - Schild", mm(4000), mm(500)))
+    return t
+
+def lay_bahnmeisterei(t):
+    L, B = mm(12000), mm(8000)
+    y0 = 35.0                                            # Abstand zum Gleis
+    platziere(gruppe(t, "Bahnmeisterei"), 0, y0, 0)
+    platziere(gruppe(t, "Geraeteschuppen"), L + 15, y0, 0)
+    platziere(gruppe(t, "Draisinenschuppen"), -mm(7000) - 30, -mm(1900), 0)   # Gleis fuehrt hinein
+    for q in finde(t, "Bahnmeisterei - Schild"): setze(q, lambda a, b, d=dicke(q): (L / 2 - mm(2000) + a, y0 - d, T + mm(2700) + b), (0, -1, 0))
+    gleis3d(t, "Gleis", [(-mm(7000) - 20, 0.0, 0, 1), (L + mm(8000) + 40, 0.0, 0, 1)])
+
+LAYOUT = {"Flussbruecke_Fachwerk": lay_fachwerkbruecke, "Haltepunkt": lay_haltepunkt, "Besandungsanlage": lay_besandung,
+          "Gleiswaage": lay_gleiswaage, "Bahnmeisterei": lay_bahnmeisterei,
+          "Eckhaus_Gruenderzeit": lay_eckhaus, "Plattenbau": lay_plattenbau, "Reihenhauszeile": lay_reihenhaeuser,
           "Kino": lay_kino, "Hotel": lay_hotel, "Supermarkt": lay_supermarkt, "Baeckerei": lay_baeckerei,
           "Kesselhaus_Schornstein": lay_kesselhaus, "Silo_Verladebruecke": lay_silo, "Bahnhof": lay_bahnhof,
           "Saegewerk": lay_saegewerk, "Wassermuehle": lay_wassermuehle, "Kraftwerk": lay_kraftwerk,
@@ -5539,6 +5716,11 @@ MODELLE = {
     "Hotel": hotel,
     "Supermarkt": supermarkt,
     "Baeckerei": baeckerei,
+    "Flussbruecke_Fachwerk": fachwerkbruecke,
+    "Haltepunkt": haltepunkt,
+    "Besandungsanlage": besandung,
+    "Gleiswaage": gleiswaage,
+    "Bahnmeisterei": bahnmeisterei,
 }
 
 # Weichenantrieb_CGleis braucht weiche_cgleis.json, die aus den STL-Dateien von Thingiverse 2155183

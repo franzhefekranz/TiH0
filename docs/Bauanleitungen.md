@@ -1878,3 +1878,104 @@ Bei beleuchteten Gebaeuden alle Innenseiten erst schwarz, dann weiss oder hellgr
    Teile: Markise, Markise Seite.
 7. **Zubehoer:** Restliche Teile anbauen.  
    Teile: Schild.
+
+## Flussbruecke Fachwerk
+
+22 Laserteile.
+
+**Bei 1,5 mm Finnkarton besser aus Sperrholz** (Platten `_Sperrholz_1.5mm`): Flussbruecke - Fahrbahn.
+
+### Bauschritte
+
+1. **Grundplatte / Unterbau:** Boden- bzw. Grundplatte oder Unterbau (Pfeiler, Fahrbahn) aufbauen. Sie ist die Lehre fuer alles andere: Waende in die Schlitze stecken, noch nicht leimen.  
+   Teile: Fahrbahn.
+2. **Waende:** Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.  
+   Teile: Widerlager - Traufwand A, Widerlager - Traufwand B, Widerlager - Giebel A, Widerlager - Giebel B.
+3. **Dach:** Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.  
+   Teile: Widerlager - Dach.
+4. **Zubehoer:** Restliche Teile anbauen.  
+   Teile: Haupttraeger, Querriegel, Portal.
+
+## Haltepunkt
+
+32 Laserteile.
+
+### Bauschritte
+
+1. **Grundplatte / Unterbau:** Boden- bzw. Grundplatte oder Unterbau (Pfeiler, Fahrbahn) aufbauen. Sie ist die Lehre fuer alles andere: Waende in die Schlitze stecken, noch nicht leimen.  
+   Teile: Wartehaeuschen - Bodenplatte.
+2. **Waende:** Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.  
+   Teile: Front, Rueckwand, Stirn A, Stirn B, Wartehaeuschen - Traufwand A, Wartehaeuschen - Traufwand B, Wartehaeuschen - Giebel A, Wartehaeuschen - Giebel B.
+3. **Innenteile:** Zwischendecken, Spanten und Stuetzgiebel einsetzen. Sie halten die Waende im Winkel und tragen spaeter das Dach.  
+   Teile: Rippe.
+4. **Dach:** Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.  
+   Teile: Abdeckung, Wartehaeuschen - Dach.
+5. **Fenster und Tueren:** Fensterrahmen und Tueren von aussen in die Oeffnungen kleben. Vorher die Rueckseite mit Klarsichtfolie (Fensterglas) bekleben, wenn gewuenscht.  
+   Teile: Wartehaeuschen - Fensterrahmen.
+6. **Zubehoer:** Restliche Teile anbauen.  
+   Teile: Schraege, Schraege Seite, Lampe, Lampe Fuss, Bank Seite, Bank Sitz, Bank Lehne, Stationsschild, Fahrkartenautomat.
+
+## Besandungsanlage
+
+28 Laserteile.
+
+**Bei 1,5 mm Finnkarton besser aus Sperrholz** (Platten `_Sperrholz_1.5mm`): Sandbunker - Stuetze.
+
+**Beleuchtung:** Die Bodenplatte hat Bohrungen fuer 3-mm-LEDs (siehe Abschnitt Beleuchtung).
+
+### Bauschritte
+
+1. **Grundplatte / Unterbau:** Boden- bzw. Grundplatte oder Unterbau (Pfeiler, Fahrbahn) aufbauen. Sie ist die Lehre fuer alles andere: Waende in die Schlitze stecken, noch nicht leimen.  
+   Teile: Sandtrockenhaus - Bodenplatte, Bodenplatte.
+2. **Waende:** Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.  
+   Teile: Sandtrockenhaus - Traufwand A, Sandtrockenhaus - Traufwand B, Sandtrockenhaus - Giebel A, Sandtrockenhaus - Giebel B, Sandofen Schornstein - Seite A, Sandofen Schornstein - Seite B, Traufwand A, Traufwand B, Giebel A, Giebel B.
+3. **Innenteile:** Zwischendecken, Spanten und Stuetzgiebel einsetzen. Sie halten die Waende im Winkel und tragen spaeter das Dach.  
+   Teile: Sandtrockenhaus - Dach-Stuetzgiebel.
+4. **Dach:** Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.  
+   Teile: Sandtrockenhaus - Dach A, Sandtrockenhaus - Dach B, Dach.
+5. **Fenster und Tueren:** Fensterrahmen und Tueren von aussen in die Oeffnungen kleben. Vorher die Rueckseite mit Klarsichtfolie (Fensterglas) bekleben, wenn gewuenscht.  
+   Teile: Sandtrockenhaus - Tuer, Sandtrockenhaus - Fensterrahmen.
+6. **Zubehoer:** Restliche Teile anbauen.  
+   Teile: Stuetze, Verband, Fallrohr.
+
+## Gleiswaage
+
+14 Laserteile.
+
+**Beleuchtung:** Die Bodenplatte hat Bohrungen fuer 3-mm-LEDs (siehe Abschnitt Beleuchtung).
+
+### Bauschritte
+
+1. **Grundplatte / Unterbau:** Boden- bzw. Grundplatte oder Unterbau (Pfeiler, Fahrbahn) aufbauen. Sie ist die Lehre fuer alles andere: Waende in die Schlitze stecken, noch nicht leimen.  
+   Teile: Bodenplatte.
+2. **Waende:** Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.  
+   Teile: Traufwand A, Traufwand B, Giebel A, Giebel B.
+3. **Innenteile:** Zwischendecken, Spanten und Stuetzgiebel einsetzen. Sie halten die Waende im Winkel und tragen spaeter das Dach.  
+   Teile: Dach-Stuetzgiebel.
+4. **Dach:** Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.  
+   Teile: Dach A, Dach B.
+5. **Fenster und Tueren:** Fensterrahmen und Tueren von aussen in die Oeffnungen kleben. Vorher die Rueckseite mit Klarsichtfolie (Fensterglas) bekleben, wenn gewuenscht.  
+   Teile: Fensterrahmen, Tuer.
+6. **Zubehoer:** Restliche Teile anbauen.  
+   Teile: Waagbruecke - Rahmen, Waagbruecke - Platte, Schild.
+
+## Bahnmeisterei
+
+40 Laserteile.
+
+**Beleuchtung:** Die Bodenplatte hat Bohrungen fuer 3-mm-LEDs (siehe Abschnitt Beleuchtung).
+
+### Bauschritte
+
+1. **Grundplatte / Unterbau:** Boden- bzw. Grundplatte oder Unterbau (Pfeiler, Fahrbahn) aufbauen. Sie ist die Lehre fuer alles andere: Waende in die Schlitze stecken, noch nicht leimen.  
+   Teile: Bodenplatte, Geraeteschuppen - Bodenplatte, Draisinenschuppen - Bodenplatte.
+2. **Waende:** Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.  
+   Teile: Traufwand A, Traufwand B, Giebel A, Giebel B, Geraeteschuppen - Traufwand A, Geraeteschuppen - Traufwand B, Geraeteschuppen - Giebel A, Geraeteschuppen - Giebel B, Draisinenschuppen - Traufwand A, Draisinenschuppen - Traufwand B und 2 weitere.
+3. **Innenteile:** Zwischendecken, Spanten und Stuetzgiebel einsetzen. Sie halten die Waende im Winkel und tragen spaeter das Dach.  
+   Teile: Dach-Stuetzgiebel, Geraeteschuppen - Dach-Stuetzgiebel, Draisinenschuppen - Dach-Stuetzgiebel.
+4. **Dach:** Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.  
+   Teile: Dach A, Dach B, Geraeteschuppen - Dach A, Geraeteschuppen - Dach B, Draisinenschuppen - Dach A, Draisinenschuppen - Dach B.
+5. **Fenster und Tueren:** Fensterrahmen und Tueren von aussen in die Oeffnungen kleben. Vorher die Rueckseite mit Klarsichtfolie (Fensterglas) bekleben, wenn gewuenscht.  
+   Teile: Fensterrahmen, Tuer, Geraeteschuppen - Holztor, Geraeteschuppen - Tuer, Draisinenschuppen - Fensterrahmen, Draisinenschuppen - Holztor.
+6. **Zubehoer:** Restliche Teile anbauen.  
+   Teile: Schild.
