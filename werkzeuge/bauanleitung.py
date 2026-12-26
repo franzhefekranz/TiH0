@@ -51,6 +51,20 @@ PHASEN = [
 ]
 
 FUNKTION = {
+    "Schiebebuehne": [
+        "Grubenboden (3 mm) zuerst: er traegt den Antrieb und wird von unten an die Anlagenplatte geschraubt (Ausschnitt so gross wie die Grube innen).",
+        "Buehne: Kopftraeger und Haupttraeger unter den Belag leimen, Laufraeder (623ZZ) mit M3-Schrauben und Unterlegscheibe an die Kopftraeger, C-Gleis 24188 aufkleben.",
+        "Mitnehmer von oben durch den Bodenschlitz in den Belag leimen; Riemenplatte von unten ankleben. Die Buehne muss ohne Riemen leicht von Gleis 1 bis Gleis 4 rollen.",
+        "Motorplatte und Rollenwangen unter den Boden leimen, GT2-Riemen um Riemenscheibe und Umlenkrolle legen, mit der Riemenklemme (2 x M2) am Mitnehmer festklemmen und leicht spannen.",
+        "Magnet 3 x 2 mm in die Riemenklemme, A3144 auf die Sensorkonsole unter Gleis 1 (1 mm Abstand). Mit schiebebuehne_steuerung.py --lernen die Gleise einmessen.",
+    ],
+    "Bahnuebergang": [
+        "Strassenrampen bauen; die Oberkante muss genau auf Schienenhoehe liegen (BU['so'] am eigenen Gleis nachmessen, sonst Lagen unterlegen).",
+        "Gleisfuellung zwischen und neben die Schienen kleben; die Mitte bleibt frei, damit der Schleifer die Punktkontakte erreicht. Mit einer Lok mit Schleifer probefahren, bevor geklebt wird.",
+        "Schrankenbaum auf 1-mm-Messingdraht kleben, Draht im Antriebsgehaeuse frei drehbar. Baeume rot-weiss streifen (die Flaechengravur markiert die roten Felder).",
+        "SG90 im Servohalter unter der Anlage; 0,8-mm-Federstahldraht durch ein Langloch in der Anlagenplatte zum Haken am kurzen Baumende fuehren. Servo zieht = Schranke oeffnet.",
+        "SMD-LEDs 0603 (oben gelb, unten rot) von hinten in die Lichtzeichen kleben, Lackdraht durch die Kerbe der Rueckplatte am Mast entlang nach unten fuehren.",
+    ],
     "Seilbahn": [
         "Stationen und Stuetzen zuerst komplett bauen und auf der Anlage ausrichten; erst dann das Seil spannen.",
         "Antrieb (MG996R 360 Grad) in der Bergstation: Servobruecke und Wangen sind aus 3 mm, Welle in den Kugellagern nicht verleimen.",

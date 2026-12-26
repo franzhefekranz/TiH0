@@ -41,6 +41,7 @@ def main():
         if not a.modelle or "Seilbahn" in a.modelle: lauf("detail/seilbahn_detail.py", f"{t:g}")
         if not a.modelle or "Drehscheibe_Ringlokschuppen" in a.modelle: lauf("detail/drehscheibe_detail.py", f"{t:g}")
         if not a.modelle or "Standseilbahn" in a.modelle: lauf("detail/standseilbahn_detail.py", f"{t:g}")
+        if not a.modelle or "Schiebebuehne" in a.modelle: lauf("detail/schiebebuehne_detail.py", f"{t:g}")
         if a.step: lauf("werkzeuge/step_export.py", "--t", f"{t:g}", *a.modelle)
     if not a.ohne_karton:                       # dritte Kategorie: Karton-Faltsatz
         lauf("generator/h0_modelle.py", "--karton", "--t", "1.5", *a.modelle)

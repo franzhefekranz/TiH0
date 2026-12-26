@@ -5272,7 +5272,248 @@ def lay_bahnmeisterei(t):
     for q in finde(t, "Bahnmeisterei - Schild"): setze(q, lambda a, b, d=dicke(q): (L / 2 - mm(2000) + a, y0 - d, T + mm(2700) + b), (0, -1, 0))
     gleis3d(t, "Gleis", [(-mm(7000) - 20, 0.0, 0, 1), (L + mm(8000) + 40, 0.0, 0, 1)])
 
-LAYOUT = {"Flussbruecke_Fachwerk": lay_fachwerkbruecke, "Haltepunkt": lay_haltepunkt, "Besandungsanlage": lay_besandung,
+# ---------- Schiebebuehne (C-Gleis, Schrittmotor + GT2-Zahnriemen) ----------
+SBU = dict(gleise=4, abstand=77.5,          # Gleise je Seite, Gleisabstand C-Gleis (parallel)
+           gleis=188.3, spalt=1.0,          # Buehne mit C-Gleis 24188, Schienenluecke zum Abgang
+           bettung=40.0, rand=8.0,
+           rad=dict(d=3, D=10, B=4, bez="623ZZ"),       # Laufraeder: Kugellager auf M3-Schrauben
+           riemen=dict(teil_d=12.73, z=20, breite=6.0, dicke=1.4, mm_je_u=40.0),   # GT2 20 Zaehne
+           motor=dict(koerper=28.0, laenge=19.0, versatz=8.0, lochabstand=35.0, loch=4.2, bund=9.0))
+
+def sbu_p():
+    p = dict(SBU); F = TA()
+    p["F"] = F                                    # Grubenboden (3 mm, traegt den Antrieb)
+    p["Lb"] = p["gleis"]; p["Wb"] = p["bettung"] + 4.0
+    p["weg"] = (p["gleise"] - 1) * p["abstand"]
+    p["Lg"] = p["Lb"] + 2 * p["spalt"]            # Grube innen in Gleisrichtung (x)
+    p["Yi"] = p["weg"] + p["Wb"] + 2.0            # Grube innen quer (y)
+    p["tg"] = F + p["rad"]["D"] + 0.5             # Unterkante Buehnenbelag (Raeder laufen auf dem Boden)
+    p["ebene"] = p["tg"] + T                      # Anlagenniveau = Oberkante Grubenrand = Oberkante Belag
+    p["zw"] = F + p["rad"]["D"] / 2               # Radachsen
+    p["xk"] = p["Lb"] / 2 - 6.0                   # Aussenflaeche Kopftraeger
+    p["yw"] = p["Wb"] / 2 - 2 - T - 0.5 - p["rad"]["D"] / 2
+    r = p["riemen"]; ta = TA()
+    p["zbt"] = -1.0 - ta                          # Oberseite oberes Riementrum (unter der Riemenplatte)
+    p["zr"] = p["zbt"] - r["teil_d"] / 2 - 0.75   # Riemenscheiben-Achsen
+    p["ya"] = -(p["weg"] / 2 + 10 + 9)            # Motor (Gleis-1-Seite), Umlenkrolle gegenueber
+    p["yb"] = -p["ya"]
+    p["yf"] = abs(p["ya"]) + 27                   # halbe Bodenlaenge quer (Motorplatte liegt darunter)
+    p["xf"] = p["Lg"] / 2 + T + 0.5
+    return p
+
+def sbu_pos(i):
+    p = sbu_p(); return -p["weg"] / 2 + i * p["abstand"]
+
+def schiebebuehne():
+    p = sbu_p(); F, tg, Lg, Yi, Lb, Wb = p["F"], p["tg"], p["Lg"], p["Yi"], p["Lb"], p["Wb"]
+    ta = TA(); t = []
+    w = p["weg"] / 2 + 11
+    sl = [box(-ta / 2 - 0.5, -w, ta / 2 + 0.5, w)]                          # Schlitz fuer den Mitnehmer
+    xr = p["xk"] - T - 0.5 - p["rad"]["B"] / 2
+    eng = [[(s * (xr + q), -Yi / 2 + 1), (s * (xr + q), Yi / 2 - 1)] for s in (-1, 1) for q in (-1.2, 1.2)]   # Laufbahnen
+    eng += [list(box(-Lg / 2, -Yi / 2, Lg / 2, Yi / 2).exterior.coords)]
+    t.append(trag(Teil("Grube - Boden", box(-p["xf"], -p["yf"], p["xf"], p["yf"]), sl, eng)))
+    hw = tg - F
+    for k in (1, 2):
+        g = box(0, 0, Yi + 2 * T, hw)
+        t.append(Teil(f"Grube - Laengswand {k}", g, [], textur(g, "beton")))
+        g = box(0, 0, Lg, hw)
+        t.append(Teil(f"Grube - Stirnwand {k}", g, [], textur(g, "beton")))
+    ra = p["rand"]
+    rand = box(-Lg / 2 - ra, -Yi / 2 - ra, Lg / 2 + ra, Yi / 2 + ra).difference(box(-Lg / 2, -Yi / 2, Lg / 2, Yi / 2))
+    t.append(Teil("Grube - Rand", rand, [], [list(box(-Lg / 2 - ra / 2, -Yi / 2 - ra / 2, Lg / 2 + ra / 2, Yi / 2 + ra / 2).exterior.coords)]))
+    # Buehne
+    t.append(Teil("Buehne - Belag", box(0, 0, Lb, Wb), [Point(Lb / 2 + 12, Wb / 2).buffer(1.5, 24)],
+                  [[(x, 2), (x, Wb - 2)] for x in frange(3, Lb - 3, 3)]))
+    hk = tg - F - 1.0
+    for k in (1, 2):
+        t.append(blechtraeger(f"Buehne - Haupttraeger {k}", 2 * (p["xk"] - T), hk))
+        yk = Wb / 2 - 2
+        t.append(Teil(f"Buehne - Kopftraeger {k}", box(0, 0, 2 * yk, hk),
+                      [Point(yk + s * p["yw"], p["zw"] - (F + 1)).buffer(1.6, 24) for s in (-1, 1)],
+                      [[(1, hk - 2), (2 * yk - 1, hk - 2)]]))
+    # Mitnehmer (3 mm): senkrecht durch den Schlitz, unten Riemenplatte + Klemme
+    zo = p["zbt"] + ta
+    t.append(trag(Teil("Antrieb - Mitnehmer", box(0, 0, 20, tg - zo))))
+    rk = [Point(x, y).buffer(1.1, 16) for x in (-5, 5) for y in (-6, 6)]
+    t.append(trag(Teil("Antrieb - Riemenplatte", box(-7, -10, 7, 10), rk)))
+    t.append(trag(Teil("Antrieb - Riemenklemme", box(-7, -10, 7, 10), rk + [Point(-5, 0).buffer(1.55, 24)])))   # Magnet 3x2 mm
+    # Motorplatte (Ebene y-z), Motor zeigt nach +x
+    mo = p["motor"]; zr = p["zr"]; zk = zr - mo["versatz"]
+    mp = box(-mo["lochabstand"] / 2 - 6, zk - 6, mo["lochabstand"] / 2 + 6, 0)
+    hl = [Point(0, zr).buffer(mo["bund"] / 2 + 0.3, 48)] + [Point(s * mo["lochabstand"] / 2, zk).buffer(mo["loch"] / 2, 24) for s in (-1, 1)]
+    t.append(trag(Teil("Antrieb - Motorplatte", mp, hl)))
+    for k in (1, 2):
+        t.append(trag(Teil(f"Antrieb - Rollenwange {k}", box(-8, zr - 7, 8, 0), [Point(0, zr).buffer(1.6, 24)])))
+    t.append(trag(Teil("Antrieb - Sensorhalter", box(-10, -16, 10, 0))))
+    t.append(trag(Teil("Antrieb - Sensorkonsole", box(0, -7, 6.0, 7), [box(1.0, -2.0, 4.0, -0.8)])))   # Schlitz fuer die Beinchen
+    t += gebaeude("Bedienhaus", mm(2400), mm(2000), mm(2600), 25, "klinker", "pappe",
+                  [oeffnung(mm(1200), mm(900), mm(1400), mm(1100), cols=2, rows=2)], [oeffnung(mm(1000), 0, mm(900), mm(2000), "tuer")],
+                  [oeffnung(mm(1000), mm(900), mm(900), mm(1100), cols=2, rows=2)], [oeffnung(mm(1000), mm(900), mm(900), mm(1100), cols=2, rows=2)],
+                  ueberstand=1.5, sockel=None)
+    return t
+
+def lay_schiebebuehne(t):
+    p = sbu_p(); F, tg, Lg, Yi, Lb, Wb = p["F"], p["tg"], p["Lg"], p["Yi"], p["Lb"], p["Wb"]
+    ta = TA(); hw = tg - F; hk = tg - F - 1.0
+    for q in finde(t, "Grube - Boden"): setze(q, lambda x, y: (x, y, 0.0), (0, 0, 1))
+    for k, s in ((1, -1), (2, 1)):
+        for q in finde(t, f"Grube - Laengswand {k}"):
+            setze(q, lambda a, b, s=s: (s * (Lg / 2 + T), -(Yi / 2 + T) + a, F + b), (s, 0, 0))
+        for q in finde(t, f"Grube - Stirnwand {k}"):
+            setze(q, lambda a, b, s=s: (-Lg / 2 + a, s * (Yi / 2 + T), F + b), (0, s, 0))
+    for q in finde(t, "Grube - Rand"): setze(q, lambda x, y: (x, y, tg), (0, 0, 1))
+    yb = sbu_pos(1)                                       # Buehne steht an Gleis 2
+    for q in finde(t, "Buehne - Belag"): setze(q, lambda x, y: (x - Lb / 2, yb - Wb / 2 + y, tg), (0, 0, 1))
+    xk = p["xk"]
+    for k, s in ((1, -1), (2, 1)):
+        for q in finde(t, f"Buehne - Haupttraeger {k}"):
+            if not getattr(q, "_unter_belag", False):
+                q.outer = q.outer.intersection(box(-1e3, -1e3, 1e4, hk)); q._unter_belag = True
+            setze(q, lambda a, b, s=s: (-(xk - T) + a, yb + s * (Wb / 2 - 2), F + 1 + b), (0, s, 0))
+        for q in finde(t, f"Buehne - Kopftraeger {k}"):
+            setze(q, lambda a, b, s=s: (s * xk, yb - (Wb / 2 - 2) + a, F + 1 + b), (s, 0, 0))
+    zo = p["zbt"] + ta
+    for q in finde(t, "Antrieb - Mitnehmer"): setze(q, lambda a, b: (-ta / 2, yb - 10 + a, zo + b), (-1, 0, 0))
+    for q in finde(t, "Antrieb - Riemenplatte"): setze(q, lambda x, y: (x, yb + y, p["zbt"]), (0, 0, 1))
+    zk_ = p["zbt"] - p["riemen"]["dicke"]
+    for q in finde(t, "Antrieb - Riemenklemme"): setze(q, lambda x, y: (x, yb + y, zk_ - ta), (0, 0, 1))
+    xm = 11.0                                             # Motorflansch (Aussenseite Motorplatte)
+    for q in finde(t, "Antrieb - Motorplatte"): setze(q, lambda a, b: (xm, p["ya"] + a, b), (1, 0, 0))
+    for k, s in ((1, -1), (2, 1)):
+        for q in finde(t, f"Antrieb - Rollenwange {k}"): setze(q, lambda a, b, s=s: (s * 5.5, p["yb"] + a, b), (-s, 0, 0))
+    yn = sbu_pos(0)
+    for q in finde(t, "Antrieb - Sensorhalter"): setze(q, lambda a, b: (-7.5, yn + a, b), (1, 0, 0))
+    zs = zk_ - ta - 1.0 - 1.5                             # Oberkante Konsole: Sensor 1 mm unter dem Magneten
+    for q in finde(t, "Antrieb - Sensorkonsole"): setze(q, lambda x, y: (-7.5 + x, yn + y, zs), (0, 0, 1))
+    # Kaufteile nur in 3D
+    r = p["riemen"]; mo = p["motor"]; rp = r["teil_d"] / 2
+    for nm, y in (("Antrieb - Riemenscheibe GT2 20Z", p["ya"]), ("Antrieb - Umlenkrolle GT2 20Z", p["yb"])):
+        t += drehteile.stab3d(nm, (-4.5, y, p["zr"]), (4.5, y, p["zr"]), rp + 0.4)
+    t += drehteile.stab3d("Antrieb - Schrittmotor 28BYJ-48", (xm, p["ya"], p["zr"] - mo["versatz"]),
+                          (xm + mo["laenge"], p["ya"], p["zr"] - mo["versatz"]), mo["koerper"] / 2)
+    lr = p["yb"] - p["ya"]
+    t += quader3d("Antrieb - Zahnriemen oben", -3, p["ya"], p["zbt"] - r["dicke"], 6, lr, r["dicke"] - 0.05, "metall")
+    t += quader3d("Antrieb - Zahnriemen unten", -3, p["ya"], p["zr"] - rp - 0.75, 6, lr, r["dicke"] - 0.05, "metall")
+    t += quader3d("Antrieb - Hallsensor A3144", -6.5, yn - 2.0, zs, 3.0, 4.0, 1.5, "metall")
+    xr = xk - T - 0.5
+    for s in (-1, 1):
+        for sy in (-1, 1):
+            t += drehteile.stab3d("Buehne - Laufrad 623ZZ", (s * xr, yb + sy * p["yw"], p["zw"]),
+                                  (s * (xr - p["rad"]["B"]), yb + sy * p["yw"], p["zw"]), p["rad"]["D"] / 2)
+    platziere(gruppe(t, "Bedienhaus"), Lg / 2 - mm(2400), Yi / 2 + p["rand"] + 6, 0)
+    # Grube ist eingelassen: Gebaeude steht auf Anlagenniveau
+    for q in gruppe(t, "Bedienhaus"):
+        if q.pose: q.pose = (lambda f: lambda x, y: (lambda P: (P[0], P[1], P[2] + p["ebene"]))(f(x, y)))(q.pose)
+    zg = p["ebene"]
+    for i in range(p["gleise"]):
+        y = sbu_pos(i)
+        gleis3d(t, f"Gleis {i+1} links", [(-Lg / 2 - 120, y, 0, 1), (-Lg / 2, y, 0, 1)], z=zg)
+        gleis3d(t, f"Gleis {i+1} rechts", [(Lg / 2, y, 0, 1), (Lg / 2 + 120, y, 0, 1)], z=zg)
+    gleis3d(t, "Buehnengleis", [(-Lb / 2, yb, 0, 1), (Lb / 2, yb, 0, 1)], z=zg)
+
+# ---------- Bahnuebergang mit Halbschranken und Lichtzeichen (Servo unter der Anlage) ----------
+BU = dict(so=8.0,            # Schienenoberkante ueber der Anlagenplatte (C-Gleis, nachmessen)
+          schwelle=5.7,      # Oberkante Schwellen ueber der Anlagenplatte (nachmessen)
+          strasse=mm(6000), laenge=60.0, rampe=40.0,
+          rille=1.4,         # Spurrille neben der Schiene
+          schleifer=7.0,     # freie Mitte fuer den Maerklin-Schleifer (Punktkontakte)
+          bettung=20.5,      # halbe Bettungsbreite C-Gleis
+          antrieb=(mm(800), mm(600)), drehpunkt=mm(900), lz_abstand=22.0, sb_abstand=10.0)
+
+def bu_mass():
+    p = dict(BU); rw = p["strasse"]
+    p["n"] = max(1, int((p["so"] - p["schwelle"]) / T + 0.01))     # Lagen Gleisfuellung
+    Lh, Bh = p["antrieb"]
+    p["Lh"], p["Bh"], p["Hh"] = Lh, Bh, p["so"] + mm(1150)
+    p["zp"] = p["so"] + p["drehpunkt"]
+    p["lb"] = rw / 2 + 4 + Lh / 2 - 2
+    # je Seite s: Antriebsgehaeuse rechts der Strasse (in Fahrtrichtung auf das Gleis zu)
+    p["seiten"] = []
+    for k, s in ((1, -1), (2, 1)):
+        y0 = s * (p["bettung"] + p["sb_abstand"])
+        xh = -s * (rw / 2 + 4) - (Lh if s > 0 else 0)          # linke Ecke des Gehaeuses
+        xp = xh + Lh / 2
+        yh = y0 - Bh if s < 0 else y0                           # Gehaeuse liegt auf der gleisabgewandten Seite von y0
+        p["seiten"].append(dict(k=k, s=s, y0=y0, xh=xh, yh=yh, xp=xp, dirx=s,
+                                yl=s * (p["bettung"] + p["lz_abstand"])))
+    return p
+
+def lichtzeichen_profil(H, so):
+    zc = so + mm(2400); zk = so + mm(3300); a = mm(600)
+    g = unary_union([box(-0.9, 0, 0.9, H), box(-3.0, zc - 6, 3.0, zc + 6),
+                     LineString([(-a, zk - a * 0.7), (a, zk + a * 0.7)]).buffer(1.1),
+                     LineString([(-a, zk + a * 0.7), (a, zk - a * 0.7)]).buffer(1.1)])
+    return g, zc
+
+def bahnuebergang():
+    p = bu_mass(); rw = p["strasse"]; t = []
+    for k in (1, 2):
+        t += rampe(f"Strasse {k}", p["laenge"], rw, p["so"], wand_t="beton", top_t="", schraege=p["rampe"], treppe=False)
+    # Gleisfuellung: aussen bis zur Bettungskante, innen zwei Streifen (Mitte frei fuer den Schleifer)
+    ri = 16.5 / 2 - p["rille"]; ra = 16.5 / 2 + 1.0 + 0.4
+    bi = ri - p["schleifer"] / 2
+    for j in range(1, p["n"] + 1):
+        for nm, b in (("innen A", bi), ("innen B", bi), ("aussen A", p["bettung"] - ra), ("aussen B", p["bettung"] - ra)):
+            g = box(0, 0, rw, b)
+            t.append(Teil(f"Gleisfuellung {nm} {j}", g, [], [[(x, 0.4), (x, b - 0.4)] for x in frange(mm(1000), rw - 1, mm(1000))] if j == 1 else []))
+    H = p["so"] + mm(3800)
+    for sd in p["seiten"]:
+        k = sd["k"]
+        t += gebaeude(f"Schrankenantrieb {k}", p["Lh"], p["Bh"], p["Hh"], 0, "blech", "blech", [], [], [], [],
+                      ueberstand=0.4, boden=False, sockel=None)
+        lb = p["lb"]
+        g = unary_union([box(0, 0, lb, 1.8), box(-6, -1.2, 0.01, 3), Point(0, 0.9).buffer(1.8, 24)])
+        hl = [Point(-4.5, 0.9).buffer(0.6, 16)]                        # Haken fuer den Stelldraht (Servo unter der Anlage)
+        eng = []
+        for i, x in enumerate(frange(2, lb - 2, mm(500))):           # rot-weisse Felder (rot = Flaechengravur)
+            if i % 2 == 0: eng += flaeche(box(x, 0.25, min(x + mm(500), lb - 0.5), 1.55), 0.35)
+        t.append(Teil(f"Schrankenbaum {k}", g, hl, eng))
+        prof, zc = lichtzeichen_profil(H, 0.0)
+        lz = Teil(f"Lichtzeichen {k}", unary_union([prof, box(-1.5, -T, 1.5, 0.01)]),
+                  [Point(0, zc + 2.8).buffer(0.9, 20), Point(0, zc - 2.8).buffer(0.9, 20)],      # gelb oben, rot unten (SMD 0603)
+                  [list(Point(0, zc + 2.8).buffer(1.9, 20).exterior.coords), list(Point(0, zc - 2.8).buffer(1.9, 20).exterior.coords)])
+        lz.zc = zc; t.append(lz)
+        t.append(Teil(f"Lichtzeichen {k} Rueckplatte", box(-3.0, -6, 3.0, 6), [box(-0.4, -6, 0.4, -2.0)]))   # Kerbe fuer den Lackdraht
+        t.append(steckfuss(f"Lichtzeichen {k} Fuss"))
+    t += gebaeude("Schalthaus", mm(1800), mm(1400), mm(2300), 0, "blech", "blech", [], [oeffnung(mm(700), 0, mm(800), mm(1900), "tuer")], [], [],
+                  ueberstand=0.6, boden=True, sockel=None)
+    return t
+
+def lay_bahnuebergang(t):
+    p = bu_mass(); rw = p["strasse"]; L, R, so, b = p["laenge"], p["rampe"], p["so"], p["bettung"]
+    platziere(gruppe(t, "Strasse 1"), rw / 2, -b - L, 0, 90)          # Gleis 1-Seite (y < 0), Rampe nach aussen
+    platziere(gruppe(t, "Strasse 2"), -rw / 2, b + L, 0, -90)
+    ri = 16.5 / 2 - p["rille"]; ra = 16.5 / 2 + 1.0 + 0.4; bi = ri - p["schleifer"] / 2
+    for j in range(1, p["n"] + 1):
+        z = so - j * T
+        for nm, y0 in (("innen A", p["schleifer"] / 2), ("innen B", -ri), ("aussen A", ra), ("aussen B", -b)):
+            for q in finde(t, f"Gleisfuellung {nm} {j}"): setze(q, lambda x, y, y0=y0, z=z: (-rw / 2 + x, y0 + y, z), (0, 0, 1))
+    for sd in p["seiten"]:
+        k, s = sd["k"], sd["s"]
+        platziere(gruppe(t, f"Schrankenantrieb {k}"), sd["xh"], sd["yh"], 0)
+        zp = p["zp"]; yb = sd["y0"] - s * (0.3 + T)                # Aussenflaeche des Baums (gleisseitig)
+        for q in finde(t, f"Schrankenbaum {k}"):
+            setze(q, lambda a, c, sd=sd, yb=yb: (sd["xp"] + sd["dirx"] * a, yb, zp + c - 0.9), (0, -s, 0))
+        xl, yl = sd["xp"], sd["yl"]
+        for q in finde(t, f"Lichtzeichen {k}"): setze(q, lambda a, c, xl=xl, yl=yl: (xl + a, yl, T + c), (0, s, 0))
+        # Rueckplatte auf der gleiszugewandten Seite (Strassenverkehr sieht die Lampen von aussen)
+        zc = T + finde(t, f"Lichtzeichen {k}")[0].zc
+        for q in finde(t, f"Lichtzeichen {k} Rueckplatte"):
+            setze(q, lambda a, c, xl=xl, yl=yl, zc=zc: (xl + a, yl - s * T, zc + c), (0, s, 0))
+        for q in finde(t, f"Lichtzeichen {k} Fuss"): setze(q, lambda a, c, xl=xl, yl=yl: (xl - 3 + a, yl - 3 + c, 0.0), (0, 0, 1))
+    platziere(gruppe(t, "Schalthaus"), rw / 2 + 12, b + 6, 0)
+    gleis3d(t, "Gleis", [(-130, 0.0, 0, 1), (130, 0.0, 0, 1)], z=so - 0.4)
+
+def ach_bahnuebergang(t):
+    p = bu_mass()
+    for sd in p["seiten"]:
+        s = sd["s"]; ya = sd["y0"] - s * (0.3 + T + 0.6)
+        lg = (T + 0.3 + 0.6) + p["Bh"] + 0.6
+        drehteile.achse(t, f"Schrankenbaum {sd['k']} Drehpunkt", (sd["xp"], ya, p["zp"]), (0, s, 0), lg, 1.0,
+                        fest=(f"Schrankenbaum {sd['k']}",))
+
+LAYOUT = {"Schiebebuehne": lay_schiebebuehne, "Bahnuebergang": lay_bahnuebergang, "Flussbruecke_Fachwerk": lay_fachwerkbruecke, "Haltepunkt": lay_haltepunkt, "Besandungsanlage": lay_besandung,
           "Gleiswaage": lay_gleiswaage, "Bahnmeisterei": lay_bahnmeisterei,
           "Eckhaus_Gruenderzeit": lay_eckhaus, "Plattenbau": lay_plattenbau, "Reihenhauszeile": lay_reihenhaeuser,
           "Kino": lay_kino, "Hotel": lay_hotel, "Supermarkt": lay_supermarkt, "Baeckerei": lay_baeckerei,
@@ -5670,6 +5911,8 @@ MODELLE = {
     "Wasserkran_Schlackegrube": wasserkran_schlacke,
     "Gueterschuppen": gueterschuppen,
     "Schrankenposten": schrankenposten,
+    "Schiebebuehne": schiebebuehne,
+    "Bahnuebergang": bahnuebergang,
     "Signalbruecke": signalbruecke,
     "Prellboecke_Gleissperren": prellboecke,
     "Oberleitung": oberleitung,
@@ -5800,7 +6043,7 @@ def ach_karussell(t):
 
 ACHSEN = {"Windrad": ach_windrad, "Wassermuehle": ach_wassermuehle, "Drehscheibe_Ringlokschuppen": ach_drehscheibe,
           "Windmuehle": ach_windmuehle, "Zeche": ach_zeche, "Schrankenposten": ach_schrankenposten,
-          "Hafen": ach_hafen, "Bekohlung": ach_bekohlung, "Karussell": ach_karussell}
+          "Hafen": ach_hafen, "Bahnuebergang": ach_bahnuebergang, "Bekohlung": ach_bekohlung, "Karussell": ach_karussell}
 
 def aufbauen(name, zinken_an=True):
     """Modell erzeugen, im Raum aufstellen und Stossverbindungen (Zapfen/Zinken) ergaenzen."""

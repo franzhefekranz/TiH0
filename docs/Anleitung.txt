@@ -94,6 +94,10 @@ Modelle
                               Waaghaus mit Fenster zum Gleis
   Bahnmeisterei               Dienstgebaeude (Klinker), Geraeteschuppen und Draisinenschuppen mit
                               Stumpfgleis (Bretter)
+  Schiebebuehne               Schiebebuehne fuer C-Gleis 24188, 4 Gleise je Seite, Antrieb 28BYJ-48 +
+                              GT2-Zahnriemen unter der Grube (siehe Abschnitt SCHIEBEBUEHNE)
+  Bahnuebergang               Halbschranken (SG90 unter der Anlage), Lichtzeichen mit SMD-LEDs, Strasse
+                              mit Rampen, Gleisfuellung fuer C-Gleis (siehe Abschnitt BAHNUEBERGANG)
   Bruecke_gerade              Fachwerkbruecke 188,3 mm (C-Gleis gerade), Traeger mit Laschen in
                               Schlitzen der Fahrbahn, Querriegel, Portalrahmen, 2 Natursteinpfeiler
   Bruecke_Kurve_R2            Blechtraegerbruecke R2 437,5 mm / 30 Grad, 8 Traegerfelder, 2 Pfeiler
@@ -615,3 +619,41 @@ NEU: STANDSEILBAHN mit Abt'scher Ausweiche (Stand 25.12.2026)
   Spannschlitten (M3-Gewindestange + Druckfeder).
   Endschalter oben und unten; steuerung/standseilbahn_steuerung.py faehrt hin und her.
   Detailansichten, Gleisplan, Stueckliste: python3 detail/standseilbahn_detail.py 1.5
+
+
+NEU: SCHIEBEBUEHNE UND BAHNUEBERGANG (Stand 26.12.2026)
+=======================================================
+Schiebebuehne  (Parameter SBU in h0_modelle.py)
+  Buehne mit C-Gleis 24188 (188,3 mm), 4 Gleise je Seite im C-Gleis-Abstand 77,5 mm
+  (SBU["gleise"] aenderbar; die Grube waechst mit). Grube innen 190,3 x 278,5 mm, Rand 8 mm.
+  Mechanik:
+    - Buehne rollt auf 4 Kugellagern 623ZZ (Laufraeder auf M3-Schrauben an den Kopftraegern)
+      direkt auf dem Grubenboden; gefuehrt wird sie vom Mitnehmer im Bodenschlitz.
+    - Antrieb unter dem Boden: 28BYJ-48 mit GT2-Riemenscheibe 20 Z. (Bohrung 5 mm), Umlenkrolle
+      GT2 20 Z. (Bohrung 3 mm) auf M3, GT2-Riemen 6 mm (offen, ca. 600 mm).
+      40 mm je Motorumdrehung -> 0,01 mm je Halbschritt, ein Gleis weiter in ca. 15 s.
+    - Mitnehmer (3 mm) mit Riemenplatte und Riemenklemme (2 x M2), Magnet 3 x 2 mm in der Klemme,
+      Hall-Sensor A3144 auf der Sensorkonsole unter Gleis 1 = Referenzpunkt.
+    - Grubenboden ist 3 mm und haelt den Antrieb; er wird von unten an die Anlagenplatte geschraubt.
+    - Buehnengleis: Litze durch die Bohrung im Belag und den Bodenschlitz nach unten, mit Schlaufe.
+  Detailansicht: Schiebebuehne_Detail_Antrieb.pdf (detail/schiebebuehne_detail.py)
+  Steuerung: steuerung/schiebebuehne_steuerung.py (+ schiebebuehne.json)
+    gleiche Verdrahtung wie die Drehscheibe (ULN2003, A3144), Magnetartikel ab Adresse 225:
+    225 rot Halt, 226 rot Referenzfahrt, 227 rot/gruen ein Gleis zurueck/vor, ab 229 Gleise direkt.
+    --lernen zum Einmessen, --can can0 bzw. --udp fuer die Maerklin-App, --sim ohne Hardware.
+    Drehscheibe und Schiebebuehne an einem Pi: in der json-Datei andere Pins eintragen.
+
+Bahnuebergang  (Parameter BU)
+  Strasse 6 m mit Rampen auf Schienenhoehe, Gleisfuellung (Mitte frei fuer den Schleifer),
+  zwei Halbschranken mit Antriebsgehaeuse, zwei Lichtzeichen (gelb/rot) mit Andreaskreuz, Schalthaus.
+    BU["so"] = Schienenoberkante ueber der Anlagenplatte, BU["schwelle"] = Oberkante Schwellen:
+    beide am eigenen Gleis nachmessen (Voreinstellung 8,0 / 5,7 mm fuer C-Gleis).
+  Mechanik: Baum auf 1-mm-Messingdraht im Gehaeuse, kurzer Arm mit Haken; SG90 im Servohalter
+    unter der Anlage zieht ueber 0,8-mm-Federstahldraht -> Schranke geht hoch; ohne Zug faellt sie
+    durch das Gewicht des Baums. Langloch ca. 2 x 6 mm in der Anlagenplatte unter dem Haken.
+  LEDs: SMD 0603 gelb und rot (vorverdrahtet), je LED ein Vorwiderstand (ca. 1 kOhm an 3,3 V).
+  Steuerung: steuerung/bahnuebergang_steuerung.py (PCA9685 fuer die Servos, LEDs und Kontakte an GPIO)
+    Ablauf: Einschaltkontakt -> 3 s gelb -> rot -> Schranken senken sich langsam (6 s) ->
+    Ausschaltkontakt am BUe -> nach der Raeumzeit heben sich die Schranken, rot aus.
+    Kontakte: Reed-/Hall-Kontakte oder Schaltgleise (KONTAKT_ART "puls") bzw. Belegtmelder ("belegt").
+    Winkel, Zeiten und Pins oben im Skript einstellen, Test ohne Hardware: --sim
