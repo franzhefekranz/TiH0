@@ -1,0 +1,87 @@
+# Erzeugt die STEP-Dateien aller Modelle (OpenCascade ueber cadquery-ocp, ohne FreeCAD)
+# und haengt sie als TiH0_STEP_<t>mm.zip an das Release an.
+# Ausloesen: automatisch beim Veroeffentlichen eines Releases - oder von Hand unter
+# Actions -> "STEP-Dateien" -> "Run workflow" (optional mit Tag, Modellen, Materialstaerke).
+name: STEP-Dateien
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "An dieses bestehende Release anhaengen (z. B. v1.1.0), leer = nur als Artefakt"
+        required: false
+        default: ""
+      modelle:
+        description: "Nur diese Modelle (Leerzeichen getrennt), leer = alle"
+        required: false
+        default: ""
+      staerke:
+        description: "Materialstaerke"
+        type: choice
+        options: ["beide", "1.5", "3"]
+        default: "beide"
+
+permissions:
+  contents: write
+
+jobs:
+  vorbereiten:
+    runs-on: ubuntu-latest
+    outputs:
+      staerken: ${{ steps.m.outputs.staerken }}
+    steps:
+      - id: m
+        run: |
+          case "${{ inputs.staerke }}" in
+            1.5) echo 'staerken=["1.5"]' >> "$GITHUB_OUTPUT" ;;
+            3)   echo 'staerken=["3"]'   >> "$GITHUB_OUTPUT" ;;
+            *)   echo 'staerken=["1.5","3"]' >> "$GITHUB_OUTPUT" ;;
+          esac
+
+  step:
+    needs: vorbereiten
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        t: ${{ fromJson(needs.vorbereiten.outputs.staerken) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Abhaengigkeiten
+        run: |
+          sudo apt-get update && sudo apt-get install -y libcairo2
+          pip install -r requirements.txt cadquery-ocp
+      - name: STEP-Dateien erzeugen
+        run: python werkzeuge/step_export.py --t ${{ matrix.t }} ${{ inputs.modelle }} | tee step.log
+      - name: Pruefen
+        run: |
+          n=$(ls ausgabe_${{ matrix.t }}mm/*/*.step | wc -l)
+          echo "$n STEP-Dateien"
+          test "$n" -gt 0
+          if grep -q "FEHLER" step.log; then echo "::error::Export fehlgeschlagen"; exit 1; fi
+          grep "Geometrie pruefen" step.log | sed 's/^/::warning::/' || true
+      - name: Packen
+        run: |
+          mkdir -p dist
+          zip -q -9 -r "dist/TiH0_STEP_${{ matrix.t }}mm.zip" ausgabe_${{ matrix.t }}mm/*/*.step \
+              README.md LICENSE LICENSE-MODELLE.md
+          ls -la dist
+      - name: An das Release anhaengen
+        if: github.event_name == 'release' || inputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name || inputs.tag }}" dist/*.zip --clobber
+      - name: Als Artefakt ablegen
+        if: github.event_name == 'workflow_dispatch' && inputs.tag == ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: TiH0-STEP-${{ matrix.t }}mm
+          path: dist/*.zip
+          retention-days: 14
