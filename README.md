@@ -63,6 +63,8 @@ Wer alles aus Sperrholz schneidet, schneidet die `_Sperrholz_1.5mm`-Platten einf
 **Bauanleitungen und Bemalhinweise** für alle Modelle: [`docs/Bauanleitungen.md`](docs/Bauanleitungen.md)
 (auch als PDF). Dort stehen die Bauschritte je Modell, welche Teile aus Sperrholz sein sollten, die
 Gebäudebeleuchtung mit 3-mm-LEDs und Farbempfehlungen (Grundierung für Finnkarton, Acrylfarben, Altern).
+**STEP-Dateien:** `python3 werkzeuge/step_export.py [Modell …] [--t 3]` (braucht `pip install cadquery-ocp`, kein FreeCAD) schreibt je Modell eine `.step` mit allen Teilen als Volumenkörper in Einbaulage, mit Teilenamen und Farben. Im Release als `TiH0_STEP_1.5mm.zip` / `TiH0_STEP_3mm.zip`.
+
 Für Finnkarton erzeugt `--biegung rillen` die Biegeteile mit Gravurrillen statt Living-Hinge-Schlitzen.
 Die Straßenlampen (`Strassenlampen`: Peitsche, Pilz, Kandelaber, Wand- und Doppelleuchte) nehmen SMD-LEDs
 0603/0402 auf.
