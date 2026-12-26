@@ -1,7 +1,7 @@
 # TiH0 – Laserschnitt-Modelle für die Modellbahn H0
 
 Parametrischer Python-Generator für Gebäude, Industrieanlagen, Bahnbetrieb und Kirmes im Maßstab **1:87**,
-zum Lasern aus **1,5 mm Bambus-MDF** oder **3 mm Sperrholz/MDF**.
+zum Lasern aus **1,5 und 3 mm Material**.
 
 Für jedes Modell entstehen:
 

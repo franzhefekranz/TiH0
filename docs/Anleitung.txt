@@ -3,9 +3,9 @@ zinken.py, drehteile.py in generator/, FreeCAD-Dateien in freecad/, Detailansich
 Pi-Skripte in steuerung/. Befehle also z. B. als  python3 generator/h0_modelle.py ...  aufrufen.
 Lizenz: Code GPL v3 (LICENSE), Modelle CC BY-NC-SA 4.0 (LICENSE-MODELLE.md).
 
-H0-Gebaeude fuer 1,5 mm Bambus-MDF - Taxis Instruments
+H0-Gebaeude fuer 1,5 und 3 mm Material - Taxis Instruments
 =========================================================
-Zwei Saetze: ausgabe_1.5mm (1,5 mm Bambus-MDF) und ausgabe_3mm (3 mm Sperrholz/MDF).
+Zwei Saetze: ausgabe_1.5mm (1,5 mm Material) und ausgabe_3mm (3 mm Material).
 Je Modell ein Ordner mit <Modell>_3D.pdf (zusammengebaute Ansichten) und je Platte
 (400 x 300 mm) einer SVG- und einer DXF-Datei.
   rot  / Layer CUT     = schneiden
