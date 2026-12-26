@@ -5399,7 +5399,12 @@ if __name__ == "__main__":
     ap.add_argument("--t", type=float, default=1.5, help="Materialstaerke mm (z. B. 3)")
     ap.add_argument("--kerf", type=float, default=None, help="Schnittbreite mm")
     ap.add_argument("--massstab", type=float, default=87)
-    ap.add_argument("--platte", default="400x300", help="Plattengroesse BxH mm")
+    ap.add_argument("--platte", default=None, help="Plattengroesse BxH mm (Standard 400x300, Karton 400x435)")
+    ap.add_argument("--karton", action="store_true",
+                    help="Karton-Faltsatz: zusammenhaengende Faltnetze mit Falzlinien statt Fingerzinken")
+    ap.add_argument("--falz", choices=("perforation", "ritzen"), default="perforation",
+                    help="Faltkanten: perforierter Schnitt oder durchgehende Ritzlinie")
+    ap.add_argument("--ohne-nut", action="store_true", help="Karton: keine Nut auf der Rueckseite")
     ap.add_argument("--ordner", default=None)
     ap.add_argument("--png", action="store_true", help="3D-Ansicht auch als PNG")
     ap.add_argument("--biegung", choices=("schlitze", "rillen"), default="schlitze",
@@ -5409,19 +5414,32 @@ if __name__ == "__main__":
     h0lib.KERF = a.kerf if a.kerf is not None else (0.10 if a.t <= 2 else 0.15)
     h0lib.M = a.massstab
     h0lib.FINGER = 8.0 if a.t <= 2 else 10.0
-    h0lib.PLATTE = tuple(float(v) for v in a.platte.lower().split("x"))
-    h0lib.BIEGUNG = a.biegung
+    h0lib.PLATTE = tuple(float(v) for v in (a.platte or ("400x435" if a.karton else "400x300")).lower().split("x"))
+    h0lib.BIEGUNG = "rillen" if a.karton else a.biegung
+    if a.falz == "ritzen": h0lib.FALZ_STEG = 0.0
     globals().update(T=h0lib.T)
-    ordner = a.ordner or f"ausgabe_{a.t:g}mm" + ("_finnkarton" if a.biegung == "rillen" else "")
+    ordner = a.ordner or (f"ausgabe_karton_{a.t:g}mm" if a.karton else
+                          f"ausgabe_{a.t:g}mm" + ("_finnkarton" if a.biegung == "rillen" else ""))
+    if a.karton:
+        h0lib.SPERRHOLZ_PLATTEN = False; h0lib.GERADE_KANTEN = True
+        import faltnetz, json
+        statistik = {}
     import os, h03d
     for name in (a.modelle or list(MODELLE)):
         print(name)
-        teile = aufbauen(name)
+        teile = aufbauen(name, zinken_an=not a.karton)
         os.makedirs(os.path.join(ordner, name), exist_ok=True)
         base = os.path.join(ordner, name, f"{name}_3D")
         sicht = teile
         if name == "Drehscheibe_Ringlokschuppen":     # Antrieb unter der Anlage in der Gesamtansicht ausblenden (eigene Detailansicht)
             sicht = [q for q in teile if not (q.name.startswith("Antrieb - ") or "Koenigszapfen" in q.name)]
         h03d.ansichten(name.replace("_", " "), sicht, base + ".pdf", base + ".png" if a.png else None, h0lib.PLATTE,
-                       f"Massstab 1:{h0lib.M:g}  -  Material {h0lib.T:g} mm")
+                       f"Massstab 1:{h0lib.M:g}  -  Material {h0lib.T:g} mm" + ("  -  Karton-Faltsatz" if a.karton else ""))
+        if a.karton:
+            teile, st = faltnetz.netz_teile(name, teile, nut=not a.ohne_nut)
+            statistik[name] = st
+            print(f"  Faltnetze: {st['netze']} Netze aus {st['in_netzen']} von {st['platten']} Platten, "
+                  f"groesstes {st['groesstes'][0]:.0f} x {st['groesstes'][1]:.0f} mm, {st['laschen']} Klebelaschen")
         export(name, teile, ordner)
+    if a.karton:
+        open(os.path.join(ordner, "faltnetze_statistik.json"), "w").write(json.dumps(statistik, indent=1))

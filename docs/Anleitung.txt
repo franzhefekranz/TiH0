@@ -33,6 +33,23 @@ Biegeteile (Bogenleibungen, Kegel) bei Finnkarton:
   INNEN biegen. Finnpappe reisst bei Living Hinges leicht; grosse Radien (ab ca.
   50 mm) lassen sich auch ganz ohne Schnitte ueber Flasche/Rohr vorbiegen,
   leicht angefeuchtet.
+KARTON-FALTSATZ (dritte Kategorie, Ordner ausgabe_karton_1.5mm)
+  Erzeugen: python3 generator/h0_modelle.py --karton   (Platte 400 x 435 mm)
+  Zusammenhaengende Faltnetze statt Einzelteilen mit Fingerzinken.
+  Ebenen: CUT rot, FALZ magenta (Perforation), ENGRAVE blau, FLAECHE gruen.
+  Reihenfolge am Laser:
+   1. Kartonbogen genau auf Plattengroesse zuschneiden, Anschlagecke am Laser.
+   2. *_Rueckseite.svg: Nuten gravieren (Tiefe ca. 2/3 der Materialstaerke,
+      Leistung an einem Probestreifen einstellen, Rest-Haut ca. 0,3-0,5 mm).
+   3. Bogen um die SENKRECHTE Achse wenden (links <-> rechts), wieder an den
+      Anschlag legen.
+   4. Vorderseite: erst Gravur, dann FALZ, zuletzt CUT.
+  Falten: Bergfalten (Nut innen) zur Rueckseite hin knicken, ueber eine
+  Stahllineal-Kante vorbiegen. Klebelaschen nach innen, mit Weissleim.
+  1 mm Graukarton/Fotokarton: --ohne-nut, Perforation reicht.
+  1,5 mm Finnpappe: Nut empfohlen, sonst bricht die Aussenhaut und die Kante
+  wird rund. Wie gross die Netze je Modell werden und welche Platte fuer
+  ungeteilte Netze noetig waere: docs/Faltnetze_Untersuchung.md
 Bauanleitungen, Beleuchtung, Strassenlampen und Bemalhinweise:
   docs/Bauanleitungen.md bzw. docs/Bauanleitungen.pdf
 Kerf-Ausgleich ist eingerechnet: 0,10 mm (1,5 mm) bzw. 0,15 mm (3 mm).

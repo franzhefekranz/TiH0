@@ -63,6 +63,17 @@ Wer alles aus Sperrholz schneidet, schneidet die `_Sperrholz_1.5mm`-Platten einf
 **Bauanleitungen und Bemalhinweise** für alle Modelle: [`docs/Bauanleitungen.md`](docs/Bauanleitungen.md)
 (auch als PDF). Dort stehen die Bauschritte je Modell, welche Teile aus Sperrholz sein sollten, die
 Gebäudebeleuchtung mit 3-mm-LEDs und Farbempfehlungen (Grundierung für Finnkarton, Acrylfarben, Altern).
+**Karton-Faltsatz (dritte Kategorie):** `python3 generator/h0_modelle.py --karton [Modell …]` schreibt nach
+`ausgabe_karton_1.5mm/`. Statt Fingerzinken werden Platten, die an einer Kante zusammenstoßen, zu zusammenhängenden
+Faltnetzen abgewickelt (Wände rund um die Bodenplatte, Dachflächen am First). Ebenen: rot = Schnitt,
+**magenta = FALZ** (Perforation 3 mm Schnitt / 1,2 mm Steg; `--falz ritzen` für eine durchgehende Ritzlinie),
+blau/grün = Gravur. Zu jeder Platte mit Bergfalten gibt es `…_Rueckseite.svg/.dxf` mit Nuten (Breite = Materialstärke,
+bei schrägen Kanten angepasst): zuerst die Rückseite gravieren, Platte um die senkrechte Achse wenden, an denselben
+Anschlag legen, dann die Vorderseite lasern (`--ohne-nut` für dünnen Karton). Kanten, die im Netz nicht zusammenhängen,
+bekommen Klebelaschen. Standard-Plattengröße 400 × 435 mm (Arbeitsfläche AlgoLaser DIY KIT MK2); größere Netze werden
+an Faltkanten geteilt. Wie gut das je Modell geht und welche Platte für ungeteilte Netze nötig wäre:
+[`docs/Faltnetze_Untersuchung.md`](docs/Faltnetze_Untersuchung.md).
+
 **Kollisionsprüfung:** `python3 werkzeuge/kollision.py [Modell …] [--t 3]` baut alle Teile als Volumenkörper (OpenCascade) und meldet Teile, die sich in der Einbaulage durchdringen. Beim Erzeugen werden Dachüberstände an Anbauten automatisch gekappt und Platten, die sich an Ecken überlappen, stumpf gestoßen (danach setzt der Generator Zinken/Zapfen).
 
 **STEP-Dateien:** `python3 werkzeuge/step_export.py [Modell …] [--t 3]` (braucht `pip install cadquery-ocp`, kein FreeCAD) schreibt je Modell eine `.step` mit allen Teilen als Volumenkörper in Einbaulage, mit Teilenamen und Farben. Im Release als `TiH0_STEP_1.5mm.zip` / `TiH0_STEP_3mm.zip`, erzeugt vom eigenen Workflow `.github/workflows/step.yml` (läuft bei jedem Release mit und lässt sich unter Actions → „STEP-Dateien“ von Hand starten, auch für ein bestehendes Release oder einzelne Modelle).

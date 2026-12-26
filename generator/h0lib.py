@@ -70,6 +70,8 @@ def n_finger(length):
     n = max(3, round(length / FINGER))
     return n if n % 2 else n + 1
 
+GERADE_KANTEN = False
+
 def finger_pts(p0, p1, tab_even, n=None):
     """Zinkenkante von p0 nach p1 (Umlauf gegen Uhrzeigersinn, innen = links)."""
     dx, dy = p1[0] - p0[0], p1[1] - p0[1]
@@ -77,6 +79,9 @@ def finger_pts(p0, p1, tab_even, n=None):
     nx, ny = -dy / ln * T, dx / ln * T
     n = n or n_finger(ln)
     pts = []
+    if GERADE_KANTEN:                                   # Karton-Faltsatz: glatte Kante statt Zinken (stumpfer Stoss)
+        o = 0 if tab_even else 1
+        return [(p0[0] + nx * o, p0[1] + ny * o), (p1[0] + nx * o, p1[1] + ny * o)]
     for i in range(n):
         o = 0 if ((i % 2 == 0) == tab_even) else 1
         a = (p0[0] + dx * i / n + nx * o, p0[1] + dy * i / n + ny * o)
@@ -416,6 +421,8 @@ def verschiebe(t, dx, dy):
     t.holes = [affinity.translate(h, dx, dy) for h in t.holes]
     t.engrave = [_wie(l, [(x + dx, y + dy) for x, y in l]) for l in t.engrave]
     t.schnitt = [[(x + dx, y + dy) for x, y in l] for l in t.schnitt]
+    if getattr(t, "falz", None): t.falz = [[(x + dx, y + dy) for x, y in l] for l in t.falz]
+    if getattr(t, "nut", None): t.nut = [affinity.translate(g, dx, dy) for g in t.nut]
     return t
 
 # ---------------- Turm (4 Waende, optional konisch) ----------------
@@ -579,6 +586,8 @@ def normalize(t):
         t.holes = [affinity.rotate(g, 90, origin=(0, 0)) for g in t.holes]
         t.engrave = [_wie(l, [(-y, x) for x, y in l]) for l in t.engrave]
         t.schnitt = [[(-y, x) for x, y in l] for l in t.schnitt]
+        if getattr(t, "falz", None): t.falz = [[(-y, x) for x, y in l] for l in t.falz]
+        if getattr(t, "nut", None): t.nut = [affinity.rotate(g, 90, origin=(0, 0)) for g in t.nut]
     elif w > W - 2 * ABSTAND or h > H - 2 * ABSTAND:
         print(f"  WARNUNG: {t.name} passt nicht auf die Platte ({w:.0f} x {h:.0f} mm)")
     minx, miny = t.outer.bounds[:2]
@@ -603,6 +612,21 @@ def packen(teile):
             sheets.append({"shelves": [[ABSTAND, h, 2 * ABSTAND + w]], "ytop": 2 * ABSTAND + h})
             platten.append([(t, ABSTAND, ABSTAND)])
     return platten
+
+FALZ_STRICH, FALZ_STEG = 3.0, 1.2    # Perforation an Faltkanten (FALZ_STEG = 0: durchgehende Ritzlinie)
+
+def falz_striche(l):
+    (x0, y0), (x1, y1) = l[0], l[-1]
+    L = math.hypot(x1 - x0, y1 - y0)
+    if L < 1e-6: return []
+    if FALZ_STEG <= 0: return [((x0, y0), (x1, y1))]
+    ux, uy = (x1 - x0) / L, (y1 - y0) / L
+    out, s = [], FALZ_STEG / 2
+    while s < L - FALZ_STEG / 2:
+        e = min(s + FALZ_STRICH, L - FALZ_STEG / 2)
+        out.append(((x0 + ux * s, y0 + uy * s), (x0 + ux * e, y0 + uy * e)))
+        s = e + FALZ_STEG
+    return out
 
 def rings(poly):
     for g in geoms(poly):
@@ -665,10 +689,11 @@ def _export(modell, teile, ordner, suffix=""):
     dateien = []
     for nr, items in enumerate(platten, 1):
         base = os.path.join(ordner, modell, f"{modell}{suffix}_Platte{nr}")
-        cut, eng, fla = [], [], []
+        cut, eng, fla, falz, nut = [], [], [], [], []
         import ezdxf   # nur fuer den DXF-Export noetig (nicht in FreeCAD)
         doc = ezdxf.new("R2010"); doc.header["$INSUNITS"] = 4
         doc.layers.add("CUT", color=1); doc.layers.add("ENGRAVE", color=5); doc.layers.add("FLAECHE", color=3)
+        doc.layers.add("FALZ", color=6)
         msp = doc.modelspace()
         for t, dx, dy in items:
             ph = t.outer.bounds[3]
@@ -681,6 +706,13 @@ def _export(modell, teile, ordner, suffix=""):
             for l in t.schnitt:
                 cut.append("M" + " L".join(sv(p) for p in l))
                 msp.add_lwpolyline([(x + dx, y + oy) for x, y in l], dxfattribs={"layer": "CUT"})
+            for l in getattr(t, "falz", []):                     # Faltkanten: Perforation (Schnitt mit Stegen)
+                for a_, b_ in falz_striche(l):
+                    falz.append("M" + sv(a_) + " L" + sv(b_))
+                    msp.add_line((a_[0] + dx, a_[1] + oy), (b_[0] + dx, b_[1] + oy), dxfattribs={"layer": "FALZ"})
+            for g in getattr(t, "nut", []):                       # Nuten fuer die Rueckseite (gespiegelt)
+                for ring in rings(g):
+                    nut.append([(W - (x + dx), y + oy) for x, y in ring])
             for l in t.engrave:
                 ziel, lay = (fla, "FLAECHE") if isinstance(l, FL) else (eng, "ENGRAVE")
                 ziel.append("M" + " L".join(sv(p) for p in l))
@@ -688,8 +720,25 @@ def _export(modell, teile, ordner, suffix=""):
         svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}mm" height="{H}mm" viewBox="0 0 {W} {H}">\n'
                f'<g id="FLAECHE" fill="none" stroke="#00a000" stroke-width="0.1">' + "".join(f'<path d="{d}"/>' for d in fla) + '</g>\n'
                f'<g id="ENGRAVE" fill="none" stroke="#0000ff" stroke-width="0.1">' + "".join(f'<path d="{d}"/>' for d in eng) + '</g>\n'
+               f'<g id="FALZ" fill="none" stroke="#ff00ff" stroke-width="0.1">' + "".join(f'<path d="{d}"/>' for d in falz) + '</g>\n'
                f'<g id="CUT" fill="none" stroke="#ff0000" stroke-width="0.1">' + "".join(f'<path d="{d}"/>' for d in cut) + '</g>\n</svg>\n')
         open(base + ".svg", "w").write(svg)
+        if nut:                                                  # Rueckseite: Platte um die senkrechte Achse wenden
+            nd = "".join('<path d="M' + " L".join(f"{x:.3f},{H - y:.3f}" for x, y in r) + 'Z"/>' for r in nut)
+            hat = []
+            for r in nut:
+                pg = Polygon(r)
+                hat += [list(l) for l in clip_lines([LineString([(pg.bounds[0] - 1, yy), (pg.bounds[2] + 1, yy)]) for yy in frange(pg.bounds[1] + 0.1, pg.bounds[3], 0.2)], pg)]
+            hd = "".join('<path d="M' + " L".join(f"{x:.3f},{H - y:.3f}" for x, y in l) + '"/>' for l in hat)
+            open(base + "_Rueckseite.svg", "w").write(
+                f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}mm" height="{H}mm" viewBox="0 0 {W} {H}">\n'
+                f'<g id="NUT" fill="none" stroke="#00a000" stroke-width="0.1">{nd}{hd}</g>\n'
+                f'<g id="RAHMEN" fill="none" stroke="#999999" stroke-width="0.1"><path d="M0,0 L{W},0 L{W},{H} L0,{H} Z"/></g>\n</svg>\n')
+            d2 = ezdxf.new("R2010"); d2.header["$INSUNITS"] = 4; d2.layers.add("NUT", color=3)
+            m2 = d2.modelspace()
+            for r in nut: m2.add_lwpolyline(r, close=True, dxfattribs={"layer": "NUT"})
+            for l in hat: m2.add_lwpolyline(l, dxfattribs={"layer": "NUT"})
+            d2.saveas(base + "_Rueckseite.dxf")
         doc.saveas(base + ".dxf")
         dateien.append(base + ".svg")
         print(f"  Platte {nr}: {len(items)} Teile")
