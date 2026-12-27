@@ -14,7 +14,7 @@
                  erkennt die Markenmagnete im Boden - Nordpol oben = Meldepunkt, Suedpol oben = Halt
     AKKU     0   Akku ueber Teiler 100k/100k (ADC)
     LADEN    1   Ladekontakte (5 V von der Ladestation) ueber Teiler 100k/47k: Spannung da = steht auf dem Ladeplatz
-    VOLL     2   TP4056 STDBY (offen = laedt, Low = voll) - mit Pull-up
+    VOLL    10   TP4056 STDBY (offen = laedt, Low = voll) - mit Pull-up (nicht GPIO 2: Strapping-Pin)
     LICHT    5   Scheinwerfer/Ruecklicht (LED mit Vorwiderstand)
     BLINK_L  6   Blinker links,  BLINK_R 7   Blinker rechts (optional)
 
@@ -36,7 +36,7 @@
 // ---------- Einstellungen je Fahrzeug ----------
 const uint8_t ID = 1;               // jede Nummer nur einmal vergeben
 const uint8_t TEMPO_START = 60;     // %
-const int PIN_MOTOR = 3, PIN_HALL = 4, PIN_AKKU = 0, PIN_LADEN = 1, PIN_VOLL = 2, PIN_LICHT = 5, PIN_BL = 6, PIN_BR = 7;
+const int PIN_MOTOR = 3, PIN_HALL = 4, PIN_AKKU = 0, PIN_LADEN = 1, PIN_VOLL = 10, PIN_LICHT = 5, PIN_BL = 6, PIN_BR = 7;
 const int HALL_RUHE_MV = 1650;      // Ausgang ohne Magnet (DRV5053/SS49E: ca. halbe Versorgung) - einmessen
 const int HALL_SCHWELLE_MV = 350;   // Abstand von der Ruhespannung fuer eine Marke
 const bool HALL_NORD_HOEHER = true; // je nach Sensor: Nordpol hebt oder senkt die Spannung
