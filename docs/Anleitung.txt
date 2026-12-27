@@ -816,3 +816,19 @@ Software (steuerung/carsystem/):
   - zentrale/zentrale.ino: WLAN "TiH0-CarSystem", Bedienseite http://192.168.4.1; stellt die Zunge, wenn ein
     Fahrzeug laden muss und der Ladeplatz frei ist, Haltezeit fuer Busse, Tempo/Halt/Weiter je Fahrzeug.
   - carsystem_protokoll.h: gemeinsame Nachrichten (liegt in beiden Sketch-Ordnern).
+
+Car-System PKW (Modell CarSystem_PKW, Parameter PKW)
+  Limousine und Kombi (4,7 m) ohne Funk, Transporter (4,9 m) mit ESP32-C3 wie Bus und Lkw.
+  Aufbau: zwei Seitenteile mit Radausschnitten und Fenstern, Huelle als Biegeholz ueber Heck, Dach und Front,
+  Chassis mit Lenkschemel, Lenkmagnet vorn, Raeder 7,6 mm (2 Lagen).
+  PKW ohne Funk: Hall-Schalter DRV5032 links unten (7 mm links vom Draht) schaltet ueber einen MOSFET den Motor ab,
+  sobald er ueber einer eingeschalteten Stopp-Spule steht (Elektromagnet in der Unterlage, links neben dem Draht,
+  am Ladeplatz und an der Haltestelle). Die Zentrale schickt PKW zeitgesteuert zum Laden (Fahrzeugmelder im Boden
+  vor dem Abzweig erkennt den Lenkmagneten) und haelt sie an der Ladeplatz-Spule, bis sie voll sind.
+  Schaltplan: steuerung/carsystem/PKW_ohne_Funk_Schaltung.txt
+Energie: Akku ODER Superkondensator (alle Fahrzeuge)
+  - Akku: 1S-LiPo mit TP4056 - lange Fahrzeit, Laden dauert (ca. 30-60 min).
+  - Superkondensator: 2 x 10 F / 2,7 V in Reihe, Laden in Sekunden ueber 10 Ohm + Schottkydiode, Fahrzeit
+    einige Minuten. Ideal fuer Busse: An der Haltestelle (Kupferbaender auch dort) laden sie waehrend der Haltezeit.
+    Im Fahrzeug-Sketch ENERGIE auf KONDENSATOR stellen; die Zentrale laesst den Bus weiterfahren, sobald er voll ist.
+  Ladekontakte sitzen bei allen Fahrzeugen 35 mm hinter dem Hall-Sensor, so passen alle auf denselben Ladeplatz.

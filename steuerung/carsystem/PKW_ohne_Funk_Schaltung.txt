@@ -1,0 +1,21 @@
+PKW ohne Funk - Schaltung (Taxis Instruments, TiH0 Car-System)
+==============================================================
+Bauteile:
+  - Energiespeicher A: 1S-LiPo 401230 (ca. 100 mAh) + TP4056-Lademodul mit Schutz (DW01)
+    Energiespeicher B: 2 x Superkondensator 10 F / 2,7 V in Reihe (je 1 kOhm parallel zum Ausgleich)
+                       + Ladewiderstand 10 Ohm und Schottkydiode (z. B. BAT54) von den Ladekontakten
+                       + optional Buck-Boost 3,0 V (gleichmaessiges Tempo bis ca. 2 V Kondensatorspannung)
+  - Mikro-Getriebemotor (6 mm Glockenanker oder N10) mit Schnecke Modul 0,4/0,5 auf das Schneckenrad der Hinterachse
+  - Hall-Schalter DRV5032 (omnipolar, 1,65-5,5 V, Gegentakt-Ausgang, Low bei Magnetfeld) links unten am Chassis,
+    1-2 mm ueber der Fahrbahn, ueber den Stopp-Spulen (7 mm links neben dem Draht)
+  - N-MOSFET AO3400 (SOT-23), Freilaufdiode ueber dem Motor, Schiebeschalter, 2 Ladekontakte (Phosphorbronze)
+  - optional LEDs fuer Licht mit Vorwiderstand
+
+Schaltung:
+  Speicher + -> Schalter -> Motor + ;  Motor - -> MOSFET Drain ; MOSFET Source -> Speicher -
+  DRV5032 VCC an Speicher + (hinter dem Schalter), GND an -, Ausgang direkt an das MOSFET-Gate
+  -> kein Magnet: Ausgang High -> Motor laeuft;  ueber einer eingeschalteten Stopp-Spule: Low -> Motor steht.
+  Ladekontakte -> (A) TP4056-Eingang  bzw.  (B) 10 Ohm + Schottkydiode -> Kondensatoren
+
+Stopp-Spule in der Fahrbahn: Elektromagnet ca. 8 mm (z. B. 12-V-Hubmagnetspule oder 200 Wdg. 0,15 mm CuL auf M3-Eisenschraube),
+  in das 8,4-mm-Loch der Unterlage links neben dem Draht, Schaltung ueber MOSFET der Zentrale.

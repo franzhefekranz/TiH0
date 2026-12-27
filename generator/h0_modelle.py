@@ -7233,7 +7233,8 @@ def cs_abzweig(name, gespiegelt=False):
     eng = _strasse_gravur(g, [LineString([(0, 0), (L, 0)])], [LineString([(0, B / 2 - 2), (L, B / 2 - 2)])])
     ms = []                                                       # (Halte-Marke nur am Ladeplatz)
     mn = [(20.0, -sp - p["mv"])]                                  # Meldemarke vor dem Abzweig (Nordpol nach oben)
-    t = cs_stueck(name, g, dr, ms, mn, [], eng, [fan] + unten)
+    melder = [box(18.5, -sp + 1.2, 21.5, -sp + 5.2)]              # Fahrzeugmelder: Hall-Sensor im Boden erkennt den Lenkmagneten
+    t = cs_stueck(name, g, dr, ms, mn, [], eng, [fan] + unten + melder)
     if gespiegelt:
         for q in t:
             q.outer = affinity.scale(q.outer, -1, 1, origin=(L / 2, 0))
@@ -7253,11 +7254,15 @@ def cs_ladestation_fahrbahn(name):
     xm = 140.0                                                    # Ladeplatz-Marke
     xc = xm - (p["dc"] - p["dh"])                                # Ladekontakte stehen hier
     eng = _strasse_gravur(g, [LineString([(0, 0), (L, 0)])], [LineString([(0, B / 2 - 2), (L, B / 2 - 2)]), LineString([(0, -B / 2 + 2), (L, -B / 2 + 2)])])
+    xh = 110.0; xch = xh + (p["dc"] - p["dh"])                  # Haltestelle Gegenrichtung (faehrt in -x)
     for s in (-1, 1):                                            # Kupferband 5 mm (Plus/Minus) als Lagehilfe
         eng.append(list(box(xc - 25, ys + s * p["kontakt"] - 2.5, xc + 25, ys + s * p["kontakt"] + 2.5).exterior.coords))
+        eng.append(list(box(xch - 25, sp + s * p["kontakt"] - 2.5, xch + 25, sp + s * p["kontakt"] + 2.5).exterior.coords))
     kab = [Point(xc - 22, ys + s * p["kontakt"]).buffer(0.8, 12) for s in (-1, 1)]
+    kab += [Point(xch + 22, sp + s * p["kontakt"]).buffer(0.8, 12) for s in (-1, 1)]
     ms = [(xm, ys - p["mv"]), (110.0, sp + p["mv"])]             # Ladeplatz, Haltestelle Gegenrichtung
-    t = cs_stueck(name, g, dr, ms, [], kab, eng, kab)
+    spulen = [Point(xm, ys + p["mv"]).buffer(4.2, 32), Point(110.0, sp - p["mv"]).buffer(4.2, 32)]   # Stopp-Spulen fuer PKW (links)
+    t = cs_stueck(name, g, dr, ms, [], kab, eng, kab + spulen)
     return t
 
 def cs_fahrbahn_modell():
@@ -7402,10 +7407,90 @@ def lay_cs_fahrzeuge(t):
     lay_cs_fahrzeug(t, "Bus", 0.0, 0.0)
     lay_cs_fahrzeug(t, "Lkw", 0.0, 50.0)
 
+# ---------- Car-System PKW (ohne Funk: Halt ueber Stopp-Spulen links neben dem Draht; Transporter mit ESP32-C3) ----------
+PKW = {
+    "Limousine": dict(L=mm(4700), W=mm(1800), vorn=mm(900), radstand=mm(2750), funk=False,
+                      profil=[(0, 2.6), (0, 8.6), (1.5, 9.8), (11, 10.4), (17.5, 16.2), (33.5, 16.7), (40.5, 10.8), (51.5, 9.8), (54, 7.4), (54, 2.6)],
+                      fenster=[[(13, 10.9), (18, 15.5), (26.5, 15.9), (26.5, 10.9)], [(27.5, 10.9), (27.5, 15.9), (33, 15.9), (38.5, 10.9)]]),
+    "Kombi": dict(L=mm(4700), W=mm(1800), vorn=mm(900), radstand=mm(2750), funk=False,
+                  profil=[(0, 2.6), (0, 14.8), (1.5, 16.4), (33.5, 16.7), (40.5, 10.8), (51.5, 9.8), (54, 7.4), (54, 2.6)],
+                  fenster=[[(2.5, 10.9), (2.5, 15.6), (13.5, 15.8), (13.5, 10.9)], [(14.5, 10.9), (14.5, 15.8), (26.5, 15.9), (26.5, 10.9)],
+                           [(27.5, 10.9), (27.5, 15.9), (33, 15.9), (38.5, 10.9)]]),
+    "Transporter": dict(L=mm(4900), W=mm(1900), vorn=mm(800), radstand=mm(3000), funk=True,
+                        profil=[(0, 2.2), (0, 20.6), (1.6, 22.4), (49.5, 22.4), (54.5, 18.0), (56.3, 10.5), (56.3, 2.2)],
+                        fenster=[[(3, 13.5), (3, 20.5), (16, 20.5), (16, 13.5)], [(17, 13.5), (17, 20.5), (31, 20.5), (31, 13.5)],
+                                 [(41, 13.5), (41, 20.5), (49, 20.5), (53.5, 16.5), (53.5, 13.5)]]),
+}
+PKW_RW = 3.8          # Radradius (Rad 0,65 m)
+PKW_DH = 10.0         # Hall-Sensor hinter der Front; Ladekontakte 35 mm dahinter (wie bei Bus und Lkw)
+
+def _pkw_pfad(pr):
+    return pr[:]                                             # Profil von hinten unten ueber das Dach nach vorn unten
+
+def cs_pkw(name):
+    f = PKW[name]; p = CS; L, W = f["L"], f["W"]; rw = PKW_RW; t = []
+    xa_h = L - f["vorn"] - f["radstand"]; xa_v = L - f["vorn"]
+    hc = W / 2 - T - 2 * T - 0.5
+    pr = Polygon(f["profil"]).buffer(0)
+    boegen = unary_union([Point(xa_h, rw).buffer(rw + 0.6, 24), Point(xa_v, rw).buffer(rw + 0.6, 24)])
+    sw = pr.difference(boegen).difference(box(-1, -5, L + 1, 2.2 - 0.01))
+    fen = [Polygon(q) for q in f["fenster"]]
+    for s in ("rechts", "links"):
+        eng = [[(1, 7.6), (L - 1, 7.6)]] + [list(Point(L - 1.6, 8.2).buffer(0.9, 10).exterior.coords), list(box(0.4, 7.0, 1.6, 9.0).exterior.coords)]
+        t.append(Teil(f"{name} - Seite {s}", sw, fen, eng))
+    # Huelle: Biegeholz ueber Heck, Dach, Front (zwischen den Seiten)
+    pf = [pt for pt in f["profil"] if pt[1] > 2.3]
+    ul = sum(math.dist(pf[i], pf[i + 1]) for i in range(len(pf) - 1))
+    t.append(biege_rechteck(f"{name} - Huelle", ul, W - 2 * T, laenge=10))
+    ch = box(0.6, -hc, L - 0.6, hc)
+    hl = [Point(xa_v, 0).buffer(0.8, 12), box(xa_h - 3, -3.2, xa_h + 18, 3.2)]           # Lenkschemel, Motor mit Schnecke
+    ys = -p["mv"] if f["funk"] else p["mv"]                                               # Funkfahrzeug rechts, PKW links
+    hl += [box(L - PKW_DH - 1.5, ys - 1.8, L - PKW_DH + 1.5, ys + 1.8)]                  # Hall-Sensor nach unten
+    hl += [Point(L - PKW_DH - 35, s * p["kontakt"]).buffer(0.6, 10) for s in (-1, 1)]    # Ladekontakte
+    t.append(Teil(f"{name} - Chassis", ch, hl))
+    t.append(Teil(f"{name} - Lenkschemel", unary_union([box(-2.5, -hc, 2.5, hc), box(0, -1.6, f["vorn"] - 2, 1.6)]),
+                  [Point(0, 0).buffer(0.8, 12), Point(f["vorn"] - 4, 0).buffer(1.05, 16)]))
+    for s in ("A", "B"):
+        t.append(Teil(f"{name} - Achshalter {s}", box(0, 0, 7, 4.6)))
+        t.append(Teil(f"{name} - Lenkachse {s}", box(0, 0, 5, 4.6 - T)))
+    for k in range(1, 5):
+        for j in (1, 2): t.append(Teil(f"{name} - Rad {k}.{j}", Point(0, 0).buffer(rw - (0.7 if j == 1 else 0), 28), [Point(0, 0).buffer(0.8, 12)]))
+    return t
+
+def cs_pkw_modell():
+    return cs_pkw("Limousine") + cs_pkw("Kombi") + cs_pkw("Transporter")
+
+def lay_cs_pkw(t, name, x0, y0):
+    f = PKW[name]; p = CS; L, W = f["L"], f["W"]; rw = PKW_RW
+    xa_h = L - f["vorn"] - f["radstand"]; xa_v = L - f["vorn"]; hc = W / 2 - T - 2 * T - 0.5
+    zc = rw + 0.6
+    P = lambda x, y, z: (x0 + x, y0 + y, z)
+    for s, sg in (("rechts", -1), ("links", 1)):
+        for q in finde(t, f"{name} - Seite {s}"): setze(q, lambda a, b, sg=sg: P(a, sg * W / 2, b), (0, sg, 0))
+    for q in finde(t, f"{name} - Chassis"): setze(q, lambda a, b: P(a, b, zc), (0, 0, 1))
+    for q in finde(t, f"{name} - Lenkschemel"): setze(q, lambda a, b: P(xa_v + a, b, zc - T), (0, 0, 1))
+    for s, sg in (("A", -1), ("B", 1)):
+        for q in finde(t, f"{name} - Achshalter {s}"): setze(q, lambda a, b, sg=sg: P(xa_h - 3.5 + a, sg * hc, zc - 4.6 + b), (0, sg, 0))
+        for q in finde(t, f"{name} - Lenkachse {s}"): setze(q, lambda a, b, sg=sg: P(xa_v - 2.5 + a, sg * hc, zc - T - (4.6 - T) + b), (0, sg, 0))
+    for k, (x, sg) in enumerate(((xa_h, -1), (xa_h, 1), (xa_v, -1), (xa_v, 1)), 1):
+        for j in (1, 2):
+            y = sg * (W / 2 - (j - 1) * T)
+            for q in finde(t, f"{name} - Rad {k}.{j}"): setze(q, lambda a, b, x=x, y=y, sg=sg: P(x + a, y, rw + b), (0, sg, 0))
+    pf = [pt for pt in f["profil"] if pt[1] > 2.3]
+    for i in range(len(pf) - 1):
+        (u0, w0), (u1, w1) = pf[i], pf[i + 1]
+        g = flaeche3d(f"{name} - Huelle 3D {i}", [P(u0, -W / 2 + T, w0), P(u1, -W / 2 + T, w1), P(u1, W / 2 - T, w1), P(u0, W / 2 - T, w0)])
+        g.nur3d = True; t.append(g)
+    t += quader3d(f"{name} - Motor mit Schnecke", x0 + xa_h + 3, y0 - 3, zc + T, 14, 6, 6, "metall")
+    t += quader3d(f"{name} - Akku", x0 + xa_h + 18, y0 - 6, zc + T, 18 if not f["funk"] else 22, 12, 4, "fenster")
+
+def lay_cs_pkws(t):
+    lay_cs_pkw(t, "Limousine", 0.0, 0.0); lay_cs_pkw(t, "Kombi", 0.0, 32.0); lay_cs_pkw(t, "Transporter", 0.0, 64.0)
+
 # Teile unter der Anlagenplatte: in der Gesamtansicht ausgeblendet, eigene Detailansicht (detail/funktion_detail.py)
 UNTER_ANLAGE = {"Kettenkarussell": ("Antrieb - ", "Kettenkarussell Achse"), "Drehkran": ("Antrieb - ", "Hubseil 4", "Drehkran Rohr"), "Lokschuppen_Tore": ("Kurbel", "Achse")}
 
-LAYOUT = {"CarSystem_Fahrbahn": lay_cs_fahrbahn, "CarSystem_Ladestation": lay_cs_ladestation, "CarSystem_Fahrzeuge": lay_cs_fahrzeuge, "Schaufelradbagger": lay_schaufelradbagger, "Portaldrehkran": lay_portaldrehkran, "Brueckenkran": lay_brueckenkran, "Freibad": lay_freibad, "Campingplatz": lay_campingplatz, "Winzerhaus": lay_winzerhaus, "Sportplatz": lay_sportplatz, "Klaeranlage": lay_klaeranlage, "Umspannwerk": lay_umspannwerk, "Steinbruch": lay_steinbruch, "Kieswerk": lay_kieswerk, "Kettenkarussell": lay_kettenkarussell, "Leuchtturm": lay_leuchtturm, "Ampelkreuzung": lay_ampelkreuzung, "Drehkran": lay_drehkran, "Klappbruecke": lay_klappbruecke, "Lokschuppen_Tore": lay_lokschuppen_tore, "Schiebebuehne": lay_schiebebuehne, "Bahnuebergang": lay_bahnuebergang, "Flussbruecke_Fachwerk": lay_fachwerkbruecke, "Haltepunkt": lay_haltepunkt, "Besandungsanlage": lay_besandung,
+LAYOUT = {"CarSystem_PKW": lay_cs_pkws, "CarSystem_Fahrbahn": lay_cs_fahrbahn, "CarSystem_Ladestation": lay_cs_ladestation, "CarSystem_Fahrzeuge": lay_cs_fahrzeuge, "Schaufelradbagger": lay_schaufelradbagger, "Portaldrehkran": lay_portaldrehkran, "Brueckenkran": lay_brueckenkran, "Freibad": lay_freibad, "Campingplatz": lay_campingplatz, "Winzerhaus": lay_winzerhaus, "Sportplatz": lay_sportplatz, "Klaeranlage": lay_klaeranlage, "Umspannwerk": lay_umspannwerk, "Steinbruch": lay_steinbruch, "Kieswerk": lay_kieswerk, "Kettenkarussell": lay_kettenkarussell, "Leuchtturm": lay_leuchtturm, "Ampelkreuzung": lay_ampelkreuzung, "Drehkran": lay_drehkran, "Klappbruecke": lay_klappbruecke, "Lokschuppen_Tore": lay_lokschuppen_tore, "Schiebebuehne": lay_schiebebuehne, "Bahnuebergang": lay_bahnuebergang, "Flussbruecke_Fachwerk": lay_fachwerkbruecke, "Haltepunkt": lay_haltepunkt, "Besandungsanlage": lay_besandung,
           "Gleiswaage": lay_gleiswaage, "Bahnmeisterei": lay_bahnmeisterei,
           "Eckhaus_Gruenderzeit": lay_eckhaus, "Plattenbau": lay_plattenbau, "Reihenhauszeile": lay_reihenhaeuser,
           "Kino": lay_kino, "Hotel": lay_hotel, "Supermarkt": lay_supermarkt, "Baeckerei": lay_baeckerei,
@@ -7824,6 +7909,7 @@ MODELLE = {
     "CarSystem_Fahrbahn": cs_fahrbahn_modell,
     "CarSystem_Ladestation": cs_ladestation_modell,
     "CarSystem_Fahrzeuge": cs_fahrzeuge_modell,
+    "CarSystem_PKW": cs_pkw_modell,
     "Bahnuebergang": bahnuebergang,
     "Signalbruecke": signalbruecke,
     "Prellboecke_Gleissperren": prellboecke,

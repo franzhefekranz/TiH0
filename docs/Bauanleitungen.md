@@ -1518,6 +1518,25 @@ Bei beleuchteten Gebaeuden alle Innenseiten erst schwarz, dann weiss oder hellgr
 - Hall-Sensor in den Ausschnitt (nach unten), Ladekontakte aus Phosphorbronze in die Bohrungen, Elektronik (ESP32-C3, TP4056, LiPo, MOSFET) auf das Chassis.
 - Aufbau aufsetzen; Sketch fahrzeug.ino mit eigener Fahrzeugnummer aufspielen, HALL_RUHE_MV einmessen.
 
+## CarSystem PKW
+
+51 Laserteile.
+
+### Bauschritte
+
+1. **Waende:** Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.  
+   Teile: Seite rechts, Seite links, Kombi - Seite rechts, Kombi - Seite links, Transporter - Seite rechts, Transporter - Seite links.
+2. **Mechanik:** Bewegliche Teile zuletzt und ohne Leim an den Lagerstellen einbauen (siehe Funktionshinweise unten).  
+   Teile: Rad, Kombi - Rad, Transporter - Rad.
+3. **Zubehoer:** Restliche Teile anbauen.  
+   Teile: Huelle, Chassis, Lenkschemel, Achshalter A, Lenkachse A, Achshalter B, Lenkachse B, Kombi - Huelle, Kombi - Chassis, Kombi - Lenkschemel und 11 weitere.
+
+### Funktionshinweise
+
+- Chassis mit Achshaltern und Hinterachse (Draht 1,5 mm), Mikromotor mit Schnecke; Lenkschemel mit Vorderachse und Lenkmagnet.
+- Elektronik nach PKW_ohne_Funk_Schaltung.txt: Akku mit TP4056 oder 2 Superkondensatoren, DRV5032 links unten, MOSFET, Schalter, Ladekontakte.
+- Seitenteile aufkleben, Huelle (Biegeholz) ueber Heck, Dach und Front biegen und einkleben; Fenster von innen hinterlegen.
+
 ## Bahnuebergang
 
 47 Laserteile.

@@ -12,6 +12,13 @@
        - Fahrzeug unterwegs zum Laden: "halt" -> es steht auf dem Ladeplatz, erkennt die Ladespannung und laedt
        - sonst (z. B. Bushaltestelle): nach HALTEZEIT_MS (Bus) bzw. sofort "weiter"
     3. Meldet das Fahrzeug "voll" (oder Freigabe auf der Bedienseite): "weiter", Ladeplatz wieder frei.
+  PKW ohne Funk (Hall-Schalter links, Akku oder Superkondensator):
+    Sie halten nur an einer eingeschalteten Stopp-Spule (Elektromagnet links neben dem Draht). Der Fahrzeugmelder
+    (Hall-Sensor im Boden vor dem Abzweig) erkennt jeden Lenkmagneten; kommt dazu keine Funkmeldung, war es ein PKW.
+    PKW werden zeitgesteuert zum Laden geschickt (PKW_INTERVALL_MS), die Ladeplatz-Spule haelt sie fest,
+    bis der Ladestrom (INA219 in der Ladeleitung, optional) unter LADE_ENDE_MA faellt oder PKW_LADEZEIT_MS um ist.
+  Bus mit Superkondensator: an der Haltestelle mit Kupferbaendern laedt er waehrend der Haltezeit und faehrt
+    weiter, sobald er "voll" meldet.
   Mehrere Ladeplaetze/Abzweige: Tabellen unten erweitern.
 
   Bedienseite: WLAN "TiH0-CarSystem" -> http://192.168.4.1 (Fahrzeuge, Akku, Zustand, Tempo, Laden, Halt/Weiter)
@@ -30,6 +37,17 @@ const int ZUNGE_GERADE_US = 1300, ZUNGE_ABZWEIG_US = 1700;   // einmessen
 const unsigned long ZUNGE_ZURUECK_MS = 4000;
 const int PIN_LADESTROM = 26;                // Relais/MOSFET: 5 V auf den Ladeplatz
 const unsigned long HALTEZEIT_MS = 8000;     // Haltestelle fuer Busse
+const int PIN_SPULE_LADEPLATZ = 27;          // MOSFET -> Stopp-Spule am Ladeplatz (PKW)
+const int PIN_SPULE_HALTESTELLE = 14;        // MOSFET -> Stopp-Spule an der Haltestelle (von Hand)
+const int PIN_MELDER = 33;                   // Hall-Sensor (A3144) im Boden vor dem Abzweig, Low = Fahrzeug
+const unsigned long PKW_INTERVALL_MS = 120000;   // alle 2 min einen PKW zum Laden schicken
+const unsigned long PKW_LADEZEIT_MS = 30000;     // max. Ladezeit (Superkondensator: 30 s; LiPo-PKW: z. B. 900000)
+const int LADE_ENDE_MA = 25;                 // INA219: darunter gilt der PKW als voll
+#define MIT_INA219 0                         // 1 = INA219 (Adafruit-Bibliothek) in der Ladeleitung
+#if MIT_INA219
+#include <Adafruit_INA219.h>
+Adafruit_INA219 ina;
+#endif
 const int MAX_FZ = 20;
 
 struct Fz {
@@ -40,7 +58,9 @@ struct Fz {
   unsigned long gesehen = 0, haltBis = 0;
 };
 Fz fz[MAX_FZ + 1];
-int ladeplatzBelegt = 0;                     // Fahrzeugnummer oder 0
+int ladeplatzBelegt = 0;                     // Fahrzeugnummer, 99 = PKW ohne Funk, 0 = frei
+unsigned long letzteFunkmarke = 0, melderZeit = 0, pkwLetzter = 0, pkwLadenSeit = 0, pkwStromNiedrig = 0;
+bool pkwUnterwegs = false; bool spuleHalt = false;
 unsigned long zungeZurueck = 0;
 WebServer server(80);
 const uint8_t BROADCAST[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
@@ -60,6 +80,7 @@ void empfangen(const esp_now_recv_info_t* info, const uint8_t* data, int len) {
   f.aktiv = true; f.gesehen = millis(); f.zustand = n.zustand; f.akku = n.akku_mv; f.laden_noetig = n.laden_noetig;
 
   if (n.typ == CS_MARKE && n.marke == MARKE_MELDEPUNKT) {
+    letzteFunkmarke = millis();
     bool laden = (f.laden_noetig || f.zumLaden) && ladeplatzBelegt == 0;
     zunge(laden); zungeZurueck = millis() + ZUNGE_ZURUECK_MS;
     f.unterwegsLaden = laden;
@@ -73,6 +94,7 @@ void empfangen(const esp_now_recv_info_t* info, const uint8_t* data, int len) {
   if (n.typ == CS_STATUS && n.zustand == Z_VOLL && f.unterwegsLaden) {
     f.unterwegsLaden = false; f.zumLaden = false; ladeplatzBelegt = 0; befehl(n.id, B_WEITER);
   }
+  if (n.typ == CS_STATUS && n.zustand == Z_VOLL && f.haltBis) { f.haltBis = 0; befehl(n.id, B_WEITER); }   // Bus geladen
 }
 
 const char SEITE[] PROGMEM = R"HTML(<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -81,10 +103,12 @@ table{width:100%;border-collapse:collapse}td,th{padding:6px;border-bottom:1px so
 button{padding:8px 10px;border:0;border-radius:8px;background:#d9a441;margin:2px}input{width:70px}</style></head><body>
 <h2>TiH0 Car-System</h2><div id="lp"></div><table id="t"></table>
 <p><button onclick="g('/zunge?a=1')">Zunge Abzweig</button><button onclick="g('/zunge?a=0')">Zunge gerade</button>
-<button onclick="g('/alle?b=2')">Alle halt</button><button onclick="g('/alle?b=1')">Alle weiter</button></p>
+<button onclick="g('/alle?b=2')">Alle halt</button><button onclick="g('/alle?b=1')">Alle weiter</button>
+<button onclick="g('/haltestelle?an=1')">Haltestelle Stopp an</button><button onclick="g('/haltestelle?an=0')">aus</button>
+<button onclick="g('/pkwladen')">naechsten PKW laden</button></p>
 <script>const Z=['Fahrt','Halt','wartet','laedt','voll','Akku leer'];
 function g(u){fetch(u).then(lade);}
-function lade(){fetch('/status').then(r=>r.json()).then(s=>{document.getElementById('lp').textContent='Ladeplatz: '+(s.ladeplatz?('Fahrzeug '+s.ladeplatz):'frei');
+function lade(){fetch('/status').then(r=>r.json()).then(s=>{document.getElementById('lp').textContent='Ladeplatz: '+(s.ladeplatz==99?'PKW (ohne Funk)':s.ladeplatz?('Fahrzeug '+s.ladeplatz):'frei');
 let h='<tr><th>Nr</th><th>Akku</th><th>Zustand</th><th>Tempo</th><th></th></tr>';
 s.fz.forEach(f=>{h+=`<tr><td>${f.id}${f.bus?' Bus':''}</td><td>${(f.akku/1000).toFixed(2)} V${f.noetig?' !':''}</td><td>${Z[f.z]||f.z}${f.laden?' (zum Laden)':''}</td>
 <td><input type=range min=0 max=100 value=${f.tempo} onchange="g('/cmd?id=${f.id}&tempo='+this.value)"></td>
@@ -118,6 +142,10 @@ void setup() {
   Serial.begin(115200);
   ledcAttach(PIN_ZUNGE, 50, 14); zunge(false);
   pinMode(PIN_LADESTROM, OUTPUT); digitalWrite(PIN_LADESTROM, HIGH);   // Ladeplatz immer versorgt (TP4056 begrenzt)
+  pinMode(PIN_SPULE_LADEPLATZ, OUTPUT); pinMode(PIN_SPULE_HALTESTELLE, OUTPUT); pinMode(PIN_MELDER, INPUT_PULLUP);
+#if MIT_INA219
+  ina.begin();
+#endif
   WiFi.mode(WIFI_AP); WiFi.softAP(AP_SSID, AP_PASS, CS_KANAL);
   esp_now_init();
   esp_now_peer_info_t peer = {}; memcpy(peer.peer_addr, BROADCAST, 6); peer.channel = CS_KANAL; peer.ifidx = WIFI_IF_AP; peer.encrypt = false;
@@ -127,6 +155,8 @@ void setup() {
   server.on("/status", hStatus);
   server.on("/cmd", hCmd);
   server.on("/zunge", []() { zunge(server.arg("a").toInt()); zungeZurueck = 0; server.send(200, "text/plain", "ok"); });
+  server.on("/haltestelle", []() { spuleHalt = server.arg("an").toInt(); digitalWrite(PIN_SPULE_HALTESTELLE, spuleHalt); server.send(200, "text/plain", "ok"); });
+  server.on("/pkwladen", []() { pkwLetzter = 0; server.send(200, "text/plain", "ok"); });
   server.on("/alle", []() { befehl(0, (CsBefehl)server.arg("b").toInt()); server.send(200, "text/plain", "ok"); });
   server.begin();
   Serial.printf("Car-System Zentrale: WLAN %s, http://%s\n", AP_SSID, WiFi.softAPIP().toString().c_str());
@@ -136,6 +166,30 @@ void loop() {
   server.handleClient();
   unsigned long jetzt = millis();
   if (zungeZurueck && jetzt > zungeZurueck) { zunge(false); zungeZurueck = 0; }
+
+  // Fahrzeugmelder: Lenkmagnet erkannt; nach 300 ms ohne Funkmeldung war es ein PKW ohne Funk
+  static bool melderAlt = false; bool melder = digitalRead(PIN_MELDER) == LOW;
+  if (melder && !melderAlt) melderZeit = jetzt;
+  melderAlt = melder;
+  if (melderZeit && jetzt - melderZeit > 300) {
+    if (jetzt - letzteFunkmarke > 800 && ladeplatzBelegt == 0 && jetzt - pkwLetzter > PKW_INTERVALL_MS) {
+      zunge(true); zungeZurueck = jetzt + ZUNGE_ZURUECK_MS - 300;
+      ladeplatzBelegt = 99; pkwUnterwegs = true; pkwLetzter = jetzt; pkwLadenSeit = jetzt;
+      digitalWrite(PIN_SPULE_LADEPLATZ, HIGH);                 // PKW haelt am Ladeplatz
+    }
+    melderZeit = 0;
+  }
+  if (pkwUnterwegs) {
+    bool fertig = jetzt - pkwLadenSeit > PKW_LADEZEIT_MS + 20000;   // inkl. Anfahrt
+#if MIT_INA219
+    float ma = ina.getCurrent_mA();
+    if (jetzt - pkwLadenSeit > 25000) {                      // Anfahrt abwarten, dann Strom auswerten
+      if (ma < LADE_ENDE_MA) { if (!pkwStromNiedrig) pkwStromNiedrig = jetzt; } else pkwStromNiedrig = 0;
+      if (pkwStromNiedrig && jetzt - pkwStromNiedrig > 5000) fertig = true;
+    }
+#endif
+    if (fertig) { digitalWrite(PIN_SPULE_LADEPLATZ, LOW); pkwUnterwegs = false; ladeplatzBelegt = 0; pkwStromNiedrig = 0; }
+  }
   for (int i = 1; i <= MAX_FZ; i++) {
     Fz& f = fz[i];
     if (f.haltBis && jetzt > f.haltBis) { f.haltBis = 0; befehl(i, B_WEITER); }

@@ -51,6 +51,11 @@ PHASEN = [
 ]
 
 FUNKTION = {
+    "CarSystem_PKW": [
+        "Chassis mit Achshaltern und Hinterachse (Draht 1,5 mm), Mikromotor mit Schnecke; Lenkschemel mit Vorderachse und Lenkmagnet.",
+        "Elektronik nach PKW_ohne_Funk_Schaltung.txt: Akku mit TP4056 oder 2 Superkondensatoren, DRV5032 links unten, MOSFET, Schalter, Ladekontakte.",
+        "Seitenteile aufkleben, Huelle (Biegeholz) ueber Heck, Dach und Front biegen und einkleben; Fenster von innen hinterlegen.",
+    ],
     "CarSystem_Ladestation": [
         "Rillen in den Unterlagen tief gravieren oder nachschneiden, Fahrdraht einkleben; Markenmagnete 3 x 1 mm mit der richtigen Seite nach oben einkleben (Sueden = Halt, Norden = Melden).",
         "Abzweig: Zunge aus Stahldraht mit Drehstift einsetzen, Stift an der Spitze durch den Bogenschlitz zum SG90 unter der Anlage; Deckschichten aufkleben.",

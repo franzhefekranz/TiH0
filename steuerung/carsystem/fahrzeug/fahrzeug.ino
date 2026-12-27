@@ -1,6 +1,11 @@
 /*
   Car-System Fahrzeug - Taxis Instruments (TiH0-Modelle CarSystem_Fahrzeuge)
-  ESP32-C3 SuperMini, 1S-LiPo (z. B. 502030, 250 mAh), Lademodul TP4056 (mit Schutzschaltung),
+  ESP32-C3 SuperMini, Energiespeicher wahlweise (ENERGIE):
+    AKKU:        1S-LiPo (z. B. 502030, 250 mAh) mit Lademodul TP4056 (mit Schutzschaltung)
+    KONDENSATOR: 2 Superkondensatoren 10 F / 2,7 V in Reihe (mit Ausgleichswiderstaenden 2 x 1 kOhm) = 5 F / 5,4 V,
+                 Laden ueber 10 Ohm + Schottkydiode direkt von den 5-V-Kupferbaendern (in Sekunden voll),
+                 dahinter Buck-Boost-Wandler auf 3,3 V fuer ESP32 und Motor (gleiche Geschwindigkeit bis ca. 2 V).
+                 Reicht fuer einige Minuten Fahrt - Busse laden an jeder Haltestelle nach.
   N20-Getriebemotor ueber Schnecke auf die Hinterachse, Lenkung mechanisch ueber den Lenkmagneten am Fahrdraht.
 
   Sensoren und Anschluesse (GPIO des ESP32-C3):
@@ -35,7 +40,16 @@ const int PIN_MOTOR = 3, PIN_HALL = 4, PIN_AKKU = 0, PIN_LADEN = 1, PIN_VOLL = 2
 const int HALL_RUHE_MV = 1650;      // Ausgang ohne Magnet (DRV5053/SS49E: ca. halbe Versorgung) - einmessen
 const int HALL_SCHWELLE_MV = 350;   // Abstand von der Ruhespannung fuer eine Marke
 const bool HALL_NORD_HOEHER = true; // je nach Sensor: Nordpol hebt oder senkt die Spannung
-const int AKKU_LADEN = 3600, AKKU_LEER = 3300;   // mV
+#define AKKU 1
+#define KONDENSATOR 2
+#define ENERGIE AKKU                // AKKU oder KONDENSATOR
+#if ENERGIE == AKKU
+const int AKKU_LADEN = 3600, AKKU_LEER = 3300, AKKU_VOLL = 4150;   // mV
+const float AKKU_TEILER_F = 2.0;    // Teiler 100k/100k
+#else
+const int AKKU_LADEN = 3800, AKKU_LEER = 2300, AKKU_VOLL = 4800;   // mV, Kondensator 5,4 V
+const float AKKU_TEILER_F = 2.0;
+#endif
 const int MOTOR_PWM_MIN = 90;       // ab hier laeuft der Motor an (0..255)
 
 uint8_t tempo = TEMPO_START; bool licht = true;
@@ -45,9 +59,13 @@ volatile bool antwort = false; volatile uint8_t antwortBefehl = 0, antwortWert =
 const uint8_t BROADCAST[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 
 int mv(int pin, float teiler) { return (int)(analogReadMilliVolts(pin) * teiler); }
-int akku() { return mv(PIN_AKKU, 2.0); }
+int akku() { return mv(PIN_AKKU, AKKU_TEILER_F); }
 bool ladespannung() { return mv(PIN_LADEN, (100.0 + 47.0) / 47.0) > 4000; }
-bool voll() { return digitalRead(PIN_VOLL) == LOW; }
+#if ENERGIE == AKKU
+bool voll() { return digitalRead(PIN_VOLL) == LOW; }          // TP4056 STDBY
+#else
+bool voll() { return akku() >= AKKU_VOLL; }                    // Kondensator: Spannung erreicht
+#endif
 
 void motor(uint8_t prozent) {
   int d = prozent == 0 ? 0 : map(prozent, 1, 100, MOTOR_PWM_MIN, 255);
