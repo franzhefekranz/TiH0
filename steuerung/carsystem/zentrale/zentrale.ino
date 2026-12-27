@@ -22,16 +22,23 @@
   Mehrere Ladeplaetze/Abzweige: Tabellen unten erweitern.
 
   Bedienseite: WLAN "TiH0-CarSystem" -> http://192.168.4.1 (Fahrzeuge, Akku, Zustand, Tempo, Laden, Halt/Weiter)
+  TiRail: Mit WLAN_SSID wird die Zentrale zusaetzlich Teil des Heimnetzes (http://carsystem.local), dann bedient
+          TiRail sie mit (Zubehoer-Art "esp32", profile "carsystem"). Der Funkkanal richtet sich dann nach dem Router:
+          im Router einen festen Kanal einstellen und denselben als CS_KANAL in carsystem_protokoll.h eintragen
+          (die Fahrzeuge nutzen CS_KANAL). Die Zentrale meldet im seriellen Monitor, wenn die Kanaele abweichen.
   Arduino IDE: Board "ESP32 Dev Module", ESP32-Core 3.x
 */
 #include <WiFi.h>
 #include <WebServer.h>
 #include <esp_now.h>
 #include <esp_wifi.h>
+#include <ESPmDNS.h>
 #include "carsystem_protokoll.h"
 
 const char* AP_SSID = "TiH0-CarSystem";
 const char* AP_PASS = "fahrdraht1";
+const char* WLAN_SSID = "";                  // Heimnetz fuer TiRail; leer = nur eigenes Netz
+const char* WLAN_PASS = "";
 const int PIN_ZUNGE = 13;                    // SG90 unter der Abzweigzunge
 const int ZUNGE_GERADE_US = 1300, ZUNGE_ABZWEIG_US = 1700;   // einmessen
 const unsigned long ZUNGE_ZURUECK_MS = 4000;
@@ -146,9 +153,21 @@ void setup() {
 #if MIT_INA219
   ina.begin();
 #endif
-  WiFi.mode(WIFI_AP); WiFi.softAP(AP_SSID, AP_PASS, CS_KANAL);
+  WiFi.mode(strlen(WLAN_SSID) ? WIFI_AP_STA : WIFI_AP);
+  WiFi.softAP(AP_SSID, AP_PASS, CS_KANAL);
+  if (strlen(WLAN_SSID)) {                   // im Heimnetz bestimmt der Router den Kanal
+    WiFi.begin(WLAN_SSID, WLAN_PASS);
+    for (int i = 0; i < 40 && WiFi.status() != WL_CONNECTED; i++) delay(250);
+    if (WiFi.status() == WL_CONNECTED) {
+      Serial.printf("Heimnetz: http://%s (Kanal %d)\n", WiFi.localIP().toString().c_str(), WiFi.channel());
+      if (WiFi.channel() != CS_KANAL)
+        Serial.printf("ACHTUNG: Router auf Kanal %d, Fahrzeuge auf CS_KANAL %d - Router fest auf %d stellen "
+                      "oder CS_KANAL aendern und Fahrzeuge neu flashen\n", WiFi.channel(), CS_KANAL, CS_KANAL);
+    }
+  }
+  MDNS.begin("carsystem");
   esp_now_init();
-  esp_now_peer_info_t peer = {}; memcpy(peer.peer_addr, BROADCAST, 6); peer.channel = CS_KANAL; peer.ifidx = WIFI_IF_AP; peer.encrypt = false;
+  esp_now_peer_info_t peer = {}; memcpy(peer.peer_addr, BROADCAST, 6); peer.channel = 0; peer.ifidx = WIFI_IF_AP; peer.encrypt = false;
   esp_now_add_peer(&peer);
   esp_now_register_recv_cb(empfangen);
   server.on("/", []() { server.send_P(200, "text/html", SEITE); });

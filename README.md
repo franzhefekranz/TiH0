@@ -112,12 +112,24 @@ wird ein Modell nach Änderungen in der Tabelle `parameter` neu erzeugt.
 - Antrieb 28BYJ-48 mit ULN2003, Ritzel 12 Z. auf Zahnrad 40 Z., Kugellager 623ZZ, Nullpunkt über Hall-Sensor A3144
 - Bühne und Abgänge passen zum **Märklin C-Gleis** (24088 + 24071 auf der Bühne, Teilung 15°)
 - Schaltplan, Stückliste und Einbau: [`docs/Drehscheibe_Schaltplan_Stueckliste.pdf`](docs/Drehscheibe_Schaltplan_Stueckliste.pdf)
-- Steuerung: in **[TiRail](https://github.com/franzhefekranz/TiRail)** eingebaut, sobald [Pull-Request #1](https://github.com/franzhefekranz/TiRail/pull/1) übernommen ist (Eintrag `turntables` in `config.json`,
+- Steuerung: in **[TiRail](https://github.com/franzhefekranz/TiRail)** eingebaut (Eintrag `turntables` in `config.json`,
   Bedienung im Browser und über Magnetartikel-Adressen wie die Märklin-Drehscheibe 7686).
   Ohne TiRail: [`steuerung/drehscheibe_steuerung.py`](steuerung/drehscheibe_steuerung.py) mit CAN (`--can can0`) oder can2lan/UDP
 - Anschluss: ULN2003 IN1–IN4 an GPIO 5, 12, 13, 19, Hall-Sensor an GPIO 26
 
 Weitere Steuerskripte in `steuerung/`: Seilbahn (Endschalter, Wechselbetrieb) und Riesenrad (Dauer-/Taktbetrieb).
+
+## Steuerung der Funktionsmodelle in TiRail
+
+Alle Funktionsmodelle lassen sich in **[TiRail](https://github.com/franzhefekranz/TiRail)** steuern: Schiebebühne,
+Klappbrücke, Lokschuppentore, Bahnübergang, Dreh-, Portal- und Brückenkran, Förderband, Kettenkarussell, Riesenrad,
+Standseilbahn, Seilbahn, Ampelkreuzung und Leuchtturm direkt am Pi, Schaufelradbagger, Containerbrücke und
+Car-System über WLAN. Bedienung im Browser, im Qt-Programm und über Märklin-Magnetartikel; der Bahnübergang schließt
+über die Melder von TiRail. Beispiel mit allen Modellen und einer Belegung ohne Doppelbelegung:
+[`examples/tih0_zubehoer.json`](https://github.com/franzhefekranz/TiRail/blob/main/examples/tih0_zubehoer.json),
+Beschreibung: [`docs/zubehoer.md`](https://github.com/franzhefekranz/TiRail/blob/main/docs/zubehoer.md).
+Für die WLAN-Geräte in den Sketches `WLAN_SSID` und `WLAN_PASS` eintragen.
+Die Skripte in `steuerung/` bleiben für den Betrieb ohne TiRail.
 
 ## Standseilbahn
 

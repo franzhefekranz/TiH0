@@ -13,14 +13,19 @@
     Tasten fuer Portal, Katze, Hub (gedrueckt halten), Magnet an/aus, Referenzfahrt,
     Positionen speichern (P1..P6) und "Umschlag": Container von Position A holen und auf B absetzen.
   Schnittstelle: /fahre?achse=portal|katze|hub&mm=<Ziel>  /magnet?an=0|1  /umschlag?von=1&nach=2  /status
+  TiRail: Mit WLAN_SSID wird die Bruecke zusaetzlich Teil des Heimnetzes (http://containerbruecke.local),
+          dann bedient TiRail sie mit (Zubehoer-Art "esp32", profile "containerbruecke").
   Arduino IDE: Board "ESP32 Dev Module", ESP32-Core 3.x (Preferences fuer die gespeicherten Positionen)
 */
 #include <WiFi.h>
 #include <WebServer.h>
+#include <ESPmDNS.h>
 #include <Preferences.h>
 
 const char* AP_SSID = "TiH0-Containerbruecke";
 const char* AP_PASS = "spreader40";
+const char* WLAN_SSID = "";               // Heimnetz fuer TiRail; leer = nur eigenes Netz
+const char* WLAN_PASS = "";
 
 struct Achse {
   const char* name; int pins[4]; int hall; float schritte_je_mm; float max_mm; int richtung;
@@ -104,7 +109,14 @@ void setup() {
   pinMode(PIN_MAGNET, OUTPUT);
   prefs.begin("cbruecke", false);
   for (int i = 0; i < 6; i++) for (int k = 0; k < 3; k++) ziele[i][k] = prefs.getFloat((String("p") + i + k).c_str(), 20.0 * (i + 1) * (k < 2));
+  WiFi.mode(strlen(WLAN_SSID) ? WIFI_AP_STA : WIFI_AP);
   WiFi.softAP(AP_SSID, AP_PASS);
+  if (strlen(WLAN_SSID)) {
+    WiFi.begin(WLAN_SSID, WLAN_PASS);
+    for (int i = 0; i < 40 && WiFi.status() != WL_CONNECTED; i++) delay(250);
+    if (WiFi.status() == WL_CONNECTED) Serial.printf("Heimnetz: http://%s\n", WiFi.localIP().toString().c_str());
+  }
+  MDNS.begin("containerbruecke");
   server.on("/", []() { server.send_P(200, "text/html", SEITE); });
   server.on("/tipp", []() { tippAchse = server.arg("a").toInt(); tippRichtung = server.arg("r").toInt(); tippZeit = millis(); server.send(200, "text/plain", "ok"); });
   server.on("/magnet", []() { magnet = server.arg("an").toInt(); digitalWrite(PIN_MAGNET, magnet); server.send(200, "text/plain", "ok"); });
