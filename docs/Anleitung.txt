@@ -769,13 +769,17 @@ NEU: SCHAUFELRADBAGGER MIT ESP32 (Stand 27.12.2026)
 ===================================================
 Kompakter Tagebau-Schaufelradbagger (Parameter SRB): Raupenfahrwerk 92 mm, Schaufelrad 78 mm
 (10 echte Schaufeln: Seitenwaende in den beiden Radscheiben, je Schaufel Ruecken und Schneide mit 4 Zaehnen,
-Radbreite 12 mm, Nabe aus Scheiben; Parameter SRB_PROFIL, SRB_RUECKEN, SRB_SCHNEIDE), Schaufelradausleger 130 mm mit Bandabdeckung, Mast mit Abspannung, Gegengewicht,
-Fuehrerhaus, Abwurfband 110 mm mit beweglichem Gurt.
+Radbreite 12 mm, Nabe aus Scheiben; Parameter SRB_PROFIL, SRB_RUECKEN, SRB_SCHNEIDE), Schaufelradausleger 130 mm (12,5 Grad geneigt,
+Drehpunkt 34 mm ueber der Drehbuehne) mit Auslegerband, Mast mit Abspannung, Gegengewicht, Fuehrerhaus, Abwurfband 150 mm mit beweglichem Gurt.
+  Materialweg wie beim Vorbild: Die Schaufeln entleeren sich oben ueber eine Schurre auf das Auslegerband (Attrappe, ohne Motor).
+    Am Auslegerende vor den Boecken faellt das Material in die Uebergabe (Trichter mit Rutsche) und rutscht seitlich auf das
+    Abwurfband. Das Abwurfband beginnt deshalb vorn neben dem Ausleger und laeuft neben dem Maschinenhaus nach hinten;
+    die Drehbuehne ist auf dieser Seite nach vorn verlaengert. Parameter: bock_h, band_x, band_y, band_z, srb_schurre(), srb_uebergabe().
   Fahren: Raupenattrappe aussen; innen je Seite ein angetriebenes Rad (N20 mit D-Welle im Rad,
     links vorn, rechts hinten) und ein Laufrad auf M3. Lenken durch unterschiedliche Geschwindigkeit.
   Drehen: SG90 im Unterbau mit Zahnraedern 24:24 auf das 4-mm-Messingrohr (+-90 Grad).
   Schaufelrad: N20 steckt quer durch die Auslegerspitze (Motorplatte 3 mm), Rad direkt auf der Welle.
-  Abwurfband: wie beim Steinbruch (Textilband 10 mm, N20 an der Kopftrommel).
+  Abwurfband: wie beim Steinbruch (Textilband 10 mm, N20 an der Kopftrommel am hinteren, oberen Ende).
   Elektronik im Maschinenhaus (dreht mit, wirkt als Gegengewicht):
     - 2S LiPo 7,4 V ca. 800 mAh (55 x 30 x 13 mm) auf dem Boden, Schalter, Ladebuchse (Balancer)
     - auf dem Elektronikboden: ESP32 DevKit, 2 x DRV8833, Step-down 5 V (ESP32 und SG90)

@@ -6983,10 +6983,13 @@ def ach_brueckenkran(t):
     ach_drehwerk(t, "Katzdrehwerk", p["pos"], p["katze"], bh["z0"])
 
 # ---------- Schaufelradbagger (Tagebau), fahrbar, Akku, WLAN-Steuerung mit ESP32 ----------
-SRB = dict(Ri=24.0, bw=6.0, lr=92.0, xr=36.0, rr=9.0, z0=38.0, ausleger=130.0, winkel=-8.0, rad=34.0, schaufeln=10,
-           band_L=110.0, band_w=12.0, drehung=0.0)
+SRB = dict(Ri=24.0, bw=6.0, lr=92.0, xr=36.0, rr=9.0, z0=38.0, ausleger=130.0, winkel=-12.5, rad=34.0, schaufeln=10,
+           band_L=150.0, band_w=12.0, drehung=0.0, bock_h=34.0, band_x=32.0, band_y=36.0, band_z=4.5)
 # Ri = Innenseite der Raupen, bw = Radbreite, xr = Radabstand von der Mitte, rr = Radradius (Antrieb N20),
 # z0 = Oberkante Unterbau-Deck, ausleger/winkel = Schaufelradausleger, rad = Schaufelradradius
+# Materialweg wie beim Vorbild: Schaufeln -> Schurre -> Auslegerband -> Uebergabe an der Drehachse -> Abwurfband.
+# bock_h = Hoehe des Ausleger-Drehpunkts ueber der Drehbuehne; band_x/y/z = Umlenktrommel des Abwurfbands
+# (unter der Uebergabe, z ueber der Drehbuehne), der N20 sitzt wie bisher an der Kopftrommel am hinteren Ende.
 
 SRB_BS = 12.0                                          # Breite des Schaufelrads (Abstand der Radscheiben aussen)
 SRB_PROFIL = [(26, -6), (30, -7.8), (34.5, -7.2), (37.8, -4.2), (39.0, 0.0), (38.6, 3.2), (30, 3.2), (26, 1.5)]   # Schaufel-Seitenwand (radial, tangential)
@@ -7001,9 +7004,24 @@ def srb_p():
     p["zd"] = p["z0"] + T                              # Unterkante Drehbuehne (Anlaufscheibe darunter)
     p["zo"] = p["zd"] + ta                             # Oberkante Drehbuehne
     a = math.radians(p["winkel"]); p["dir"] = (math.cos(a), math.sin(a)); p["perp"] = (-math.sin(a), math.cos(a))
-    p["xa"], p["za"] = 14.0, p["zo"] + 24.0           # Fusspunkt Schaufelradausleger (Bolzen im Bock)
+    p["xa"], p["za"] = 14.0, p["zo"] + p["bock_h"]    # Fusspunkt Schaufelradausleger (Bolzen im Bock)
     p["ys"] = 8.0; p["xs"] = -math.sqrt(24.0 ** 2 - p["ys"] ** 2)   # SG90-Welle (24 mm von der Drehachse)
     return p
+
+def srb_ausleger(p, s, n, y):
+    """Punkt im Ausleger: s entlang, n senkrecht (nach oben), y quer -> Welt."""
+    dx, dz = p["dir"]; px, pz = p["perp"]
+    return (p["xa"] + s * dx + n * px, y, p["za"] + s * dz + n * pz)
+
+def srb_schurre(p):
+    """Schurre vom Schaufelrad aufs Auslegerband: oberes und unteres Ende (s, n), Breite, Wandhoehe."""
+    L = p["ausleger"]
+    return (L - 13.0, 21.0), (L - 37.0, 5.5), 12.0, 5.0
+
+def srb_uebergabe(p):
+    """Uebergabeschurre unter dem Auslegerende zum Abwurfband: x-Bereich, y von/bis, z oben/unten (absolut)."""
+    zo = p["zo"]
+    return (26.0, 38.0), (-6.0, p["band_y"]), (zo + p["bock_h"] - 14.5, zo + p["band_z"] + 5.5), zo + p["bock_h"] - 11.5
 
 def schaufelradbagger():
     p = srb_p(); ta = TA(); t = []; Ri, bw, lr, rr = p["Ri"], p["bw"], p["lr"], p["rr"]
@@ -7036,13 +7054,14 @@ def schaufelradbagger():
     sr.outer = affinity.rotate(sr.outer, best[1], origin=(0, 0)); t.append(trag(sr))       # Zahn in Luecke
     # Oberbau
     t.append(Teil("Oberbau - Anlaufscheibe", Point(0, 0).buffer(6, 32)))
-    t.append(trag(Teil("Oberbau - Drehbuehne", box(-62, -24, 42, 24).union(box(-58, 0, -36, 48)), [], [[(x, -23), (x, 23)] for x in frange(-60, 40, 3)])))
+    t.append(trag(Teil("Oberbau - Drehbuehne", box(-62, -24, 42, 24).union(box(-58, 0, 42, 48)), [], [[(x, -23), (x, 47)] for x in frange(-60, 40, 3)])))
     t += gebaeude("Maschinenhaus", 62, 44, 34, 0, "blech", "blech",
                   reihe(62, 4, 7, 22, 6, cols=2, rows=1), reihe(62, 4, 7, 22, 6, cols=2, rows=1),
                   [oeffnung(22, 0, 8, 16, "tuer")], [oeffnung(22, 22, 14, 6, cols=2, rows=1)], ueberstand=1.0, boden=False)
     t.append(Teil("Oberbau - Elektronikboden", box(0, 0, 62 - 2 * T - 0.4, 44 - 2 * T - 0.4), [box(4, 4, 12, 10)]))
+    hb = p["bock_h"]
     for k in (1, 2):
-        g = box(0, 0, 22, 26).union(Point(11, 24).buffer(6, 32)).intersection(box(0, 0, 22, 30))
+        g = box(0, 0, 22, hb + 2).union(Point(11, hb).buffer(6, 32)).intersection(box(0, 0, 22, hb + 6))
         t.append(trag(Teil(f"Ausleger - Bock {k}", g)))
     # Schaufelradausleger: zwei Gitterstaebe, an der Spitze voll (Motor N20 quer durch)
     L, b = p["ausleger"], 12.0
@@ -7053,7 +7072,18 @@ def schaufelradbagger():
         if k == 2: s.holes.append(box(-6.1, L - 9 - 5.1, 6.1, L - 9 + 5.1))     # N20 steckt durch
         t.append(s)
     for j in range(1, 5): t.append(Teil(f"Ausleger - Steg {j}", box(-9 + T + 0.05, -b / 2 + 2, 9 - T - 0.05, b / 2 - 2)))
-    t.append(Teil("Ausleger - Bandabdeckung", box(0, 0, L - 30, 18 - 2 * T - 0.4), [], [[(x, 1), (x, 18 - 2 * T - 1.4)] for x in frange(3, L - 32, 4)]))
+    lb = L - 22 - 16                                                          # Auslegerband von s = 16 (Uebergabe) bis L - 22
+    t.append(Teil("Ausleger - Auslegerband", box(0, 0, lb, 18 - 2 * T - 0.4), [], [[(x, 1), (x, 18 - 2 * T - 1.4)] for x in frange(3, lb - 2, 4)]))
+    (s1, n1), (s2, n2), bs, hw = srb_schurre(p); ls = math.hypot(s1 - s2, n1 - n2)
+    t.append(Teil("Schurre - Boden", box(0, -bs / 2, ls, bs / 2)))
+    for k in (1, 2): t.append(Teil(f"Schurre - Wand {k}", box(0, 0, ls, hw)))
+    t.append(Teil("Schurre - Rueckwand", box(-bs / 2 - T, 0, bs / 2 + T, hw + 2)))
+    # Uebergabeschurre (Trichter unter dem Auslegerende, Rutsche zum Abwurfband)
+    (xu0, xu1), (yu0, yu1), (zu0, zu1), ztop = srb_uebergabe(p); lu = math.hypot(yu1 - yu0, zu0 - zu1)
+    t.append(Teil("Uebergabe - Rutsche", box(0, 0, lu, xu1 - xu0 - 2 * T)))
+    for k in (1, 2):
+        t.append(Teil(f"Uebergabe - Wand {k}", Polygon([(yu0, zu0 - T), (yu1, zu1 - T), (yu1, zu1 + 5), (yu0, ztop)])))
+    t.append(Teil("Uebergabe - Rueckwand", box(0, 0, xu1 - xu0 - 2 * T, ztop - zu0 + T)))
     t.append(trag(Teil("Ausleger - Motorplatte", box(0, 0, 18, 16), [box(9 - 6.1, 8 - 5.1, 9 + 6.1, 8 + 5.1).buffer(0)] if False else
                        [Point(9, 8).buffer(2.0, 20), Point(9 - 4.5, 8).buffer(0.9, 12), Point(9 + 4.5, 8).buffer(0.9, 12)])))
     # Schaufelrad: zwei Radscheiben mit den Seitenwaenden der Schaufeln, dazwischen Nabe; je Schaufel Ruecken und Schneide mit Zaehnen
@@ -7085,9 +7115,19 @@ def schaufelradbagger():
     t += gebaeude("Fuehrerhaus", 14, 12, 12, 0, "blech", "blech", [oeffnung(7, 4, 10, 6, cols=2, rows=1)], [], [oeffnung(6, 4, 8, 6)], [], ueberstand=0.8)
     # Abwurfband (beweglich, N20) nach hinten
     t += foerderband("Abwurfband", p["band_L"], 12.0, b=p["band_w"], motor=True, stuetzen=())
-    for k in (1, 2):
-        bk = trag(Teil(f"Abwurfband - Bock {k}", box(0, 0, 16, 18))); bk.keine_zinken = True; t.append(bk)     # seitlich an die Wangen geleimt
+    for nm, sb in srb_bandboecke(p):
+        for k in (1, 2):
+            bk = trag(Teil(f"Abwurfband - Bock {nm} {k}", box(0, 0, 16, srb_bandachse(p, sb + 8) - p["zo"] + 2.0)))
+            bk.keine_zinken = True; t.append(bk)                                       # seitlich an die Wangen geleimt
     return t
+
+def srb_bandachse(p, s):
+    """Hoehe der Abwurfband-Trommelachse (absolut) im Abstand s von der Umlenktrommel."""
+    return p["zo"] + p["band_z"] + s * math.sin(math.radians(12.0))
+
+def srb_bandboecke(p):
+    """Boecke unter dem Abwurfband: Name, Abstand des Bockanfangs von der Umlenktrommel."""
+    return (("vorn", 12.0), ("hinten", p["band_x"] + 40.0))
 
 def lay_schaufelradbagger(t):
     p = srb_p(); ta = TA(); Ri, bw, lr, rr, z0 = p["Ri"], p["bw"], p["lr"], p["rr"], p["z0"]; hk = z0 - ta - 2.0
@@ -7129,9 +7169,31 @@ def lay_schaufelradbagger(t):
     for j, c in enumerate((22.0, 50.0, 78.0, 100.0), 1):
         for q in finde(t, f"Ausleger - Steg {j}"):
             setze(q, lambda u, v, c=c: (xa + c * dx + v * px, u, za + c * dz + v * pz), (dx, 0, dz))
-    for q in finde(t, "Ausleger - Bandabdeckung"):
+    for q in finde(t, "Ausleger - Auslegerband"):
         hb = 18 - 2 * T - 0.4
-        setze(q, lambda u, v: (xa + (8 + u) * dx + 2.5 * px, -hb / 2 + v, za + (8 + u) * dz + 2.5 * pz), (px, 0, pz))
+        setze(q, lambda u, v: (xa + (16 + u) * dx + 2.5 * px, -hb / 2 + v, za + (16 + u) * dz + 2.5 * pz), (px, 0, pz))
+    # Schurre: Boden (Unterseite auf der Linie oben -> unten), Waende seitlich, Rueckwand am oberen Ende
+    (s1, n1), (s2, n2), bs, hw = srb_schurre(p); ls = math.hypot(s1 - s2, n1 - n2)
+    es, en = (s2 - s1) / ls, (n2 - n1) / ls                     # Richtung im Ausleger (nach unten)
+    ns, nn = en, -es                                            # Normale des Bodens (nach oben)
+    if nn < 0: ns, nn = -ns, -nn
+    W = lambda s_, n_, y_: srb_ausleger(p, s_, n_, y_)
+    V = lambda vs, vn: (vs * dx + vn * px, 0.0, vs * dz + vn * pz)
+    for q in finde(t, "Schurre - Boden"):
+        setze(q, lambda u, v: W(s1 + u * es, n1 + u * en, v), V(ns, nn))
+    for k, sg in ((1, -1), (2, 1)):
+        for q in finde(t, f"Schurre - Wand {k}"):
+            setze(q, lambda u, w, sg=sg: (lambda P: (P[0], sg * (bs / 2 + T), P[2]))(W(s1 + u * es + w * ns, n1 + u * en + w * nn, 0)), (0, sg, 0))
+    for q in finde(t, "Schurre - Rueckwand"):
+        setze(q, lambda v, w: W(s1 + w * ns + 0.0, n1 + w * nn, v), V(-es, -en))
+    # Uebergabeschurre
+    (xu0, xu1), (yu0, yu1), (zu0, zu1), ztop = srb_uebergabe(p); lu = math.hypot(yu1 - yu0, zu0 - zu1)
+    ey, ez = (yu1 - yu0) / lu, (zu1 - zu0) / lu; my, mz = -ez, ey
+    for q in finde(t, "Uebergabe - Rutsche"):
+        setze(q, lambda u, v: (xu0 + T + v, yu0 + u * ey, zu0 + u * ez), (0, my, mz))
+    for k, xx, sx in ((1, xu0, -1), (2, xu1, 1)):
+        for q in finde(t, f"Uebergabe - Wand {k}"): setze(q, lambda a, b, xx=xx: (xx, a, b), (sx, 0, 0))
+    for q in finde(t, "Uebergabe - Rueckwand"): setze(q, lambda a, b: (xu0 + T + a, yu0, zu0 - T + b), (0, -1, 0))
     cm = L - 9                                                           # Motorachse N20 (quer, y)
     xm, zm = xa + cm * dx, za + cm * dz
     for q in finde(t, "Ausleger - Motorplatte"):
@@ -7164,7 +7226,7 @@ def lay_schaufelradbagger(t):
         for q in finde(t, f"Mast - Stab {k}"): setze(q, lambda u, w, sg=sg: (-6 + u - w * 0.25, sg * 8.0, zt + w), (0, sg, 0))
     xk, zk = -6 - 70 * 0.25, zt + 70
     for q in finde(t, "Mast - Kopf"): setze(q, lambda a, b: (xk + a, b, zk), (0, 0, 1))
-    t.append(seil("Abspannung Ausleger 1", (xk + 5, 0, zk), (xm - 4, 0, zm + 6)))
+    t.append(seil("Abspannung Ausleger 1", (xk + 5, 0, zk), (xm - 4, 0, zm + 6)))     # unter der Schurre an der Spitze
     t.append(seil("Abspannung Ausleger 2", (xk + 5, 0, zk), (xa + 60 * dx, 0, za + 60 * dz + 6)))
     # Gegengewichtsausleger vom Maschinenhausdach nach hinten
     for k, sg in ((1, -1), (2, 1)):
@@ -7174,12 +7236,14 @@ def lay_schaufelradbagger(t):
         for q in finde(t, f"Gegengewicht - Kasten {j}"): setze(q, lambda a, b, j=j: (xg + 2 - (j - 1) * T, -9 + a, zt + 42 * 0.15 - 22 + b), (-1, 0, 0))
     t.append(seil("Abspannung Gegengewicht", (xk - 5, 0, zk), (xg, 0, zt + 4 + 42 * 0.15 + 4)))
     platziere(gruppe(t, "Fuehrerhaus"), 27, -24, zo)
-    # Abwurfband nach hinten (in der Ansicht unter dem Gegengewicht)
-    yb = 36.0; zb_ = zo + 12.0
-    lay_foerderband(t, "Abwurfband", -40.0, yb, zb_, 180, p["band_L"], 12.0, b=p["band_w"], motor=True, stuetzen=())
-    for k, sg in ((1, -1), (2, 1)):
-        yy = yb + sg * (p["band_w"] / 2 + 0.3 + T + ta + 0.2)
-        for q in finde(t, f"Abwurfband - Bock {k}"): setze(q, lambda a, b, yy=yy: (-56 + a, yy, zo + b), (0, 1 if yy > yb else -1, 0))
+    # Abwurfband: beginnt vorn unter der Uebergabe, laeuft neben dem Maschinenhaus nach hinten
+    yb = p["band_y"]; zb_ = zo + p["band_z"]; xb = p["band_x"]
+    lay_foerderband(t, "Abwurfband", xb, yb, zb_, 180, p["band_L"], 12.0, b=p["band_w"], motor=True, stuetzen=())
+    for nm, sb in srb_bandboecke(p):
+        for k, sg in ((1, -1), (2, 1)):
+            yy = yb + sg * (p["band_w"] / 2 + 0.3 + T + ta + 0.2)
+            for q in finde(t, f"Abwurfband - Bock {nm} {k}"):
+                setze(q, lambda a, b, yy=yy, sb=sb: (xb - sb - 16 + a, yy, zo + b), (0, 1 if yy > yb else -1, 0))
 
 def ach_schaufelradbagger(t):
     p = srb_p(); ta = TA(); z1 = p["zo"] + 4.0; z0_ = p["zsp"] - 0.5

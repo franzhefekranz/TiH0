@@ -1429,18 +1429,18 @@ Bei beleuchteten Gebaeuden alle Innenseiten erst schwarz, dann weiss oder hellgr
 
 ## Schaufelradbagger
 
-128 Laserteile. Kaufteile (siehe Stueckliste/3D-Ansicht): SG90, Servo.
+138 Laserteile. Kaufteile (siehe Stueckliste/3D-Ansicht): SG90, Servo.
 
-**Aus 3 mm Sperrholz** (Platten `_Sperrholz_3mm`): Abwurfband - Bock, Abwurfband - Motorplatte, Ausleger - Bock, Ausleger - Motorplatte, Drehwerk - Drehkranz, Drehwerk - Servorad, Oberbau - Drehbuehne, Raupe links - Motorhalter, Raupe rechts - Motorhalter, Unterbau - Deck, Unterbau - Servoplatte.
+**Aus 3 mm Sperrholz** (Platten `_Sperrholz_3mm`): Abwurfband - Bock hinten, Abwurfband - Bock vorn, Abwurfband - Motorplatte, Ausleger - Bock, Ausleger - Motorplatte, Drehwerk - Drehkranz, Drehwerk - Servorad, Oberbau - Drehbuehne, Raupe links - Motorhalter, Raupe rechts - Motorhalter, Unterbau - Deck, Unterbau - Servoplatte.
 
-**Bei 1,5 mm Finnkarton besser aus Sperrholz** (Platten `_Sperrholz_1.5mm`): Ausleger - Bandabdeckung, Ausleger - Gurt, Ausleger - Steg, Gegengewicht - Ausleger, Mast - Kopf, Mast - Stab.
+**Bei 1,5 mm Finnkarton besser aus Sperrholz** (Platten `_Sperrholz_1.5mm`): Ausleger - Auslegerband, Ausleger - Gurt, Ausleger - Steg, Gegengewicht - Ausleger, Mast - Kopf, Mast - Stab.
 
 ### Bauschritte
 
 1. **Grundplatte / Unterbau:** Boden- bzw. Grundplatte oder Unterbau (Pfeiler, Fahrbahn) aufbauen. Sie ist die Lehre fuer alles andere: Waende in die Schlitze stecken, noch nicht leimen.  
-   Teile: Unterbau - Boden, Fuehrerhaus - Bodenplatte.
+   Teile: Unterbau - Boden, Schurre - Boden, Fuehrerhaus - Bodenplatte.
 2. **Waende:** Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.  
-   Teile: Unterbau - Stirnwand vorn, Unterbau - Stirnwand hinten, Maschinenhaus - Traufwand A, Maschinenhaus - Traufwand B, Maschinenhaus - Giebel A, Maschinenhaus - Giebel B, Fuehrerhaus - Traufwand A, Fuehrerhaus - Traufwand B, Fuehrerhaus - Giebel A, Fuehrerhaus - Giebel B.
+   Teile: Unterbau - Stirnwand vorn, Unterbau - Stirnwand hinten, Maschinenhaus - Traufwand A, Maschinenhaus - Traufwand B, Maschinenhaus - Giebel A, Maschinenhaus - Giebel B, Schurre - Wand, Schurre - Rueckwand, Uebergabe - Wand, Uebergabe - Rueckwand und 4 weitere.
 3. **Dach:** Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.  
    Teile: Maschinenhaus - Dach, Fuehrerhaus - Dach.
 4. **Fenster und Tueren:** Fensterrahmen und Tueren von aussen in die Oeffnungen kleben. Vorher die Rueckseite mit Klarsichtfolie (Fensterglas) bekleben, wenn gewuenscht.  
@@ -1450,7 +1450,7 @@ Bei beleuchteten Gebaeuden alle Innenseiten erst schwarz, dann weiss oder hellgr
 6. **Mechanik:** Bewegliche Teile zuletzt und ohne Leim an den Lagerstellen einbauen (siehe Funktionshinweise unten).  
    Teile: Raupe links - Rad Antrieb, Raupe links - Rad Lauf, Raupe links - Motorhalter, Raupe rechts - Rad Antrieb, Raupe rechts - Rad Lauf, Raupe rechts - Motorhalter, Unterbau - Servoplatte, Drehwerk - Servorad, Ausleger - Motorplatte, Schaufelrad - Scheibe und 3 weitere.
 7. **Zubehoer:** Restliche Teile anbauen.  
-   Teile: Raupe links - aussen, Raupe links - innen, Raupe rechts - aussen, Raupe rechts - innen, Unterbau - Deck, Drehwerk - Drehkranz, Oberbau - Anlaufscheibe, Oberbau - Drehbuehne, Oberbau - Elektronikboden, Ausleger - Bock und 12 weitere.
+   Teile: Raupe links - aussen, Raupe links - innen, Raupe rechts - aussen, Raupe rechts - innen, Unterbau - Deck, Drehwerk - Drehkranz, Oberbau - Anlaufscheibe, Oberbau - Drehbuehne, Oberbau - Elektronikboden, Ausleger - Bock und 14 weitere.
 
 ### Funktionshinweise
 
