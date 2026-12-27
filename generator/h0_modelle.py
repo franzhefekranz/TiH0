@@ -1217,6 +1217,13 @@ def lay_portalkran(t):
 
 CONTAINER = [(1, 20), (2, 20), (3, 20), (4, 20), (5, 40), (6, 40)]
 
+def container_haftmarke(teile):
+    """Markierung in der Dachmitte: Stahl-Unterlegscheibe M4 fuer den Haftmagneten des Spreaders (Containerbruecke)."""
+    for p in teile:
+        if p.name.endswith("Dach"):
+            x0, y0, x1, y1 = p.outer.bounds; c = Point((x0 + x1) / 2, (y0 + y1) / 2)
+            p.engrave = p.engrave + [list(c.buffer(4.5, 24).exterior.coords), list(c.buffer(2.2, 16).exterior.coords)]
+
 def container():
     t = []
     for nr, ft in CONTAINER:
@@ -1229,6 +1236,7 @@ def container():
                 p.engrave += [list(box(T + 0.6, 0.6, m - 0.2, H - 0.6).exterior.coords), list(box(m + 0.2, 0.6, B - T - 0.6, H - 0.6).exterior.coords)]
                 for x in (B * 0.18, B * 0.36, B * 0.64, B * 0.82):
                     p.engrave.append([(x, 1.2), (x, H - 1.2)])
+        container_haftmarke(c)
         t += c
     return t
 
@@ -7517,10 +7525,144 @@ def lay_cs_pkw(t, name, x0, y0):
 def lay_cs_pkws(t):
     lay_cs_pkw(t, "Limousine", 0.0, 0.0); lay_cs_pkw(t, "Kombi", 0.0, 32.0); lay_cs_pkw(t, "Transporter", 0.0, 64.0)
 
+# ---------- Containerbruecke (Ship-to-Shore-Kran) fuer die Container-Modelle ----------
+# Portal faehrt auf der Kaimauer (Schienen y = +-R) in x, Katze auf dem Ausleger in y, Spreader mit Haftmagnet.
+# Container brauchen dafuer eine Stahl-Unterlegscheibe (M4) in der Dachmitte (Markierung im Container-Modell).
+CB = dict(R=60.0, Wf=56.0, hb=150.0, see=160.0, land=50.0, Rk=16.0, pos=150.0, katze=-110.0, hub=70.0, bahn=320.0)
+# hb = Unterkante Ausleger ueber der Kaischiene, see/land = Ausladung wasser-/landseitig, Rk = halber Abstand der Auslegertraeger
+
+def cb_seile():
+    """x-Lage der beiden Hubseile (Mitte der Trommelkerne) relativ zur Katzenmitte."""
+    ta = TA(); return (-15.0 + ta + 1.5 * T, 15.0 - 0.3 - 1.5 * T)
+
+def cb_h():
+    p = CB; h = fw_hoehen(); ta = TA()
+    zft = p["hb"]                                   # Oberkante Portalrahmen = Unterkante Auslegertraeger
+    zg = zft + 14.0                                 # Oberkante Auslegertraeger = Unterkante Katzschiene
+    zkt = zg + h["top"]                             # Oberkante Katzfahrwerk
+    y0 = -p["R"] - p["see"]; y1 = p["R"] + p["land"]
+    return dict(zft=zft, zg=zg, zkt=zkt, y0=y0, y1=y1, Lb=y1 - y0, ya=y0 + 10.0, bahn_k=(p["R"] + 10) - (y0 + 10))
+
+def containerbruecke():
+    p = CB; R, Rk = p["R"], p["Rk"]; ta = TA(); h = fw_hoehen(); ch = cb_h(); t = []
+    for s in (1, 2): t.append(Teil(f"Kranschiene {s}", box(0, 0, p["bahn"], 4.0), [], [[(x, 0.6), (x, 3.4)] for x in frange(5, p["bahn"] - 2, 6)]))
+    t += fahrwerk("Portalfahrwerk", R)
+    Sp = 2 * (R + 2.5 + ta); Hf = ch["zft"] - h["top"]
+    for k in (1, 2):
+        g = box(0, 0, Sp, Hf).difference(box(22, -1, Sp - 10, Hf - 16))
+        g = g.difference(unary_union([box(5, y, 17, y + 14) for y in frange(6, Hf - 30, 20)]))
+        t.append(Teil(f"Portal - Rahmen {k}", g, [], [[(22, Hf - 8), (Sp - 10, Hf - 8)]]))
+    for k in (1, 2): t.append(blechtraeger(f"Portal - Quertraeger {k}", p["Wf"] - 2 * T - 2 * T, 12.0))
+    for k in (1, 2):
+        t.append(fw_traeger(f"Ausleger - Traeger {k}", ch["Lb"], 14.0, gurt=1.6, stab=1.1, end=2.5))
+        t.append(Teil(f"Ausleger - Katzschiene {k}", box(0, 0, ch["Lb"] - 4, 4.0)))
+    for k in (1, 2): t.append(Teil(f"Ausleger - Endplatte {k}", box(0, 0, 2 * Rk - T, 32.0)))
+    t.append(Teil("Ausleger - Maschinenhausboden", box(0, 0, 2 * Rk + 14, p["land"] - 6)))
+    t += gebaeude("Maschinenhaus", p["land"] - 8, 2 * Rk + 10, 22, 0, "blech", "blech", [oeffnung(15, 10, 14, 6, cols=2, rows=1)], [],
+                  [oeffnung(10, 0, 6, 14, "tuer")], [], ueberstand=1.0, boden=False)
+    t += fahrwerk("Katzfahrwerk", Rk)
+    # Katze: Deck mit Hubwerk (28BYJ-48, Zahnraeder 12:24, Seiltrommel mit zwei Seilbahnen)
+    ld = 60.0
+    t.append(trag(Teil("Katze - Deck", box(-Rk - 6, -28, Rk + 6, 32), [Point(x, 20).buffer(1.5, 16) for x in cb_seile()] + [box(-6.5, 18, -0.5, 22.5)])))
+    for k in (1, 2): t.append(trag(Teil(f"Hubwerk - Lagerwange {k}", box(0, 0, 24, 16))))     # Bohrung setzt die Trommelachse
+    for nm, r in (("Bord 1", 7.0), ("Kern 1", 4.0), ("Bord 2", 7.0), ("Bord 3", 7.0), ("Kern 2", 4.0), ("Bord 4", 7.0)):
+        t.append(Teil(f"Hubwerk - Trommel {nm}", Point(0, 0).buffer(r, 40), [Point(0, 0).buffer(1.5, 16)]))
+    t.append(trag(zahnrad("Hubwerk - Zahnrad", 24, 1.0, 3.0)))
+    rz = zahnrad("Hubwerk - Ritzel", 12, 1.0, 3.0); rz.outer = affinity.rotate(rz.outer, 15.0, origin=(0, 0))
+    rz.holes = [Point(0, 0).buffer(2.55, 32).intersection(box(-1.55, -5, 1.55, 5))]; t.append(trag(rz))
+    mo = SBU["motor"]
+    t.append(trag(Teil("Hubwerk - Motorplatte", box(0, 0, 58, 34),
+                       [Point(34, 10).buffer(mo["bund"] / 2 + 0.3, 40), Point(34 - 17.5, 18).buffer(mo["loch"] / 2, 24), Point(34 + 17.5, 18).buffer(mo["loch"] / 2, 24)])))
+    t.append(Teil("Hubwerk - Sensorarm", box(0, 0, 5, 66), [box(1, 1.5, 4, 4)]))
+    # Spreader (40 ft) mit Haftmagnet in der Mitte
+    Ls = mm(12192); Bs = mm(2438) - 2
+    for k in (1, 2): t.append(Teil(f"Spreader - Laengstraeger {k}", box(0, 0, Ls, 6.0), [], [[(x, 1), (x, 5)] for x in frange(6, Ls - 4, 12)]))
+    for k in range(1, 5): t.append(Teil(f"Spreader - Quertraeger {k}", box(0, 0, Bs - 2 * T, 6.0)))
+    t.append(Teil("Spreader - Kopfplatte", box(-16, -Bs / 2, 16, Bs / 2), [Point(x, 0).buffer(0.8, 12) for x in cb_seile()] + [Point(0, 0).buffer(1.6, 16), Point(-3.5, 0).buffer(1.55, 16)]))
+    for j in range(1, 3): t.append(Teil(f"Spreader - Magnetring {j}", Point(0, 0).buffer(12, 48), [Point(0, 0).buffer(10.2, 48)]))
+    for k in range(1, 5):
+        t.append(Teil(f"Spreader - Fuehrung {k}", Polygon([(0, 0), (4, 0), (4, 6), (0, 9)])))      # Flipper an den Ecken (40 ft)
+    # Beispiel-Container am Spreader
+    c = gebaeude("Beispielcontainer", mm(12192), mm(2438), mm(2591) - 2 * T, 0, "blech", "glatt", [], [], [], [], ueberstand=0)
+    container_haftmarke(c); t += c
+    return t
+
+def lay_containerbruecke(t):
+    p = CB; R, Rk, pos = p["R"], p["Rk"], p["pos"]; ta = TA(); h = fw_hoehen(); ch = cb_h()
+    for s, y in ((1, -R - 2.5), (2, R - 1.5)):
+        for q in finde(t, f"Kranschiene {s}"): setze(q, lambda a, b, y=y: (a, y + b, 0.0), (0, 0, 1))
+    lay_fahrwerk(t, "Portalfahrwerk", R, 0.0, 0.0, 0.0, 0, pos, p["bahn"])
+    Sp = 2 * (R + 2.5 + ta); xf = p["Wf"] / 2 - T
+    for k, sx in ((1, -1), (2, 1)):
+        for q in finde(t, f"Portal - Rahmen {k}"): setze(q, lambda a, b, sx=sx: (pos + sx * xf, -Sp / 2 + a, h["top"] + b), (sx, 0, 0))
+    lq = p["Wf"] - 4 * T
+    for k, y in ((1, -R + 6), (2, R + 1)):
+        for q in finde(t, f"Portal - Quertraeger {k}"):
+            if not getattr(q, "_kurz", False): q.outer = q.outer.intersection(box(-1e3, -1e3, 1e4, 12.0)); q._kurz = True
+            setze(q, lambda a, b, y=y: (pos - lq / 2 + a, y, ch["zft"] - 12 + b), (0, 1, 0))
+    for k, sx in ((1, 1), (2, -1)):
+        xg = pos + sx * (Rk + T / 2)
+        for q in finde(t, f"Ausleger - Traeger {k}"): setze(q, lambda a, b, xg=xg: (xg, ch["y0"] + a, ch["zft"] + b), (sx, 0, 0))
+        xr0 = pos + Rk - 1.5 if sx > 0 else pos - Rk - 2.5
+        for q in finde(t, f"Ausleger - Katzschiene {k}"): setze(q, lambda a, b, xr0=xr0: (xr0 + b, ch["y0"] + 2 + a, ch["zg"]), (0, 0, 1))
+    xi = pos - Rk + T / 2
+    for k, y0e in ((1, ch["y0"] + 2), (2, R + 10 - 22)):
+        for q in finde(t, f"Ausleger - Endplatte {k}"): setze(q, lambda a, b, y0e=y0e: (xi + a, y0e + b, ch["zg"] - T), (0, 0, 1))
+    ym = R + 14
+    for q in finde(t, "Ausleger - Maschinenhausboden"): setze(q, lambda a, b: (pos - Rk - 7 + a, ym + b, ch["zg"] + T), (0, 0, 1))
+    platziere(gruppe(t, "Maschinenhaus"), pos - Rk - 5, ym + 2, ch["zg"] + 2 * T)
+    yk = p["katze"]
+    lay_fahrwerk(t, "Katzfahrwerk", Rk, pos, ch["ya"], ch["zg"], 90, yk - ch["ya"], ch["bahn_k"], xs=12.0)
+    # Seildurchfuehrung in der Fussplatte A der Katze (Seil bei x = pos + 10, y = yk + 20)
+    for q in finde(t, "Katzfahrwerk - Fussplatte A"): q.holes = q.holes + [Point(20 + FW["lf"] / 2, Rk + 2.5 + ta - cb_seile()[1]).buffer(1.5, 16)]
+    zk = ch["zkt"]
+    for q in finde(t, "Katze - Deck"): setze(q, lambda a, b: (pos + a, yk + b, zk), (0, 0, 1))
+    zh = zk + ta + 10.0                                           # Trommelachse (x-Richtung)
+    for k, x in ((1, -15.0), (2, 15.0 + ta)):            # Lagerwangen aussen neben der Trommel
+        for q in finde(t, f"Hubwerk - Lagerwange {k}"): setze(q, lambda a, b, x=x: (pos + x, yk + 4 + a, zk + ta + b), (-1, 0, 0) if k == 1 else (1, 0, 0))
+    yd = yk + 16.0
+    x1 = -15.0 + ta; x2 = 15.0 - 0.3 - 3 * T                  # Beginn der beiden Seilbahnen
+    for i, (nm, x) in enumerate((("Bord 1", x1), ("Kern 1", x1 + T), ("Bord 2", x1 + 2 * T), ("Bord 3", x2), ("Kern 2", x2 + T), ("Bord 4", x2 + 2 * T))):
+        for q in finde(t, f"Hubwerk - Trommel {nm}"): setze(q, lambda a, b, x=x: (pos + x + T, yd + a, zh + b), (1, 0, 0))
+    xz = pos + 15.0 + ta + 1.0 + ta
+    for q in finde(t, "Hubwerk - Zahnrad"): setze(q, lambda a, b: (xz, yd + a, zh + b), (1, 0, 0))
+    for q in finde(t, "Hubwerk - Ritzel"): setze(q, lambda a, b: (xz, yd - 18 + a, zh + b), (1, 0, 0))
+    xmp = xz + ta + 1.0
+    for q in finde(t, "Hubwerk - Motorplatte"): setze(q, lambda a, b: (xmp, yd - 18 - 34 + a, zk + ta + b - 0.0), (1, 0, 0))
+    mo = SBU["motor"]
+    t += drehteile.stab3d("Hubwerk - Schrittmotor 28BYJ-48", (xmp, yd - 18, zh + mo["versatz"]), (xmp + mo["laenge"], yd - 18, zh + mo["versatz"]), mo["koerper"] / 2)
+    for q in finde(t, "Hubwerk - Sensorarm"): setze(q, lambda a, b: (pos - 6 + a, yk + 20, zk - 66 + b), (0, -1, 0))
+    # Spreader mit Container
+    zs = ch["zft"] - 18 - p["hub"]                               # Unterkante Spreader
+    Ls = mm(12192); Bs = mm(2438) - 2; ys = yk + 20
+    for k, sg in ((1, -1), (2, 1)):
+        for q in finde(t, f"Spreader - Laengstraeger {k}"): setze(q, lambda a, b, sg=sg: (pos - Ls / 2 + a, ys + sg * Bs / 2, zs + b), (0, sg, 0))
+    for k, x in ((1, -Ls / 2 + 6), (2, -20.0), (3, 20.0), (4, Ls / 2 - 6)):
+        for q in finde(t, f"Spreader - Quertraeger {k}"): setze(q, lambda a, b, x=x: (pos + x, ys - Bs / 2 + T + a, zs + b), (1, 0, 0))
+    for q in finde(t, "Spreader - Kopfplatte"): setze(q, lambda a, b: (pos + a, ys + b, zs + 6), (0, 0, 1))
+    t += drehteile.stab3d("Spreader - Haftmagnet 20 mm", (pos, ys, zs - 0.0), (pos, ys, zs + 6.0 - 0.01), 10.0)
+    for j in (1, 2):
+        for q in finde(t, f"Spreader - Magnetring {j}"): setze(q, lambda a, b, j=j: (pos + 8.5 * 0 + a, ys + b, zs + 6 - j * T), (0, 0, 1))
+    for k, (sx, sy) in enumerate(((-1, -1), (1, -1), (-1, 1), (1, 1)), 1):
+        for q in finde(t, f"Spreader - Fuehrung {k}"):
+            setze(q, lambda a, b, sx=sx, sy=sy: (pos + sx * (Ls / 2 + T), ys + sy * (Bs / 2 + a), zs + 6 - b), (sx, 0, 0))
+    platziere(gruppe(t, "Beispielcontainer"), pos - mm(12192) / 2, ys - mm(2438) / 2, zs - (mm(2591)) - 0.2)
+    for x in (pos + cb_seile()[0], pos + cb_seile()[1]):
+        t.append(seil(f"Hubseil {x - pos:+.0f}", (x, ys, zs + 6 + T), (x, ys, zh + 4)))
+    gleis3d(t, "Kaigleis", [(-30, 0.0, 0, 1), (p["bahn"] + 30, 0.0, 0, 1)])
+
+def ach_containerbruecke(t):
+    p = CB; ch = cb_h(); ta = TA()
+    ach_fahrwerk(t, "Portalfahrwerk", p["R"], 0.0, 0.0, 0.0, 0, p["pos"])
+    ach_fahrwerk(t, "Katzfahrwerk", p["Rk"], p["pos"], ch["ya"], ch["zg"], 90, p["katze"] - ch["ya"])
+    zh = ch["zkt"] + ta + 10.0
+    drehteile.achse(t, "Hubwerk Trommelachse", (p["pos"] - 15.0 - ta - 0.5, p["katze"] + 16.0, zh), (1, 0, 0), 30.0 + 3 * ta + 2.5, 3.0,
+                    fest=("Hubwerk - Trommel", "Hubwerk - Zahnrad"))
+
 # Teile unter der Anlagenplatte: in der Gesamtansicht ausgeblendet, eigene Detailansicht (detail/funktion_detail.py)
 UNTER_ANLAGE = {"Kettenkarussell": ("Antrieb - ", "Kettenkarussell Achse"), "Drehkran": ("Antrieb - ", "Hubseil 4", "Drehkran Rohr"), "Lokschuppen_Tore": ("Kurbel", "Achse")}
 
-LAYOUT = {"CarSystem_PKW": lay_cs_pkws, "CarSystem_Fahrbahn": lay_cs_fahrbahn, "CarSystem_Ladestation": lay_cs_ladestation, "CarSystem_Fahrzeuge": lay_cs_fahrzeuge, "Schaufelradbagger": lay_schaufelradbagger, "Portaldrehkran": lay_portaldrehkran, "Brueckenkran": lay_brueckenkran, "Freibad": lay_freibad, "Campingplatz": lay_campingplatz, "Winzerhaus": lay_winzerhaus, "Sportplatz": lay_sportplatz, "Klaeranlage": lay_klaeranlage, "Umspannwerk": lay_umspannwerk, "Steinbruch": lay_steinbruch, "Kieswerk": lay_kieswerk, "Kettenkarussell": lay_kettenkarussell, "Leuchtturm": lay_leuchtturm, "Ampelkreuzung": lay_ampelkreuzung, "Drehkran": lay_drehkran, "Klappbruecke": lay_klappbruecke, "Lokschuppen_Tore": lay_lokschuppen_tore, "Schiebebuehne": lay_schiebebuehne, "Bahnuebergang": lay_bahnuebergang, "Flussbruecke_Fachwerk": lay_fachwerkbruecke, "Haltepunkt": lay_haltepunkt, "Besandungsanlage": lay_besandung,
+LAYOUT = {"Containerbruecke": lay_containerbruecke, "CarSystem_PKW": lay_cs_pkws, "CarSystem_Fahrbahn": lay_cs_fahrbahn, "CarSystem_Ladestation": lay_cs_ladestation, "CarSystem_Fahrzeuge": lay_cs_fahrzeuge, "Schaufelradbagger": lay_schaufelradbagger, "Portaldrehkran": lay_portaldrehkran, "Brueckenkran": lay_brueckenkran, "Freibad": lay_freibad, "Campingplatz": lay_campingplatz, "Winzerhaus": lay_winzerhaus, "Sportplatz": lay_sportplatz, "Klaeranlage": lay_klaeranlage, "Umspannwerk": lay_umspannwerk, "Steinbruch": lay_steinbruch, "Kieswerk": lay_kieswerk, "Kettenkarussell": lay_kettenkarussell, "Leuchtturm": lay_leuchtturm, "Ampelkreuzung": lay_ampelkreuzung, "Drehkran": lay_drehkran, "Klappbruecke": lay_klappbruecke, "Lokschuppen_Tore": lay_lokschuppen_tore, "Schiebebuehne": lay_schiebebuehne, "Bahnuebergang": lay_bahnuebergang, "Flussbruecke_Fachwerk": lay_fachwerkbruecke, "Haltepunkt": lay_haltepunkt, "Besandungsanlage": lay_besandung,
           "Gleiswaage": lay_gleiswaage, "Bahnmeisterei": lay_bahnmeisterei,
           "Eckhaus_Gruenderzeit": lay_eckhaus, "Plattenbau": lay_plattenbau, "Reihenhauszeile": lay_reihenhaeuser,
           "Kino": lay_kino, "Hotel": lay_hotel, "Supermarkt": lay_supermarkt, "Baeckerei": lay_baeckerei,
@@ -7940,6 +8082,7 @@ MODELLE = {
     "CarSystem_Ladestation": cs_ladestation_modell,
     "CarSystem_Fahrzeuge": cs_fahrzeuge_modell,
     "CarSystem_PKW": cs_pkw_modell,
+    "Containerbruecke": containerbruecke,
     "Bahnuebergang": bahnuebergang,
     "Signalbruecke": signalbruecke,
     "Prellboecke_Gleissperren": prellboecke,
@@ -8071,7 +8214,7 @@ def ach_karussell(t):
 
 ACHSEN = {"Windrad": ach_windrad, "Wassermuehle": ach_wassermuehle, "Drehscheibe_Ringlokschuppen": ach_drehscheibe,
           "Windmuehle": ach_windmuehle, "Zeche": ach_zeche, "Schrankenposten": ach_schrankenposten,
-          "Hafen": ach_hafen, "Bahnuebergang": ach_bahnuebergang, "Klappbruecke": ach_klappbruecke, "Drehkran": ach_drehkran, "Kettenkarussell": ach_kettenkarussell, "Schaufelradbagger": ach_schaufelradbagger, "Portaldrehkran": ach_portaldrehkran, "Brueckenkran": ach_brueckenkran, "Bekohlung": ach_bekohlung, "Karussell": ach_karussell}
+          "Hafen": ach_hafen, "Bahnuebergang": ach_bahnuebergang, "Klappbruecke": ach_klappbruecke, "Drehkran": ach_drehkran, "Kettenkarussell": ach_kettenkarussell, "Schaufelradbagger": ach_schaufelradbagger, "Containerbruecke": ach_containerbruecke, "Portaldrehkran": ach_portaldrehkran, "Brueckenkran": ach_brueckenkran, "Bekohlung": ach_bekohlung, "Karussell": ach_karussell}
 
 def aufbauen(name, zinken_an=True):
     """Modell erzeugen, im Raum aufstellen und Stossverbindungen (Zapfen/Zinken) ergaenzen."""

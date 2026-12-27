@@ -111,6 +111,8 @@ Modelle
   Campingplatz                2 Wohnwagen (Huelle als Biegeholz), 3 Zelte, Hecken, Rezeption, Sanitaergebaeude
   Lokschuppen_Tore            Zweistaendiger Lokschuppen, Torfluegel auf Messingachsen mit SG90 unter der Anlage
   Klappbruecke                Klappbruecke mit C-Gleis 24188 ueber einen Kanal, 28BYJ-48 mit Zahnsegment
+  Containerbruecke            Containerbruecke (STS-Kran) fuer die Container-Modelle: Portal faehrt am Kai, Katze
+                              auf dem Ausleger, Hubwerk mit Spreader und Haftmagnet; alle Achsen 28BYJ-48, ESP32
   Schaufelradbagger           Tagebau-Schaufelradbagger, fahrbar auf Raupen (2 x N20), Schaufelrad und
                               Abwurfband mit N20, Oberbau drehbar (SG90), 2S-LiPo, WLAN-Steuerung mit ESP32
   Portaldrehkran              verfahrbarer Drehkran auf einem Portal ueber dem Gleis (Kranbahn 320 mm)
@@ -833,3 +835,25 @@ Energie: Akku ODER Superkondensator (alle Fahrzeuge)
     einige Minuten. Ideal fuer Busse: An der Haltestelle (Kupferbaender auch dort) laden sie waehrend der Haltezeit.
     Im Fahrzeug-Sketch ENERGIE auf KONDENSATOR stellen; die Zentrale laesst den Bus weiterfahren, sobald er voll ist.
   Ladekontakte sitzen bei allen Fahrzeugen 35 mm hinter dem Hall-Sensor, so passen alle auf denselben Ladeplatz.
+
+
+NEU: CONTAINERBRUECKE (Stand 27.12.2026)
+========================================
+Modell Containerbruecke (Parameter CB), arbeitet mit den Containern aus dem Modell Container (20 und 40 ft).
+  Portal: Spurweite 120 mm auf zwei Kranschienen, Fahrwerk wie bei Portaldrehkran/Brueckenkran (28BYJ-48,
+    GT2-Riemen fest gespannt, Omega-Umschlingung, Hall-Referenz). Unterkante Ausleger 150 mm ueber der Schiene:
+    darunter passen Gleis, Lkw und zwei Container uebereinander.
+  Ausleger: zwei Fachwerktraeger 330 mm (160 mm wasserseitig, 50 mm landseitig), Katzschienen oben,
+    Endplatten fuer die Riemenhalter der Katze, Maschinenhaus (ESP32, Treiber, 5-V-Netzteil) landseitig.
+  Katze: eigenes Fahrwerk auf dem Ausleger; Hubwerk mit 28BYJ-48, Ritzel 12 Z. auf Zahnrad 24 Z. an der
+    3-mm-Trommelachse, Trommel mit zwei Seilbahnen (zwei Hubseile, Spreader bleibt waagerecht).
+    Sensorarm mit A3144 unter der Katze = obere Endlage des Spreaders (Magnet 3 x 2 in der Kopfplatte).
+  Spreader (40 ft) mit Laengs- und Quertraegern, Eckfuehrungen und Haftmagnet 5 V (Durchmesser 20 mm) in der Mitte.
+    Er greift 20- und 40-ft-Container in der Mitte: dafuer in jeden Container eine Stahl-Unterlegscheibe M4
+    auf die markierte Stelle in der Dachmitte kleben (die Markierung ist jetzt im Container-Modell graviert).
+    Magnet-Zuleitung: zwei duenne Litzen lose mit den Hubseilen fuehren.
+  Strom: 5-V-Netzteil, Zuleitung zum Portal ueber Schleppkette/Kabeltrommel, zur Katze als Girlande am Ausleger.
+  Software: steuerung/esp32_containerbruecke/esp32_containerbruecke.ino
+    WLAN "TiH0-Containerbruecke" -> http://192.168.4.1: Portal, Katze, Spreader tippen, Greifen/Loesen,
+    6 Positionen speichern und anfahren, "Umschlag" von Position A nach B (Spreader hoch, fahren, absenken,
+    greifen, hoch, fahren, absetzen, loesen). Referenzfahrt beim Einschalten (Spreader zuerst nach oben).

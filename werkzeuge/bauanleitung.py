@@ -51,6 +51,12 @@ PHASEN = [
 ]
 
 FUNKTION = {
+    "Containerbruecke": [
+        "Kranschienen und Riemenhalter am Kai, Portalfahrwerk wie beim Portaldrehkran; Portalrahmen und Quertraeger auf die Fussplatten.",
+        "Auslegertraeger auf die Quertraeger, Katzschienen und Endplatten, Maschinenhaus landseitig; Riemen der Katze spannen.",
+        "Katze: Fahrwerk, Deck, Hubwerk (Lagerwangen, Trommel auf 3-mm-Achse, Zahnrad, 28BYJ-48 mit Ritzel), Sensorarm.",
+        "Spreader mit Haftmagnet an zwei Hubseilen; in jeden Container eine Stahl-Unterlegscheibe M4 in die Dachmitte kleben.",
+    ],
     "CarSystem_PKW": [
         "Chassis mit Achshaltern und Hinterachse (Draht 1,5 mm), Mikromotor mit Schnecke; Lenkschemel mit Vorderachse und Lenkmagnet.",
         "Elektronik nach PKW_ohne_Funk_Schaltung.txt: Akku mit TP4056 oder 2 Superkondensatoren, DRV5032 links unten, MOSFET, Schalter, Ladekontakte.",

@@ -1429,7 +1429,7 @@ Bei beleuchteten Gebaeuden alle Innenseiten erst schwarz, dann weiss oder hellgr
 
 ## Schaufelradbagger
 
-102 Laserteile. Kaufteile (siehe Stueckliste/3D-Ansicht): SG90, Servo.
+128 Laserteile. Kaufteile (siehe Stueckliste/3D-Ansicht): SG90, Servo.
 
 **Aus 3 mm Sperrholz** (Platten `_Sperrholz_3mm`): Abwurfband - Bock, Abwurfband - Motorplatte, Ausleger - Bock, Ausleger - Motorplatte, Drehwerk - Drehkranz, Drehwerk - Servorad, Oberbau - Drehbuehne, Raupe links - Motorhalter, Raupe rechts - Motorhalter, Unterbau - Deck, Unterbau - Servoplatte.
 
@@ -1448,9 +1448,9 @@ Bei beleuchteten Gebaeuden alle Innenseiten erst schwarz, dann weiss oder hellgr
 5. **Anbauten:** Vordaecher, Treppen, Rampen, Gelaender und Schornsteine anbauen.  
    Teile: Ausleger - Steg.
 6. **Mechanik:** Bewegliche Teile zuletzt und ohne Leim an den Lagerstellen einbauen (siehe Funktionshinweise unten).  
-   Teile: Raupe links - Rad Antrieb, Raupe links - Rad Lauf, Raupe links - Motorhalter, Raupe rechts - Rad Antrieb, Raupe rechts - Rad Lauf, Raupe rechts - Motorhalter, Unterbau - Servoplatte, Drehwerk - Servorad, Ausleger - Motorplatte, Schaufelrad - Scheibe und 2 weitere.
+   Teile: Raupe links - Rad Antrieb, Raupe links - Rad Lauf, Raupe links - Motorhalter, Raupe rechts - Rad Antrieb, Raupe rechts - Rad Lauf, Raupe rechts - Motorhalter, Unterbau - Servoplatte, Drehwerk - Servorad, Ausleger - Motorplatte, Schaufelrad - Scheibe und 3 weitere.
 7. **Zubehoer:** Restliche Teile anbauen.  
-   Teile: Raupe links - aussen, Raupe links - innen, Raupe rechts - aussen, Raupe rechts - innen, Unterbau - Deck, Drehwerk - Drehkranz, Oberbau - Anlaufscheibe, Oberbau - Drehbuehne, Oberbau - Elektronikboden, Ausleger - Bock und 10 weitere.
+   Teile: Raupe links - aussen, Raupe links - innen, Raupe rechts - aussen, Raupe rechts - innen, Unterbau - Deck, Drehwerk - Drehkranz, Oberbau - Anlaufscheibe, Oberbau - Drehbuehne, Oberbau - Elektronikboden, Ausleger - Bock und 12 weitere.
 
 ### Funktionshinweise
 
@@ -1536,6 +1536,38 @@ Bei beleuchteten Gebaeuden alle Innenseiten erst schwarz, dann weiss oder hellgr
 - Chassis mit Achshaltern und Hinterachse (Draht 1,5 mm), Mikromotor mit Schnecke; Lenkschemel mit Vorderachse und Lenkmagnet.
 - Elektronik nach PKW_ohne_Funk_Schaltung.txt: Akku mit TP4056 oder 2 Superkondensatoren, DRV5032 links unten, MOSFET, Schalter, Ladekontakte.
 - Seitenteile aufkleben, Huelle (Biegeholz) ueber Heck, Dach und Front biegen und einkleben; Fenster von innen hinterlegen.
+
+## Containerbruecke
+
+106 Laserteile. Kaufteile (siehe Stueckliste/3D-Ansicht): 28BYJ, Schrittmotor.
+
+**Aus 3 mm Sperrholz** (Platten `_Sperrholz_3mm`): Hubwerk - Lagerwange, Hubwerk - Motorplatte, Hubwerk - Ritzel, Hubwerk - Zahnrad, Katze - Deck, Katzfahrwerk - Antriebsplatte, Katzfahrwerk - Fussplatte A, Katzfahrwerk - Fussplatte B, Katzfahrwerk - Laengstraeger A, Katzfahrwerk - Laengstraeger B, Portalfahrwerk - Antriebsplatte, Portalfahrwerk - Fussplatte A ....
+
+**Bei 1,5 mm Finnkarton besser aus Sperrholz** (Platten `_Sperrholz_1.5mm`): Ausleger - Endplatte, Ausleger - Katzschiene, Ausleger - Maschinenhausboden, Ausleger - Traeger, Katzfahrwerk - Riemenhalter, Portalfahrwerk - Riemenhalter.
+
+**Beleuchtung:** Die Bodenplatte hat Bohrungen fuer 3-mm-LEDs (siehe Abschnitt Beleuchtung).
+
+### Bauschritte
+
+1. **Grundplatte / Unterbau:** Boden- bzw. Grundplatte oder Unterbau (Pfeiler, Fahrbahn) aufbauen. Sie ist die Lehre fuer alles andere: Waende in die Schlitze stecken, noch nicht leimen.  
+   Teile: Fussplatte A, Fussplatte B, Katzfahrwerk - Fussplatte A, Katzfahrwerk - Fussplatte B, Beispielcontainer - Bodenplatte.
+2. **Waende:** Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.  
+   Teile: Maschinenhaus - Traufwand A, Maschinenhaus - Traufwand B, Maschinenhaus - Giebel A, Maschinenhaus - Giebel B, Beispielcontainer - Traufwand A, Beispielcontainer - Traufwand B, Beispielcontainer - Giebel A, Beispielcontainer - Giebel B.
+3. **Dach:** Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.  
+   Teile: Maschinenhaus - Dach, Beispielcontainer - Dach.
+4. **Fenster und Tueren:** Fensterrahmen und Tueren von aussen in die Oeffnungen kleben. Vorher die Rueckseite mit Klarsichtfolie (Fensterglas) bekleben, wenn gewuenscht.  
+   Teile: Maschinenhaus - Fensterrahmen, Maschinenhaus - Tuer.
+5. **Mechanik:** Bewegliche Teile zuletzt und ohne Leim an den Lagerstellen einbauen (siehe Funktionshinweise unten).  
+   Teile: Antriebsplatte, Katzfahrwerk - Antriebsplatte, Hubwerk - Lagerwange, Hubwerk - Zahnrad, Hubwerk - Motorplatte, Spreader - Fuehrung.
+6. **Zubehoer:** Restliche Teile anbauen.  
+   Teile: Kranschiene, Laengstraeger A, Laengstraeger B, Riemenhalter, Sensorblock, Spurscheibe, Portal - Rahmen, Portal - Quertraeger, Ausleger - Traeger, Ausleger - Katzschiene und 16 weitere.
+
+### Funktionshinweise
+
+- Kranschienen und Riemenhalter am Kai, Portalfahrwerk wie beim Portaldrehkran; Portalrahmen und Quertraeger auf die Fussplatten.
+- Auslegertraeger auf die Quertraeger, Katzschienen und Endplatten, Maschinenhaus landseitig; Riemen der Katze spannen.
+- Katze: Fahrwerk, Deck, Hubwerk (Lagerwangen, Trommel auf 3-mm-Achse, Zahnrad, 28BYJ-48 mit Ritzel), Sensorarm.
+- Spreader mit Haftmagnet an zwei Hubseilen; in jeden Container eine Stahl-Unterlegscheibe M4 in die Dachmitte kleben.
 
 ## Bahnuebergang
 
