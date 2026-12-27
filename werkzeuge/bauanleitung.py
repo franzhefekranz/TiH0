@@ -51,6 +51,16 @@ PHASEN = [
 ]
 
 FUNKTION = {
+    "Portaldrehkran": [
+        "Kranschienen parallel aufkleben (Abstand mit dem Fahrwerk pruefen), Riemenhalter und Sensorblock an den Bahnenden stapeln.",
+        "Fahrwerk: Laengstraeger mit Laufraedern 623ZZ (M3, Spurscheibe innen), Antriebsplatte mit 28BYJ-48, Riemenscheibe und zwei 623ZZ-Umlenkrollen, Fussplatten oben. Riemen durch die Omega-Schlaufe fuehren und an beiden Enden spannen.",
+        "Portalrahmen auf die Fussplatten, Kastenboden, Servoplatte mit SG90 und Deck. Messingrohr mit Drehkranz, oben Drehbuehne, Kranhaus mit Winde (FS90R) und Ausleger.",
+    ],
+    "Brueckenkran": [
+        "Kranbahn: Stuetzen auf die Fuesse, Traeger und Gurt darauf, Kranschienen oben; Riemenhalter auf Gurt 1 (breite Seite).",
+        "Bruecke: Fahrwerk wie beim Portaldrehkran, darauf die zwei Blechtraeger mit Katzschienen, Querverbaenden und Endplatten (Riemenhalter der Katze).",
+        "Katze: zweites Fahrwerk auf den Katzschienen, Kasten mit SG90-Drehantrieb, darauf Drehwerk mit Kranhaus, Winde und Ausleger. Litze in Schlaufen fuehren.",
+    ],
     "Steinbruch": [
         "Felswaende und Sohlen stufenweise mit den Seitenwaenden verkleben; Risse sind graviert, Fels grau-ocker lasieren.",
         "Brecherhaus bauen, Trichter aus 4 Flaechen auf das Dach.",

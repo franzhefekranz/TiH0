@@ -1365,6 +1365,68 @@ Bei beleuchteten Gebaeuden alle Innenseiten erst schwarz, dann weiss oder hellgr
 7. **Zubehoer:** Restliche Teile anbauen.  
    Teile: Wohnwagen - Huelle, Wohnwagen - Deichsel, Hecke, Hecke Fuss.
 
+## Portaldrehkran
+
+59 Laserteile. Kaufteile (siehe Stueckliste/3D-Ansicht): 28BYJ, SG90, Schrittmotor, Servo.
+
+**Aus 3 mm Sperrholz** (Platten `_Sperrholz_3mm`): Drehwerk - Drehkranz, Drehwerk - Servoplatte, Drehwerk - Servorad, Fahrwerk - Antriebsplatte, Fahrwerk - Fussplatte A, Fahrwerk - Fussplatte B, Fahrwerk - Laengstraeger A, Fahrwerk - Laengstraeger B, Portal - Deck.
+
+**Bei 1,5 mm Finnkarton besser aus Sperrholz** (Platten `_Sperrholz_1.5mm`): Drehwerk - Seiltrommel Bordscheibe, Fahrwerk - Riemenhalter.
+
+### Bauschritte
+
+1. **Grundplatte / Unterbau:** Boden- bzw. Grundplatte oder Unterbau (Pfeiler, Fahrbahn) aufbauen. Sie ist die Lehre fuer alles andere: Waende in die Schlitze stecken, noch nicht leimen.  
+   Teile: Fussplatte A, Fussplatte B.
+2. **Waende:** Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.  
+   Teile: Drehwerk Kranhaus - Traufwand A, Drehwerk Kranhaus - Traufwand B, Drehwerk Kranhaus - Giebel A, Drehwerk Kranhaus - Giebel B.
+3. **Dach:** Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.  
+   Teile: Drehwerk Kranhaus - Dach.
+4. **Fenster und Tueren:** Fensterrahmen und Tueren von aussen in die Oeffnungen kleben. Vorher die Rueckseite mit Klarsichtfolie (Fensterglas) bekleben, wenn gewuenscht.  
+   Teile: Drehwerk Kranhaus - Fensterrahmen, Drehwerk Kranhaus - Tuer.
+5. **Anbauten:** Vordaecher, Treppen, Rampen, Gelaender und Schornsteine anbauen.  
+   Teile: Drehwerk - Steg.
+6. **Mechanik:** Bewegliche Teile zuletzt und ohne Leim an den Lagerstellen einbauen (siehe Funktionshinweise unten).  
+   Teile: Antriebsplatte, Drehwerk - Seilrolle, Drehwerk - Seiltrommel Bordscheibe, Drehwerk - Seiltrommel Trommel, Drehwerk - Servorad, Drehwerk - Servoplatte.
+7. **Zubehoer:** Restliche Teile anbauen.  
+   Teile: Kranschiene, Laengstraeger A, Laengstraeger B, Riemenhalter, Sensorblock, Spurscheibe, Portal - Rahmen, Portal - Deck, Portal - Kastenboden, Drehwerk - Anlaufscheibe und 5 weitere.
+
+### Funktionshinweise
+
+- Kranschienen parallel aufkleben (Abstand mit dem Fahrwerk pruefen), Riemenhalter und Sensorblock an den Bahnenden stapeln.
+- Fahrwerk: Laengstraeger mit Laufraedern 623ZZ (M3, Spurscheibe innen), Antriebsplatte mit 28BYJ-48, Riemenscheibe und zwei 623ZZ-Umlenkrollen, Fussplatten oben. Riemen durch die Omega-Schlaufe fuehren und an beiden Enden spannen.
+- Portalrahmen auf die Fussplatten, Kastenboden, Servoplatte mit SG90 und Deck. Messingrohr mit Drehkranz, oben Drehbuehne, Kranhaus mit Winde (FS90R) und Ausleger.
+
+## Brueckenkran
+
+110 Laserteile. Kaufteile (siehe Stueckliste/3D-Ansicht): 28BYJ, SG90, Schrittmotor, Servo.
+
+**Aus 3 mm Sperrholz** (Platten `_Sperrholz_3mm`): Brueckenfahrwerk - Antriebsplatte, Brueckenfahrwerk - Fussplatte A, Brueckenfahrwerk - Fussplatte B, Brueckenfahrwerk - Laengstraeger A, Brueckenfahrwerk - Laengstraeger B, Katzdrehwerk - Drehkranz, Katzdrehwerk - Servoplatte, Katzdrehwerk - Servorad, Katze - Deck, Katzfahrwerk - Antriebsplatte, Katzfahrwerk - Fussplatte A, Katzfahrwerk - Fussplatte B ....
+
+**Bei 1,5 mm Finnkarton besser aus Sperrholz** (Platten `_Sperrholz_1.5mm`): Brueckenfahrwerk - Riemenhalter, Katzdrehwerk - Seiltrommel Bordscheibe, Katzfahrwerk - Riemenhalter, Kranbahn - Stuetze.
+
+### Bauschritte
+
+1. **Grundplatte / Unterbau:** Boden- bzw. Grundplatte oder Unterbau (Pfeiler, Fahrbahn) aufbauen. Sie ist die Lehre fuer alles andere: Waende in die Schlitze stecken, noch nicht leimen.  
+   Teile: Fussplatte A, Fussplatte B, Katzfahrwerk - Fussplatte A, Katzfahrwerk - Fussplatte B.
+2. **Waende:** Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.  
+   Teile: Katzdrehwerk Kranhaus - Traufwand A, Katzdrehwerk Kranhaus - Traufwand B, Katzdrehwerk Kranhaus - Giebel A, Katzdrehwerk Kranhaus - Giebel B.
+3. **Dach:** Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.  
+   Teile: Katzdrehwerk Kranhaus - Dach.
+4. **Fenster und Tueren:** Fensterrahmen und Tueren von aussen in die Oeffnungen kleben. Vorher die Rueckseite mit Klarsichtfolie (Fensterglas) bekleben, wenn gewuenscht.  
+   Teile: Katzdrehwerk Kranhaus - Fensterrahmen, Katzdrehwerk Kranhaus - Tuer.
+5. **Anbauten:** Vordaecher, Treppen, Rampen, Gelaender und Schornsteine anbauen.  
+   Teile: Katzdrehwerk - Steg.
+6. **Mechanik:** Bewegliche Teile zuletzt und ohne Leim an den Lagerstellen einbauen (siehe Funktionshinweise unten).  
+   Teile: Antriebsplatte, Katzfahrwerk - Antriebsplatte, Katzdrehwerk - Seilrolle, Katzdrehwerk - Seiltrommel Bordscheibe, Katzdrehwerk - Seiltrommel Trommel, Katzdrehwerk - Servorad, Katzdrehwerk - Servoplatte.
+7. **Zubehoer:** Restliche Teile anbauen.  
+   Teile: Kranbahn - Traeger, Kranbahn - Gurt, Kranbahn - Schiene, Kranbahn - Stuetze, Kranbahn - Fuss, Laengstraeger A, Laengstraeger B, Riemenhalter, Sensorblock, Spurscheibe und 18 weitere.
+
+### Funktionshinweise
+
+- Kranbahn: Stuetzen auf die Fuesse, Traeger und Gurt darauf, Kranschienen oben; Riemenhalter auf Gurt 1 (breite Seite).
+- Bruecke: Fahrwerk wie beim Portaldrehkran, darauf die zwei Blechtraeger mit Katzschienen, Querverbaenden und Endplatten (Riemenhalter der Katze).
+- Katze: zweites Fahrwerk auf den Katzschienen, Kasten mit SG90-Drehantrieb, darauf Drehwerk mit Kranhaus, Winde und Ausleger. Litze in Schlaufen fuehren.
+
 ## Bahnuebergang
 
 47 Laserteile.

@@ -6693,10 +6693,290 @@ def lay_campingplatz(t):
     platziere(gruppe(t, "Rezeption"), -mm(8000) - 20, 0, 0)
     platziere(gruppe(t, "Sanitaergebaeude"), 3 * P_ + 20, 0, 0)
 
+# ---------- Verfahrbare Krane: Fahrwerk (28BYJ-48, GT2-Omega-Antrieb), Drehwerk ----------
+# Fahrwerk-Koordinaten: Fahrt in +x, Schienen bei y = -R (Seite A, Antrieb) und y = +R, z = 0 Unterkante Schiene
+FW = dict(lf=56.0, xw=22.0, rad=10.0, rb=4.0, s_om=11.0, rp=6.37, ri=5.0)
+
+def fw_hoehen():
+    hr = T; ta = TA()
+    zw = hr + FW["rad"] / 2                     # Radachse
+    zb = hr + 7.0                               # Mitte des fest gespannten Riemens
+    zf = zb + 28.0                              # Unterkante Fussplatte
+    return dict(hr=hr, zw=zw, zb=zb, zf=zf, top=zf + ta, zi=zb + 0.7 + FW["ri"], zp=zb + 15.0)
+
+def fahrwerk(name, R):
+    p = FW; h = fw_hoehen(); ta = TA(); t = []; lf = p["lf"]
+    hl = h["zf"] - (h["hr"] + 1.5)
+    for s in ("A", "B"):
+        t.append(trag(Teil(f"{name} - Laengstraeger {s}", box(0, 0, lf, hl), [], [[(2, hl - 2), (lf - 2, hl - 2)]])))
+        yb = 2.5 + ta + (14.0 + ta if s == "A" else 0.0) + 1.0
+        t.append(trag(Teil(f"{name} - Fussplatte {s}", box(0, 0, lf, yb))))
+    # Antriebsplatte (Ebene x-z): Ritzel oben, zwei Umlenkrollen (623ZZ) unten -> Omega-Umschlingung
+    z0 = h["zb"] + 2.0; hp = h["zf"] - z0
+    mo = SBU["motor"]; zk = h["zp"] + mo["versatz"] - z0; xc = lf / 2
+    hol = [Point(xc, h["zp"] - z0).buffer(mo["bund"] / 2 + 0.3, 40)] + [Point(xc + s * mo["lochabstand"] / 2, zk).buffer(mo["loch"] / 2, 24) for s in (-1, 1)]
+    g = unary_union([box(0, 0, lf, hp), box(xc - p["s_om"] - 5, h["zi"] - z0 - 5, xc + p["s_om"] + 5, 0.01)])
+    ap = trag(Teil(f"{name} - Antriebsplatte", g, hol)); ap.keine_zinken = True     # stumpf unter die Fussplatte geleimt
+    t.append(ap)
+    for s in (1, 2):
+        n = max(2, int(round((h["zb"] + 2.0) / T)))
+        for j in range(1, n + 1):
+            t.append(Teil(f"{name} - Riemenhalter {s}.{j}", box(0, 0, 10, 10), [box(2, 1.5, 8, 2.9)] if j == n - 1 else []))
+    for j in range(1, max(2, int(round(6.0 / T))) + 1):
+        t.append(Teil(f"{name} - Sensorblock {j}", box(0, 0, 8, 8), [box(2.5, 2.0, 5.5, 6.0)] if j == max(2, int(round(6.0 / T))) else []))
+    for j in range(1, 5): t.append(Teil(f"{name} - Spurscheibe {j}", Point(0, 0).buffer(6.5, 32), [Point(0, 0).buffer(1.6, 16)]))
+    return t
+
+def lay_fahrwerk(t, name, R, x0, y0, z0, rich, pos, bahn, xs=34.0):
+    """pos = Lage des Fahrwerks auf der Bahn (x), bahn = Laenge der Bahn (Riemenhalter an den Enden)."""
+    p = FW; h = fw_hoehen(); ta = TA(); lf = p["lf"]
+    P, V = _tf(x0, y0, z0, rich)
+    xa = pos - lf / 2
+    ylA = -R - 2.5                    # Innenseite Laengstraeger A (aussen am Rad), Rad liegt innen davon
+    for s, yo, sg in (("A", -R - 2.5, -1), ("B", R + 2.5, 1)):
+        for q in finde(t, f"{name} - Laengstraeger {s}"):
+            setze(q, lambda a, b, yo=yo, sg=sg: P(xa + a, yo + sg * ta, h["hr"] + 1.5 + b), V(0, sg, 0))
+    yd = -R + 11.0                    # Antriebsplatte (Aussenflaeche zum Riemen hin)
+    for q in finde(t, f"{name} - Antriebsplatte"): setze(q, lambda a, b: P(xa + a, yd, h["zb"] + 2.0 + b), V(0, -1, 0))
+    for s in ("A", "B"):
+        sg = -1 if s == "A" else 1
+        for q in finde(t, f"{name} - Fussplatte {s}"):
+            if s == "A": setze(q, lambda a, b: P(xa + a, -R - 2.5 - ta + b, h["zf"]), V(0, 0, 1))
+            else: setze(q, lambda a, b: P(xa + a, R + 2.5 + ta - b, h["zf"]), V(0, 0, 1))
+    # Raeder (623ZZ) innen an den Laengstraegern, Spurscheibe dahinter
+    k = 0
+    for s, sg in (("A", -1), ("B", 1)):
+        for xw in (-p["xw"], p["xw"]):
+            k += 1; y1 = sg * (R + 2.5); y2 = sg * (R - 1.5)
+            t += drehteile.stab3d(f"{name} - Laufrad 623ZZ {k}", P(pos + xw, y1, h["zw"]), P(pos + xw, y2, h["zw"]), p["rad"] / 2)
+            for q in finde(t, f"{name} - Spurscheibe {k}"):
+                setze(q, lambda a, b, xw=xw, y2=y2, sg=sg: P(pos + xw + a, y2, h["zw"] + b), V(0, sg, 0))
+    # Antrieb: Motor nach innen, Ritzel und Umlenkrollen zwischen Antriebsplatte und Laengstraeger A
+    mo = SBU["motor"]
+    t += drehteile.stab3d(f"{name} - Schrittmotor 28BYJ-48", P(pos, yd + ta, h["zp"] + mo["versatz"]), P(pos, yd + ta + mo["laenge"], h["zp"] + mo["versatz"]), mo["koerper"] / 2)
+    t += drehteile.stab3d(f"{name} - Riemenscheibe GT2 20Z", P(pos, yd - 0.5, h["zp"]), P(pos, yd - 7.5, h["zp"]), p["rp"] + 0.4)
+    for s in (-1, 1):
+        t += drehteile.stab3d(f"{name} - Umlenkrolle 623ZZ {2 + s}", P(pos + s * p["s_om"], yd - 1.0, h["zi"]), P(pos + s * p["s_om"], yd - 5.0, h["zi"]), p["ri"])
+    yr = yd - 4.0; n = max(2, int(round((h["zb"] + 2.0) / T)))
+    for s, xr in ((1, 0.0), (2, bahn - 10.0)):
+        for j in range(1, n + 1):
+            for q in finde(t, f"{name} - Riemenhalter {s}.{j}"):
+                setze(q, lambda a, b, xr=xr, j=j: P(xr + a, yr - 4 + b, (j - 1) * T), V(0, 0, 1))
+    for seg in ((10.0, pos - p["s_om"] - p["ri"]), (pos + p["s_om"] + p["ri"], bahn - 10.0)):
+        a0, a1 = sorted(seg)
+        if a1 - a0 > 1:
+            c0, c1 = P(a0, yr - 3, h["zb"] - 0.7), P(a1, yr + 3, h["zb"] + 0.7)
+            t += quader3d(f"{name} - Zahnriemen {int(a0)}", min(c0[0], c1[0]), min(c0[1], c1[1]), c0[2], abs(c1[0] - c0[0]), abs(c1[1] - c0[1]), 1.4, "metall")
+    n = max(2, int(round(6.0 / T)))
+    for j in range(1, n + 1):
+        for q in finde(t, f"{name} - Sensorblock {j}"): setze(q, lambda a, b, j=j: P(xs + a, yd + 2 + b, (j - 1) * T), V(0, 0, 1))
+
+def ach_fahrwerk(t, name, R, x0, y0, z0, rich, pos):
+    p = FW; h = fw_hoehen(); ta = TA(); P, V = _tf(x0, y0, z0, rich)
+    for s, sg in (("A", -1), ("B", 1)):
+        for xw in (-p["xw"], p["xw"]):
+            drehteile.achse(t, f"{name} Radschraube M3", P(pos + xw, sg * (R + 2.5 + ta + 0.5), h["zw"]), V(0, -sg, 0), ta + 9.0, 3.0, melden=False)
+    yd = -R + 11.0
+    for s in (-1, 1):
+        drehteile.achse(t, f"{name} Umlenkrolle M3", P(pos + s * p["s_om"], yd + ta + 0.5, h["zi"]), V(0, -1, 0), ta + 7.0, 3.0, melden=False)
+
+def drehwerk(name):
+    """Drehwerk auf einem Kasten: unter dem Deck Zahnraeder + SG90, oben Drehbuehne, Kranhaus mit Winde (FS90R), Ausleger."""
+    t = []; ta = TA(); L, b = 120.0, 8.0
+    t.append(Teil(f"{name} - Anlaufscheibe", Point(0, 0).buffer(5, 32)))
+    t.append(Teil(f"{name} - Drehbuehne", box(-30, -15, 22, 15), [], [[(x, -14), (x, 14)] for x in frange(-28, 20, 3)]))
+    t += gebaeude(f"{name} Kranhaus", 34, 28, 26, 0, "blech", "blech",
+                  [oeffnung(17, 12, 14, 8, cols=2, rows=1)], [oeffnung(9, 0, 6, 14, "tuer")], [oeffnung(14, 12, 10, 8, cols=2, rows=1)], [],
+                  ueberstand=1.0, boden=False)
+    for k in (1, 2):
+        s = lattice_strip(f"{name} - Gurt {k}", L + b, b, tab=False)
+        s.outer = affinity.translate(s.outer, 0, -b); s.holes = [affinity.translate(h_, 0, -b) for h_ in s.holes]
+        a = math.radians(35); k_ = math.cos(a) / math.sin(a); R_ = 1e3
+        hp = Polygon([(-R_, R_ * k_), (R_, -R_ * k_), (R_, 5 * R_), (-R_, 5 * R_)])
+        s.outer = s.outer.intersection(hp); s.holes = [h_.intersection(hp) for h_ in s.holes if not h_.intersection(hp).is_empty]
+        t.append(s)
+    for j in range(1, 4): t.append(Teil(f"{name} - Steg {j}", box(-(5 - T) + 0.05, -b / 2 + 1.5, 5 - T - 0.05, b / 2 - 1.5)))
+    t.append(seilscheibe(f"{name} - Seilrolle", 7.0))
+    t.append(Teil(f"{name} - Haken", unary_union([box(-3, 0, 3, 6), Polygon([(-1, 0), (1, 0), (0.6, -3)])]), [Point(0, 4).buffer(0.6, 12)]))
+    for j in range(1, max(2, int(round(4.0 / T))) + 1): t.append(Teil(f"{name} - Windensockel {j}", box(0, 0, 16, 14)))
+    for nm, r in (("Bordscheibe 1", 9.0), ("Trommel", 5.0), ("Bordscheibe 2", 9.0)):
+        t.append(Teil(f"{name} - Seiltrommel {nm}", Point(0, 0).buffer(r, 48), [Point(0, 0).buffer(1.1, 12)]))
+    t.append(trag(zahnrad(f"{name} - Drehkranz", 24, 1.0, 4.0)))
+    sr = zahnrad(f"{name} - Servorad", 24, 1.0, 2.2); sr.outer = affinity.rotate(sr.outer, 7.5, origin=(0, 0))
+    sr.engrave.append(list(box(-1.2, -9, 1.2, 9).exterior.coords)); t.append(trag(sr))
+    cut = box(-6.3, 24 - 5.9, 6.3, 24 - 5.9 + 23.0)
+    mh = [Point(0, 24 - 5.9 + 11.4 + s * 13.9).buffer(1.0, 12) for s in (-1, 1)]
+    t.append(trag(Teil(f"{name} - Servoplatte", box(-19.5, -14, 19.5, 46), [cut] + mh)))
+    return t
+
+def dw_hoehen(z0):
+    ta = TA(); zg = z0 - ta - 1.0 - ta; zsp = zg - 9.0 - ta
+    return dict(zg=zg, zsp=zsp, kasten=36.0)
+
+def lay_drehwerk(t, name, xc, yc, z0, rot=0.0):
+    """z0 = Oberkante Deck (Kasten), Drehachse bei (xc, yc); rot = Stellung des Auslegers (Grad)."""
+    ta = TA(); hh = dw_hoehen(z0)
+    c, s = math.cos(math.radians(rot)), math.sin(math.radians(rot))
+    R = lambda x, y, z: (xc + x * c - y * s, yc + x * s + y * c, z)
+    Rv = lambda x, y, z: (x * c - y * s, x * s + y * c, z)
+    for q in finde(t, f"{name} - Anlaufscheibe"): setze(q, lambda a, b: R(a, b, z0), (0, 0, 1))
+    zd = z0 + T
+    for q in finde(t, f"{name} - Drehbuehne"): setze(q, lambda a, b: R(a, b, zd), (0, 0, 1))
+    for q in gruppe(t, f"{name} Kranhaus"):
+        if q.pose:
+            f0 = q.pose; q.pose = (lambda f0: lambda a, b: (lambda P_: R(P_[0] - 28, P_[1] - 14, P_[2] + zd + T))(f0(a, b)))(f0)
+            if q.aussen: q.aussen = Rv(*q.aussen)
+    a = math.radians(35); dx, dz = math.cos(a), math.sin(a); px, pz = -math.sin(a), math.cos(a); xr, zr = 13.0, zd + T
+    for k, sg in ((1, -1), (2, 1)):
+        for q in finde(t, f"{name} - Gurt {k}"):
+            setze(q, lambda u, w, sg=sg: R(xr + w * dx + u * px, sg * 5.0, zr + w * dz + u * pz), Rv(0, sg, 0))
+    for j, cc in ((1, 35.0), (2, 70.0), (3, 100.0)):
+        for q in finde(t, f"{name} - Steg {j}"):
+            setze(q, lambda u, v, cc=cc: R(xr + cc * dx + v * px, u, zr + cc * dz + v * pz), Rv(dx, 0, dz))
+    ct = 115.0; xt, zt = xr + ct * dx, zr + ct * dz
+    for q in finde(t, f"{name} - Seilrolle"): setze(q, lambda u, v: R(xt + u, T / 2, zt + v), Rv(0, 1, 0))
+    for q in finde(t, f"{name} - Haken"): setze(q, lambda u, v: R(xt + 3.5 + u, T / 2, zt - 50 + v), Rv(0, 1, 0))
+    t.append(seil(f"{name} Hubseil 1", R(xt + 3.5, 0, zt - 46), R(xt + 3.5, 0, zt)))
+    t.append(seil(f"{name} Hubseil 2", R(xt - 3.5 * dz, 0, zt + 3.5 * dx), R(xr + 3, 0, zr + 4)))
+    n = max(2, int(round(4.0 / T)))
+    for j in range(1, n + 1):
+        for q in finde(t, f"{name} - Windensockel {j}"): setze(q, lambda u, v, j=j: R(-26 + u, -7 + v, zd + T + (j - 1) * T), (0, 0, 1))
+    zw = zd + T + n * T + 6.2
+    t += quader3d(f"{name} - Servo FS90R", *R(-26, -6.2, 0)[:2], zd + T + n * T, 22.7, 12.4, 12.4, "fenster") if abs(rot) < 1 else []
+    for i, nm in enumerate(("Bordscheibe 1", "Trommel", "Bordscheibe 2")):
+        for q in finde(t, f"{name} - Seiltrommel {nm}"): setze(q, lambda u, v, i=i: R(-8 + i * T, u, zw + v), Rv(1, 0, 0))
+    t.append(seil(f"{name} Hubseil 3", R(-8 + T, 0, zw + 5), R(xr + 3, 0, zr + 4)))
+    for q in finde(t, f"{name} - Drehkranz"): setze(q, lambda a, b: (xc + a, yc + b, hh["zg"]), (0, 0, 1))
+    for q in finde(t, f"{name} - Servorad"): setze(q, lambda a, b: (xc + a, yc + 24 + b, hh["zg"]), (0, 0, 1))
+    for q in finde(t, f"{name} - Servoplatte"): setze(q, lambda a, b: (xc + a, yc + b, hh["zsp"]), (0, 0, 1))
+    t += quader3d(f"{name} - Servo SG90", xc - 6.2, yc + 24 - 5.9, hh["zsp"] + ta - 15.9, 12.4, 22.8, 22.7, "fenster")
+
+def ach_drehwerk(t, name, xc, yc, z0):
+    hh = dw_hoehen(z0); zb = z0 - hh["kasten"] - 0.5
+    drehteile.achse(t, f"{name} Rohr", (xc, yc, zb), (0, 0, 1), z0 + 2 * T + 3 - zb, 4.0, fest=(f"{name} - Drehbuehne", f"{name} - Drehkranz"))
+
+# ---------- Portaldrehkran ----------
+PDK = dict(R=54.0, bahn=320.0, z0=106.0, lw=21.0, pos=150.0, drehung=30.0)
+
+def pdk_W():
+    return 2 * (19.5 + T)
+
+def portaldrehkran():
+    p = PDK; R, W, z0 = p["R"], pdk_W(), p["z0"]; ta = TA(); t = []; h = fw_hoehen()
+    for s in (1, 2): t.append(Teil(f"Kranschiene {s}", box(0, 0, p["bahn"], 4.0), [], [[(x, 0.6), (x, 3.4)] for x in frange(5, p["bahn"] - 2, 6)]))
+    t += fahrwerk("Fahrwerk", R)
+    Sp = 2 * (R + 2.5 + ta); Hf = z0 - ta - h["top"]; hk = dw_hoehen(z0)["kasten"]; lw = p["lw"]
+    for k in (1, 2):
+        g = box(0, 0, Sp, Hf).difference(box(lw, -1, Sp - lw, Hf - hk))
+        g = g.difference(unary_union([box(4, y, lw - 4, y + 12) for y in frange(6, Hf - hk - 14, 18)] + [box(Sp - lw + 4, y, Sp - 4, y + 12) for y in frange(6, Hf - hk - 14, 18)]))
+        t.append(Teil(f"Portal - Rahmen {k}", g, [], [[(lw, Hf - hk + 3), (Sp - lw, Hf - hk + 3)]]))
+    t.append(trag(Teil("Portal - Deck", box(-W / 2 - T, -Sp / 2, W / 2 + T, Sp / 2), [], [[(x, -Sp / 2 + 2), (x, Sp / 2 - 2)] for x in frange(-W / 2 + 2, W / 2, 3)])))
+    t.append(Teil("Portal - Kastenboden", box(-W / 2 + T, -Sp / 2 + 2, W / 2 - T, Sp / 2 - 2)))
+    t += drehwerk("Drehwerk")
+    return t
+
+def lay_portaldrehkran(t):
+    p = PDK; R, W, z0, pos = p["R"], pdk_W(), p["z0"], p["pos"]; ta = TA(); h = fw_hoehen(); hk = dw_hoehen(z0)["kasten"]
+    for s, y in ((1, -R - 2.5), (2, R - 1.5)):
+        for q in finde(t, f"Kranschiene {s}"): setze(q, lambda a, b, y=y: (a, y + b, 0.0), (0, 0, 1))
+    lay_fahrwerk(t, "Fahrwerk", R, 0.0, 0.0, 0.0, 0, pos, p["bahn"])
+    Sp = 2 * (R + 2.5 + ta)
+    for k, x, sx in ((1, pos - W / 2, -1), (2, pos + W / 2, 1)):
+        for q in finde(t, f"Portal - Rahmen {k}"): setze(q, lambda a, b, x=x: (x, -Sp / 2 + a, h["top"] + b), (sx, 0, 0))
+    for q in finde(t, "Portal - Deck"): setze(q, lambda a, b: (pos + a, b, z0 - ta), (0, 0, 1))
+    for q in finde(t, "Portal - Kastenboden"): setze(q, lambda a, b: (pos + a, b, z0 - hk), (0, 0, 1))
+    lay_drehwerk(t, "Drehwerk", pos, 0.0, z0, p["drehung"])
+    gleis3d(t, "Gleis unter dem Portal", [(-30, 0.0, 0, 1), (p["bahn"] + 30, 0.0, 0, 1)])
+
+def ach_portaldrehkran(t):
+    p = PDK
+    ach_fahrwerk(t, "Fahrwerk", p["R"], 0.0, 0.0, 0.0, 0, p["pos"])
+    ach_drehwerk(t, "Drehwerk", p["pos"], 0.0, p["z0"])
+
+# ---------- Brueckenkran mit Drehkatze ----------
+BK = dict(R=62.0, bahn=320.0, hb=72.0, Rk=18.0, pos=140.0, katze=-12.0, drehung=-40.0)
+
+def bk_hoehen():
+    p = BK; h = fw_hoehen(); ta = TA()
+    zbr = p["hb"] + ta                     # Oberkante Kranbahngurt = Unterkante Kranschiene (Fahrwerk z = 0)
+    zbt = zbr + h["top"]                   # Oberkante Fussplatten der Bruecke
+    zk = zbt + 16.0                        # Oberkante Brueckentraeger = Unterkante Katzschiene
+    zkt = zk + h["top"]                    # Oberkante Katzfahrwerk
+    z0 = zkt + dw_hoehen(0)["kasten"]      # Oberkante Katzdeck
+    return dict(zbr=zbr, zbt=zbt, zk=zk, zkt=zkt, z0=z0)
+
+def brueckenkran():
+    p = BK; R, Rk, hb = p["R"], p["Rk"], p["hb"]; ta = TA(); t = []
+    for s in (1, 2):
+        t.append(blechtraeger(f"Kranbahn {s} - Traeger", p["bahn"], 12.0))
+        t.append(trag(Teil(f"Kranbahn {s} - Gurt", box(0, 0, p["bahn"], 28.0 if s == 1 else 12.0))))
+        t.append(Teil(f"Kranbahn {s} - Schiene", box(0, 0, p["bahn"], 4.0)))
+        for j in range(1, 4):
+            t.append(lattice_strip(f"Kranbahn {s} - Stuetze {j}", hb - T, 10.0, tab=False))
+            t.append(Teil(f"Kranbahn {s} - Fuss {j}", box(0, 0, 16, 16)))
+    t += fahrwerk("Brueckenfahrwerk", R)
+    Sb = 2 * (R + 2.5 + ta)
+    for k in (1, 2):
+        t.append(blechtraeger(f"Bruecke - Traeger {k}", Sb, 16.0))
+        t.append(Teil(f"Bruecke - Katzschiene {k}", box(0, 0, Sb - 4, 4.0)))
+        t.append(Teil(f"Bruecke - Endplatte {k}", box(0, 0, 2 * Rk - T, 32.0)))
+    for k in (1, 2): t.append(Teil(f"Bruecke - Querverband {k}", box(0, 0, 2 * Rk - T, 16.0 - 0.2)))
+    t += fahrwerk("Katzfahrwerk", Rk)
+    W = 19.5 + T
+    t.append(trag(Teil("Katze - Deck", box(-W, -16, W, 48))))
+    t.append(Teil("Katze - Kastenboden", box(-W, -16, W, 48)))
+    hw = dw_hoehen(0)["kasten"] - T - ta
+    for k in (1, 2): t.append(Teil(f"Katze - Kastenwand {k}", box(0, 0, 64, hw), [], [[(2, hw - 2), (62, hw - 2)]]))
+    t += drehwerk("Katzdrehwerk")
+    return t
+
+def lay_brueckenkran(t):
+    p = BK; R, Rk, hb, pos = p["R"], p["Rk"], p["hb"], p["pos"]; ta = TA(); h = fw_hoehen(); bh = bk_hoehen()
+    for s, sg in ((1, -1), (2, 1)):
+        y = sg * R
+        y0g = -R - 6 if s == 1 else R - 6
+        for q in finde(t, f"Kranbahn {s} - Gurt"): setze(q, lambda a, b, y0g=y0g: (a, y0g + b, hb), (0, 0, 1))
+        for q in finde(t, f"Kranbahn {s} - Traeger"):
+            if not getattr(q, "_kurz", False): q.outer = q.outer.intersection(box(-1e3, -1e3, 1e4, 12.0)); q._kurz = True
+            setze(q, lambda a, b, y=y: (a, y + T / 2, hb - 12 + b), (0, 1, 0))
+        yrs = -R - 2.5 if s == 1 else R - 1.5
+        for q in finde(t, f"Kranbahn {s} - Schiene"): setze(q, lambda a, b, yrs=yrs: (a, yrs + b, hb + ta), (0, 0, 1))
+        for j, x in ((1, 20.0), (2, p["bahn"] / 2), (3, p["bahn"] - 20)):
+            for q in finde(t, f"Kranbahn {s} - Stuetze {j}"): setze(q, lambda a, b, x=x, y=y: (x + a, y + T / 2 + T, T + b), (0, 1, 0))
+            for q in finde(t, f"Kranbahn {s} - Fuss {j}"): setze(q, lambda a, b, x=x, y=y: (x - 8 + a, y - 8 + b, 0.0), (0, 0, 1))
+    lay_fahrwerk(t, "Brueckenfahrwerk", R, 0.0, 0.0, bh["zbr"], 0, pos, p["bahn"])
+    Sb = 2 * (R + 2.5 + ta)
+    for k, sx in ((1, 1), (2, -1)):
+        xg = pos + sx * (Rk + T / 2)
+        for q in finde(t, f"Bruecke - Traeger {k}"):
+            if not getattr(q, "_kurz", False): q.outer = q.outer.intersection(box(-1e3, -1e3, 1e4, 16.0)); q._kurz = True
+            setze(q, lambda a, b, xg=xg: (xg, -Sb / 2 + a, bh["zbt"] + b), (sx, 0, 0))
+        xr0 = pos + Rk - 1.5 if sx > 0 else pos - Rk - 2.5
+        for q in finde(t, f"Bruecke - Katzschiene {k}"): setze(q, lambda a, b, xr0=xr0: (xr0 + b, -Sb / 2 + 2 + a, bh["zk"]), (0, 0, 1))
+    xi = pos - Rk + T / 2
+    for k, y0e in ((1, -Sb / 2 + 2), (2, Sb / 2 - 34)):
+        for q in finde(t, f"Bruecke - Endplatte {k}"): setze(q, lambda a, b, y0e=y0e: (xi + a, y0e + b, bh["zk"] - T), (0, 0, 1))
+    for k, yq in ((1, -R + 40), (2, R - 40)):
+        for q in finde(t, f"Bruecke - Querverband {k}"): setze(q, lambda a, b, yq=yq: (xi + a, yq, bh["zbt"] + b), (0, 1, 0))
+    yk = p["katze"]; ya = -Sb / 2 + 10; bahn_k = Sb - 20
+    lay_fahrwerk(t, "Katzfahrwerk", Rk, pos, ya, bh["zk"], 90, yk - ya, bahn_k, xs=12.0)
+    z0 = bh["z0"]; W = 19.5 + T
+    for q in finde(t, "Katze - Deck"): setze(q, lambda a, b: (pos + a, yk + b, z0 - ta), (0, 0, 1))
+    for q in finde(t, "Katze - Kastenboden"): setze(q, lambda a, b: (pos + a, yk + b, bh["zkt"]), (0, 0, 1))
+    for k, sx in ((1, -1), (2, 1)):
+        for q in finde(t, f"Katze - Kastenwand {k}"): setze(q, lambda a, b, sx=sx: (pos + sx * W, yk - 16 + a, bh["zkt"] + T + b), (sx, 0, 0))
+    lay_drehwerk(t, "Katzdrehwerk", pos, yk, z0, p["drehung"])
+
+def ach_brueckenkran(t):
+    p = BK; ta = TA(); bh = bk_hoehen(); Sb = 2 * (p["R"] + 2.5 + ta); ya = -Sb / 2 + 10
+    ach_fahrwerk(t, "Brueckenfahrwerk", p["R"], 0.0, 0.0, bh["zbr"], 0, p["pos"])
+    ach_fahrwerk(t, "Katzfahrwerk", p["Rk"], p["pos"], ya, bh["zk"], 90, p["katze"] - ya)
+    ach_drehwerk(t, "Katzdrehwerk", p["pos"], p["katze"], bh["z0"])
+
 # Teile unter der Anlagenplatte: in der Gesamtansicht ausgeblendet, eigene Detailansicht (detail/funktion_detail.py)
 UNTER_ANLAGE = {"Kettenkarussell": ("Antrieb - ", "Kettenkarussell Achse"), "Drehkran": ("Antrieb - ", "Hubseil 4", "Drehkran Rohr"), "Lokschuppen_Tore": ("Kurbel", "Achse")}
 
-LAYOUT = {"Freibad": lay_freibad, "Campingplatz": lay_campingplatz, "Winzerhaus": lay_winzerhaus, "Sportplatz": lay_sportplatz, "Klaeranlage": lay_klaeranlage, "Umspannwerk": lay_umspannwerk, "Steinbruch": lay_steinbruch, "Kieswerk": lay_kieswerk, "Kettenkarussell": lay_kettenkarussell, "Leuchtturm": lay_leuchtturm, "Ampelkreuzung": lay_ampelkreuzung, "Drehkran": lay_drehkran, "Klappbruecke": lay_klappbruecke, "Lokschuppen_Tore": lay_lokschuppen_tore, "Schiebebuehne": lay_schiebebuehne, "Bahnuebergang": lay_bahnuebergang, "Flussbruecke_Fachwerk": lay_fachwerkbruecke, "Haltepunkt": lay_haltepunkt, "Besandungsanlage": lay_besandung,
+LAYOUT = {"Portaldrehkran": lay_portaldrehkran, "Brueckenkran": lay_brueckenkran, "Freibad": lay_freibad, "Campingplatz": lay_campingplatz, "Winzerhaus": lay_winzerhaus, "Sportplatz": lay_sportplatz, "Klaeranlage": lay_klaeranlage, "Umspannwerk": lay_umspannwerk, "Steinbruch": lay_steinbruch, "Kieswerk": lay_kieswerk, "Kettenkarussell": lay_kettenkarussell, "Leuchtturm": lay_leuchtturm, "Ampelkreuzung": lay_ampelkreuzung, "Drehkran": lay_drehkran, "Klappbruecke": lay_klappbruecke, "Lokschuppen_Tore": lay_lokschuppen_tore, "Schiebebuehne": lay_schiebebuehne, "Bahnuebergang": lay_bahnuebergang, "Flussbruecke_Fachwerk": lay_fachwerkbruecke, "Haltepunkt": lay_haltepunkt, "Besandungsanlage": lay_besandung,
           "Gleiswaage": lay_gleiswaage, "Bahnmeisterei": lay_bahnmeisterei,
           "Eckhaus_Gruenderzeit": lay_eckhaus, "Plattenbau": lay_plattenbau, "Reihenhauszeile": lay_reihenhaeuser,
           "Kino": lay_kino, "Hotel": lay_hotel, "Supermarkt": lay_supermarkt, "Baeckerei": lay_baeckerei,
@@ -7109,6 +7389,8 @@ MODELLE = {
     "Sportplatz": sportplatz,
     "Freibad": freibad,
     "Campingplatz": campingplatz,
+    "Portaldrehkran": portaldrehkran,
+    "Brueckenkran": brueckenkran,
     "Bahnuebergang": bahnuebergang,
     "Signalbruecke": signalbruecke,
     "Prellboecke_Gleissperren": prellboecke,
@@ -7240,7 +7522,7 @@ def ach_karussell(t):
 
 ACHSEN = {"Windrad": ach_windrad, "Wassermuehle": ach_wassermuehle, "Drehscheibe_Ringlokschuppen": ach_drehscheibe,
           "Windmuehle": ach_windmuehle, "Zeche": ach_zeche, "Schrankenposten": ach_schrankenposten,
-          "Hafen": ach_hafen, "Bahnuebergang": ach_bahnuebergang, "Klappbruecke": ach_klappbruecke, "Drehkran": ach_drehkran, "Kettenkarussell": ach_kettenkarussell, "Bekohlung": ach_bekohlung, "Karussell": ach_karussell}
+          "Hafen": ach_hafen, "Bahnuebergang": ach_bahnuebergang, "Klappbruecke": ach_klappbruecke, "Drehkran": ach_drehkran, "Kettenkarussell": ach_kettenkarussell, "Portaldrehkran": ach_portaldrehkran, "Brueckenkran": ach_brueckenkran, "Bekohlung": ach_bekohlung, "Karussell": ach_karussell}
 
 def aufbauen(name, zinken_an=True):
     """Modell erzeugen, im Raum aufstellen und Stossverbindungen (Zapfen/Zinken) ergaenzen."""

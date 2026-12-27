@@ -111,6 +111,8 @@ Modelle
   Campingplatz                2 Wohnwagen (Huelle als Biegeholz), 3 Zelte, Hecken, Rezeption, Sanitaergebaeude
   Lokschuppen_Tore            Zweistaendiger Lokschuppen, Torfluegel auf Messingachsen mit SG90 unter der Anlage
   Klappbruecke                Klappbruecke mit C-Gleis 24188 ueber einen Kanal, 28BYJ-48 mit Zahnsegment
+  Portaldrehkran              verfahrbarer Drehkran auf einem Portal ueber dem Gleis (Kranbahn 320 mm)
+  Brueckenkran                Kranbruecke auf aufgestaenderter Kranbahn, Drehkran als fahrende Katze
   Drehkran                    Saeulendrehkran: Drehen mit SG90, Seilwinde mit FS90R, Seil durch das Messingrohr
   Kettenkarussell             Kettenkarussell mit 16 Sitzen, MG996R (360 Grad) unter der Anlage
   Leuchtturm                  Leuchtturm 25 m, achteckig verjuengt, rot-weiss, Laterne mit WS2812-Ring
@@ -737,3 +739,23 @@ Winzerhaus: Terrassen stehen auf den Mauern und Seitenwaenden; Rebzeilen sind Pr
 Sportplatz: Flutlichtkoepfe mit je 6 SMD-LEDs (warmweiss), Rueckplatte wie bei Ampel und Lichtzeichen.
 Freibad: Wasser als Platte mit Bahnmarkierung - blau lackieren und mit Gloss-Lack oder Giessharz ueberziehen.
 Campingplatz: Wohnwagen-Huelle ist ein Biegeholzstreifen von der Front ueber das Dach zum Heck.
+
+
+NEU: VERFAHRBARE KRANE (Stand 27.12.2026)
+=========================================
+Portaldrehkran (Parameter PDK) und Brueckenkran mit Drehkatze (Parameter BK)
+  Fahrwerk (Hilfsfunktion fahrwerk/FW): je Seite ein Laengstraeger (3 mm) mit zwei Laufraedern 623ZZ
+  auf M3 und Spurscheibe, Fussplatten (3 mm) oben. Antrieb auf Seite A:
+    - Antriebsplatte (3 mm) mit 28BYJ-48 und GT2-Riemenscheibe 20 Z., darunter zwei 623ZZ als
+      Umlenkrollen -> Omega-Umschlingung. Der GT2-Riemen (6 mm) ist an beiden Bahnenden in den
+      Riemenhaltern fest gespannt; Motor und Rollen fahren mit. 40 mm je Motorumdrehung.
+    - Referenz: Hall-Sensor A3144 im Sensorblock am Bahnanfang, Magnet unter der Antriebsplatte.
+  Drehwerk (wie Drehkran, aber alles faehrt mit): im Kasten unter dem Deck SG90 mit Zahnraedern
+  24:24 auf das 4-mm-Messingrohr; die Seilwinde (FS90R auf dem Windensockel) sitzt im Kranhaus
+  und dreht mit - das Seil verdrillt nicht.
+  Portal: Kranschienen am Boden (Abstand 108 mm), Durchfahrhoehe unter dem Kasten ca. 70 mm.
+  Brueckenkran: Kranbahn auf 6 Gitterstuetzen (72 mm), Bruecke mit 2 Blechtraegern, Katzschienen,
+  Querverbaenden und Endplatten (Riemenhalter der Katze); die Katze hat ein eigenes Fahrwerk.
+  Stromzufuehrung: flexible Litze in Schlaufe oder Schleppkette, bei der Katze ueber die Bruecke.
+  Steuerung: kranfahrt_steuerung.py (Portal: MODELL "portal", Bruecke: --bruecke),
+  Magnetartikel ab 251 (fahren, Katze, schwenken, heben/senken, Ladespiel, Referenz).
