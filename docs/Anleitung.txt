@@ -94,6 +94,21 @@ Modelle
                               Waaghaus mit Fenster zum Gleis
   Bahnmeisterei               Dienstgebaeude (Klinker), Geraeteschuppen und Draisinenschuppen mit
                               Stumpfgleis (Bretter)
+  Steinbruch                  Felswand mit 3 Sprengsohlen, Brecherhaus mit Aufgabetrichter, bewegliches
+                              Foerderband (N20 an der Kopftrommel, Textilband 10 mm), Schotterhalde
+  Kieswerk                    Siebhaus auf Stahlgeruest, 3 Silos auf Silotisch ueber dem Verladegleis,
+                              Zufuehrband, Siloband, Kieshalden, Waage
+  Klaeranlage                 rundes Nachklaerbecken mit Raeumerbruecke, Belebungsbecken mit Steg,
+                              Faulturm, Betriebsgebaeude, Rechenhaus
+  Umspannwerk                 2 Transformatoren mit Kuehlern und Durchfuehrungen, 2 Portale aus Gittermasten
+                              mit Isolatorketten, Schalthaus, Zaun, Schotterflaeche
+  Winzerhaus                  Winzerhaus (Schiefer), Kelterhaus, Weinberg mit 4 Terrassen aus Trockenmauern,
+                              Rebzeilen, Weinbergshaeuschen, Weinfaesser
+  Sportplatz                  Kleinspielfeld 40 x 20 m mit Markierungen, Tore, ueberdachte Tribuene,
+                              4 Flutlichtmasten (SMD-LEDs), Vereinsheim, Ballfangzaeune
+  Freibad                     25-m-Becken mit 6 Bahnen, Umgang, Startbloecke, 3-m-Turm und 1-m-Brett,
+                              Liegewiese mit Sonnenschirmen, Umkleide, Kiosk
+  Campingplatz                2 Wohnwagen (Huelle als Biegeholz), 3 Zelte, Hecken, Rezeption, Sanitaergebaeude
   Lokschuppen_Tore            Zweistaendiger Lokschuppen, Torfluegel auf Messingachsen mit SG90 unter der Anlage
   Klappbruecke                Klappbruecke mit C-Gleis 24188 ueber einen Kanal, 28BYJ-48 mit Zahnsegment
   Drehkran                    Saeulendrehkran: Drehen mit SG90, Seilwinde mit FS90R, Seil durch das Messingrohr
@@ -706,3 +721,19 @@ Ampelkreuzung  (Parameter AK)
 Hinweis: Die Skripte haben Standard-Pins und -Adressen; wenn mehrere Modelle an einem Pi laufen,
 Pins und Magnetartikel-Adressen oben im jeweiligen Skript anpassen (PCA9685-Kanaele sind verschieden
 voreingestellt: Bahnuebergang 0-1, Tore 4-7, Drehkran 8-9, Kettenkarussell 10, Riesenrad 14).
+
+
+NEU: INDUSTRIE, LANDSCHAFT UND FREIZEIT (Stand 27.12.2026)
+==========================================================
+Foerderband (Steinbruch, Parameter STB; Kieswerk nutzt dasselbe Band ohne Motor)
+  Wangen als Fachwerk, Kopf- und Umlenktrommel aus Scheiben (Kopftrommel mit D-Loch 3 mm fuer den
+  N20-Getriebemotor, Umlenktrommel auf 2-mm-Draht), Gleitblech unter dem oberen Trum, Stuetzen.
+  Gurt: Textil- oder Ripsband 10 mm, endlos vernaeht oder geklebt, leicht gespannt.
+  Motor: N20 3-6 V mit ca. 30-60 U/min auf der Motorplatte (3 mm) an der rechten Wange.
+  Steuerung: foerderband_steuerung.py (DRV8833/L9110S, sanftes Anfahren, Taktbetrieb,
+  Magnetartikel 248) - oder einfach N20 an 3 V.
+Winzerhaus: Terrassen stehen auf den Mauern und Seitenwaenden; Rebzeilen sind Profile, gruen bemalen
+  und mit Flock/Laub bestreuen.
+Sportplatz: Flutlichtkoepfe mit je 6 SMD-LEDs (warmweiss), Rueckplatte wie bei Ampel und Lichtzeichen.
+Freibad: Wasser als Platte mit Bahnmarkierung - blau lackieren und mit Gloss-Lack oder Giessharz ueberziehen.
+Campingplatz: Wohnwagen-Huelle ist ein Biegeholzstreifen von der Front ueber das Dach zum Heck.

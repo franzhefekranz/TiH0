@@ -51,6 +51,12 @@ PHASEN = [
 ]
 
 FUNKTION = {
+    "Steinbruch": [
+        "Felswaende und Sohlen stufenweise mit den Seitenwaenden verkleben; Risse sind graviert, Fels grau-ocker lasieren.",
+        "Brecherhaus bauen, Trichter aus 4 Flaechen auf das Dach.",
+        "Foerderband: Wangen mit Stuetzen, Umlenktrommel (Scheiben verkleben) auf 2-mm-Draht, Kopftrommel mit D-Loch direkt auf die Welle des N20; Motorplatte aussen an die Wange.",
+        "Gleitblech einkleben, Textilband 10 mm um beide Trommeln legen, endlos vernaehen/kleben und leicht spannen. Probelauf mit 3 V, dann foerderband_steuerung.py.",
+    ],
     "Lokschuppen_Tore": [
         "Lokschuppen wie ein normales Gebaeude bauen; die Tore bleiben offen. Mit der Bohrschablone (Kante an die Giebelwand) die vier Achsloecher 1,6 mm in die Anlagenplatte bohren.",
         "Je Torfluegel einen 1,5-mm-Messingdraht an die Angelkante kleben, oben durch den Angelbock, unten durch die Anlagenplatte stecken. Die Fluegel muessen frei schwenken.",

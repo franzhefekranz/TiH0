@@ -6067,10 +6067,636 @@ def lay_ampelkreuzung(t):
             setze(q, lambda u, v, px=px, py=py, rx=rx, ry=ry, ax=ax, ay=ay: (px + ax * T + u * rx, py + ay * T + u * ry, zf + T + H - 8 + v), (-ax, -ay, 0))
         for q in finde(t, f"Ampel {k} Fuss"): setze(q, lambda u, v, px=px, py=py: (px - 3 + u, py - 3 + v, zf), (0, 0, 1))
 
+# ---------- Foerderband (Hilfsfunktion; mit N20-Getriebemotor beweglich) ----------
+def _tf(x0, y0, z0, rich):
+    c, s = math.cos(math.radians(rich)), math.sin(math.radians(rich))
+    P = lambda u, v, w: (x0 + u * c - v * s, y0 + u * s + v * c, z0 + w)
+    V = lambda u, v, w: (u * c - v * s, u * s + v * c, w)
+    return P, V
+
+def foerderband(name, L, winkel, b=12.0, motor=False, stuetzen=(0.35, 0.75)):
+    """Schraeges Foerderband: Wangen (Fachwerk), Trommeln, Gleitblech, Stuetzen; motor=True: Kopftrommel mit D-Loch fuer N20."""
+    t = []; rd = 3.5
+    for k in (1, 2):
+        t.append(fw_traeger(f"{name} - Wange {k}", L + 8, 6.0, gurt=1.3, stab=1.0, end=2.0))
+    n = max(2, int(round((b - 0.6) / T)))
+    for j in range(1, n + 1):
+        t.append(Teil(f"{name} - Kopftrommel {j}", Point(0, 0).buffer(rd, 48),
+                      [Point(0, 0).buffer(1.55, 24).intersection(box(-1.55, -1.55, 1.05, 1.55))] if motor else [Point(0, 0).buffer(1.05, 20)]))
+        t.append(Teil(f"{name} - Umlenktrommel {j}", Point(0, 0).buffer(rd, 48), [Point(0, 0).buffer(1.05, 20)]))
+    t.append(Teil(f"{name} - Gleitblech", box(0, 0, L - 2 * rd - 3, b - 0.8)))
+    a = math.radians(winkel)
+    for i, f in enumerate(stuetzen, 1):
+        hs = f * L * math.sin(a) - 4.0 / math.cos(a) + 0.0
+        for k in (1, 2):
+            if hs > 6: t.append(lattice_strip(f"{name} - Stuetze {i}{'ab'[k - 1]}", hs, 6.0, tab=False))
+    if motor:
+        t.append(trag(Teil(f"{name} - Motorplatte", box(-8, -8, 8, 8), [Point(0, 0).buffer(2.2, 24)] + [Point(s * 4.5, 0).buffer(0.9, 12) for s in (-1, 1)])))
+    return t
+
+def lay_foerderband(t, name, x0, y0, z0, rich, L, winkel, b=12.0, motor=False, stuetzen=(0.35, 0.75)):
+    P, V = _tf(x0, y0, z0, rich); a = math.radians(winkel); ca, sa = math.cos(a), math.sin(a)
+    ax = lambda s: (s * ca, s * sa)                       # Trommelachse ueber dem Fusspunkt
+    nu, nw = -sa, ca                                      # Normale in der Bandebene (nach oben)
+    yo = b / 2 + 0.3 + T; rd = 3.5
+    for k, sg in ((1, -1), (2, 1)):
+        for q in finde(t, f"{name} - Wange {k}"):
+            setze(q, lambda p_, q_, sg=sg: P(ax(p_ - 4)[0] + (q_ - 4) * nu, sg * yo, ax(p_ - 4)[1] + (q_ - 4) * nw), V(0, sg, 0))
+    n = max(2, int(round((b - 0.6) / T)))
+    for j in range(1, n + 1):
+        v0 = -b / 2 + 0.3 + j * T
+        for nm, s in (("Kopftrommel", L), ("Umlenktrommel", 0.0)):
+            for q in finde(t, f"{name} - {nm} {j}"):
+                setze(q, lambda p_, q_, s=s, v0=v0: P(ax(s)[0] + p_, v0, ax(s)[1] + q_), V(0, 1, 0))
+    for q in finde(t, f"{name} - Gleitblech"):
+        s0 = rd + 1.5; wb = rd - 0.2 - T
+        setze(q, lambda p_, q_: P(ax(s0 + p_)[0] + wb * nu, -(b - 0.8) / 2 + q_, ax(s0 + p_)[1] + wb * nw), V(nu, 0, nw))
+    for i, f in enumerate(stuetzen, 1):
+        s = f * L
+        for k, sg in ((1, -1), (2, 1)):
+            for q in finde(t, f"{name} - Stuetze {i}{'ab'[k - 1]}"):
+                setze(q, lambda p_, q_, s=s, sg=sg: P(s * ca + p_, sg * (yo + T), q_), V(0, sg, 0))
+    # Gurt nur in 3D (Textilband 10 mm, endlos geklebt)
+    for nm, w in (("oben", rd), ("unten", -rd - 0.4)):
+        p0 = P(ax(0)[0] + w * nu, -b / 2 + 1, ax(0)[1] + w * nw); p1 = P(ax(L)[0] + w * nu, -b / 2 + 1, ax(L)[1] + w * nw)
+        p2 = P(ax(L)[0] + w * nu, b / 2 - 1, ax(L)[1] + w * nw); p3 = P(ax(0)[0] + w * nu, b / 2 - 1, ax(0)[1] + w * nw)
+        g = flaeche3d(f"{name} - Gurt {nm}", [p0, p1, p2, p3]); g.nur3d = True; g.mat = "fenster"; t.append(g)
+    if motor:
+        ta = TA()
+        for q in finde(t, f"{name} - Motorplatte"):
+            setze(q, lambda p_, q_: P(ax(L)[0] + p_, yo + ta, ax(L)[1] + q_), V(0, 1, 0))
+        c = P(ax(L)[0], yo + ta, ax(L)[1])
+        t += drehteile.stab3d(f"{name} - Getriebemotor N20", c, P(ax(L)[0], yo + ta + 24, ax(L)[1]), 5.5)
+
+# ---------- Steinbruch ----------
+STB = dict(L=260.0, stufen=3, sh=24.0, tiefe=26.0, band_L=150.0, band_w=18.0)
+
+def _risse(g, rnd, n):
+    x0, y0, x1, y1 = g.bounds; out = []
+    for _ in range(n):
+        x, y = rnd.uniform(x0, x1), rnd.uniform(y0, y1); pl = [(x, y)]
+        for _ in range(rnd.randint(2, 4)):
+            x += rnd.uniform(-6, 6); y += rnd.uniform(-5, 2); pl.append((x, y))
+        ls = LineString(pl).intersection(g.buffer(-0.8))
+        for gg in geoms(ls):
+            if gg.geom_type == "LineString" and gg.length > 2: out.append(list(gg.coords))
+    return out
+
+def steinbruch():
+    import random
+    p = STB; L, n, sh, D = p["L"], p["stufen"], p["sh"], p["tiefe"]; t = []; rnd = random.Random(7)
+    for k in range(1, n + 1):
+        h = k * sh
+        top = [(0, h)] + [(x, h + rnd.uniform(-2.5, 2.5)) for x in frange(12, L - 12, 12)] + [(L, h)]
+        g = Polygon([(0, 0), (L, 0)] + top[::-1]).buffer(0)
+        t.append(Teil(f"Felswand {k}", g, [], _risse(g, rnd, 40)))
+        if k < n:
+            t.append(Teil(f"Sohle {k}", box(0, 0, L, D - T), [], [[(x, 1), (x + rnd.uniform(3, 8), rnd.uniform(2, D - 3))] for x in frange(6, L - 12, 9)]))
+    ye = (n - 1) * D + T
+    pts = [(0, 0), (ye, 0), (ye, n * sh)]
+    for k in range(n, 1, -1): pts += [((k - 1) * D, k * sh), ((k - 1) * D, (k - 1) * sh)]
+    pts += [(0, sh)]
+    prof = Polygon(pts).buffer(0)
+    for k in (1, 2):
+        t.append(Teil(f"Seitenwand {k}", prof, [], _risse(prof, rnd, 12)))
+    t += gebaeude("Brecherhaus", mm(6000), mm(5000), mm(7000), 0, "blech", "blech",
+                  [oeffnung(mm(3000), mm(4200), mm(2000), mm(1200), cols=3, rows=1)], [oeffnung(mm(2500), 0, mm(3200), mm(3500), "offen")],
+                  [oeffnung(mm(2500), mm(4200), mm(1500), mm(1000), cols=2, rows=1)], [], ueberstand=1.0)
+    # Aufgabetrichter auf dem Dach (4 Trapezflaechen)
+    w0, w1, ht = 26.0, 10.0, 14.0
+    t.append(Teil("Trichter - Rahmen", box(-w0 / 2 - 2, -w0 / 2 - 2, w0 / 2 + 2, w0 / 2 + 2).difference(box(-w0 / 2 + 0.5, -w0 / 2 + 0.5, w0 / 2 - 0.5, w0 / 2 - 0.5))))
+    t += foerderband("Foerderband", p["band_L"], p["band_w"], motor=True)
+    t.append(biege_kegel("Schotterhalde", 38, 3, 26))
+    t.append(Teil("Halde - Boden", Point(0, 0).buffer(38, 96), [], []))
+    return t
+
+def lay_steinbruch(t):
+    p = STB; L, n, sh, D = p["L"], p["stufen"], p["sh"], p["tiefe"]
+    for k in range(1, n + 1):
+        y = (k - 1) * D
+        for q in finde(t, f"Felswand {k}"): setze(q, lambda a, b, y=y: (a, y, b), (0, -1, 0))
+        if k < n:
+            for q in finde(t, f"Sohle {k}"): setze(q, lambda a, b, y=y, k=k: (a, y + T + b, k * sh - T), (0, 0, 1))
+    for k, x, sx in ((1, -T, -1), (2, L + T, 1)):
+        for q in finde(t, f"Seitenwand {k}"): setze(q, lambda a, b, x=x: (x, a, b), (sx, 0, 0))
+    xb, yb = 40.0, -70.0
+    platziere(gruppe(t, "Brecherhaus"), xb, yb, 0)
+    H = mm(7000); w0, w1, ht = 26.0, 10.0, 14.0
+    xc, yc = xb + mm(3000), yb + mm(2500)
+    for q in finde(t, "Trichter - Rahmen"): setze(q, lambda a, b: (xc + a, yc + b, H + T + ht), (0, 0, 1))
+    for k in range(4):
+        ang = math.radians(90 * k); c, s = math.cos(ang), math.sin(ang)
+        R = lambda u, v, z: (xc + u * c - v * s, yc + u * s + v * c, z)
+        f = flaeche3d(f"Trichter - Wand {k + 1}", [R(-w1 / 2, -w1 / 2, H + T), R(w1 / 2, -w1 / 2, H + T), R(w0 / 2, -w0 / 2, H + T + ht), R(-w0 / 2, -w0 / 2, H + T + ht)], "blech", oben=False)
+        f._ebene = (f.pose(0, 0), tuple(f.pose(1, 0)[i] - f.pose(0, 0)[i] for i in range(3)), tuple(f.pose(0, 1)[i] - f.pose(0, 0)[i] for i in range(3)), f.aussen)
+        t.append(f)
+    tr = [q for q in t if q.name.startswith("Trichter - Wand")]
+    for q in tr: t.remove(q)
+    t += grat_kappen(tr)
+    xf = xb + mm(6000) + 4
+    lay_foerderband(t, "Foerderband", xf, yc, 4.0, 0, p["band_L"], p["band_w"], motor=True)
+    a = math.radians(p["band_w"]); xh = xf + p["band_L"] * math.cos(a) + 8
+    t += zylinder3d("Schotterhalde", xh, yc, T, 38, 3, 26, n=32)
+    for q in finde(t, "Halde - Boden"): setze(q, lambda a, b: (xh + a, yc + b, 0.0), (0, 0, 1))
+
+# ---------- Kieswerk ----------
+KW = dict(silos=3, r=12.0, hs=45.0, zt=32.0)
+
+def kieswerk():
+    p = KW; t = []; r = p["r"]
+    t += turm("Siebgeruest", 52, 52, 36, "glatt", fachwerk_loecher(52, 36))
+    t.append(Teil("Siebgeruest - Kopfplatte", box(0, 0, 52, 52)))
+    t += gebaeude("Siebhaus", mm(4500), mm(4500), mm(3800), 0, "blech", "blech",
+                  reihe(mm(4500), 2, mm(1500), mm(1200), mm(1000), cols=2, rows=1), reihe(mm(4500), 2, mm(1500), mm(1200), mm(1000), cols=2, rows=1),
+                  [oeffnung(mm(2300), mm(1500), mm(1200), mm(1000), cols=2, rows=1)], [], ueberstand=1.0, boden=False)
+    for k in range(1, p["silos"] + 1):
+        t += mantel(f"Silo {k}", r, p["hs"])
+        t.append(biege_kegel(f"Silo {k} Trichter", r, 2.5, 10))
+        t.append(scheibe(f"Silo {k} - Deckel", r + 1.0))
+        t.append(scheibe(f"Silo {k} - Spant", r - T - 0.2, 2.0))
+    Wt = p["silos"] * (2 * r + 4) + 4; Dt = 46.0
+    t.append(Teil("Silotisch - Platte", box(0, 0, Wt, Dt), [Point(4 + r + (k - 1) * (2 * r + 4), Dt / 2).buffer(r - 0.5, 64) for k in range(1, p["silos"] + 1)]))
+    for i in range(1, 5):
+        t.append(lattice_strip(f"Silotisch - Stuetze {i}", p["zt"], 8.0, tab=False))
+    t += foerderband("Zufuehrband", 130.0, 22.0)
+    t += foerderband("Silo-Band", 80.0, 0.001, stuetzen=())
+    t.append(biege_kegel("Kieshalde 1", 32, 3, 20)); t.append(biege_kegel("Kieshalde 2", 26, 3, 16))
+    t += gebaeude("Waage", mm(3000), mm(2500), mm(2600), 0, "blech", "pappe", [oeffnung(mm(1500), mm(900), mm(1200), mm(1000), cols=2, rows=1)],
+                  [oeffnung(mm(1250), 0, mm(900), mm(2000), "tuer")], [], [], ueberstand=1.0)
+    return t
+
+def lay_kieswerk(t):
+    p = KW; r = p["r"]
+    platziere(gruppe(t, "Siebgeruest"), 0, 0, 0)
+    for q in finde(t, "Siebgeruest - Kopfplatte"): setze(q, lambda a, b: (a, b, 36), (0, 0, 1))
+    platziere(gruppe(t, "Siebhaus"), 0, 0, 36 + T)
+    Wt = p["silos"] * (2 * r + 4) + 4; Dt = 46.0; xs, ys, zt = 80.0, 0.0, p["zt"]
+    for q in finde(t, "Silotisch - Platte"): setze(q, lambda a, b: (xs + a, ys + b, zt), (0, 0, 1))
+    for i, (sx, sy) in enumerate(((0, 0), (1, 0), (0, 1), (1, 1)), 1):
+        x = xs + 4 + sx * (Wt - 8); y = ys + Dt * sy; sg = 1 if sy else -1
+        for q in finde(t, f"Silotisch - Stuetze {i}"): setze(q, lambda a, b, x=x, y=y: (x + a, y, b), (0, sg, 0))
+    for k in range(1, p["silos"] + 1):
+        cx, cy = xs + 4 + r + (k - 1) * (2 * r + 4), ys + Dt / 2
+        t += zylinder3d(f"Silo {k}", cx, cy, zt + T, r, r, p["hs"], n=28, deckel=False)
+        t += zylinder3d(f"Silo {k} Trichter", cx, cy, zt - 10 + T, 2.5, r, 10, n=28, deckel=False)
+        for q in finde(t, f"Silo {k} - Deckel"): setze(q, lambda a, b, cx=cx, cy=cy: (cx + a, cy + b, zt + T + p["hs"]), (0, 0, 1))
+        for q in finde(t, f"Silo {k} - Spant"): setze(q, lambda a, b, cx=cx, cy=cy: (cx + a, cy + b, zt + T + p["hs"] / 2), (0, 0, 1))
+    lay_foerderband(t, "Zufuehrband", -125.0, 26.0, 3.0, 0, 130.0, 22.0)
+    lay_foerderband(t, "Silo-Band", 46.0, ys + Dt / 2, zt + 2 * T + p["hs"] + 4.5, 0, 80.0, 0.001, stuetzen=())
+    t += zylinder3d("Kieshalde 1", -40, 75, 0, 32, 3, 20, n=32)
+    t += zylinder3d("Kieshalde 2", 30, 80, 0, 26, 3, 16, n=32)
+    platziere(gruppe(t, "Waage"), 150, 50, 0)
+    gleis3d(t, "Verladegleis", [(xs - 30, ys + Dt / 2, 0, 1), (xs + Wt + 60, ys + Dt / 2, 0, 1)])
+
+# ---------- Klaeranlage ----------
+KL = dict(rn=48.0, hn=10.0, lb=150.0, bb=44.0, hb=12.0, rf=15.0, hf=52.0)
+
+def klaeranlage():
+    p = KL; t = []; rn, hn = p["rn"], p["hn"]
+    # Nachklaerbecken (rund) mit Raeumerbruecke
+    t += mantel("Nachklaerbecken", rn, hn, teile=2)
+    for k, z in (("unten", 0), ("oben", 1)):
+        t.append(Teil(f"Nachklaerbecken - Ring {k}", Point(0, 0).buffer(rn + 3, 128).difference(Point(0, 0).buffer(rn - T - 4, 128))))
+    w = Point(0, 0).buffer(rn - T - 0.3, 128).difference(Point(0, 0).buffer(6.5, 48))
+    t.append(Teil("Nachklaerbecken - Wasser", w, [], [list(Point(0, 0).buffer(r, 96).exterior.coords) for r in frange(12, rn - 4, 7)]))
+    t.append(Teil("Nachklaerbecken - Boden", Point(0, 0).buffer(rn - T - 0.3, 128)))
+    t.append(Teil("Mittelbauwerk", Point(0, 0).buffer(6.0, 48), [], [list(Point(0, 0).buffer(4, 32).exterior.coords)]))
+    for k in (1, 2):
+        t.append(fw_traeger(f"Raeumerbruecke - Traeger {k}", rn + 2, 7.0, gurt=1.4, stab=1.0, end=2.0))
+    t.append(Teil("Raeumerbruecke - Laufsteg", box(0, 0, rn + 2, 8.0), [], [[(x, 0.5), (x, 7.5)] for x in frange(2, rn, 2)]))
+    t.append(Teil("Raeumerbruecke - Fahrwerk", box(0, 0, 12, 7)))
+    # Belebungsbecken (rechteckig) mit Steg
+    L, B, H = p["lb"], p["bb"], p["hb"]
+    for nm, l in (("vorn", L), ("hinten", L), ("links", B - 2 * T), ("rechts", B - 2 * T), ("Mitte", L - 2 * T)):
+        g = box(0, 0, l, H); t.append(Teil(f"Belebungsbecken - Wand {nm}", g, [], textur(g, "beton")))
+    t.append(Teil("Belebungsbecken - Boden", box(0, 0, L, B)))
+    for k in (1, 2):
+        wg = box(0, 0, L - 2 * T - 0.6, (B - 3 * T) / 2 - 0.6)
+        t.append(Teil(f"Belebungsbecken - Wasser {k}", wg, [], [list(Point(x, y).buffer(0.8, 8).exterior.coords) for x in frange(5, L - 8, 9) for y in frange(4, (B - 3 * T) / 2 - 3, 6)]))
+    t.append(Teil("Belebungsbecken - Steg", box(0, 0, L - 2 * T, 9), [], [[(x, 0.5), (x, 8.5)] for x in frange(2, L - 4, 2)]))
+    for k in (1, 2): t.append(Teil(f"Belebungsbecken - Gelaender {k}", zaun_gelaender(L - 2 * T, 9)))
+    # Faulturm
+    t += mantel("Faulturm", p["rf"], p["hf"], teile=1)
+    t.append(biege_kegel("Faulturm Dach", p["rf"] + 1, 4, 9))
+    for nm in ("unten", "Mitte", "oben"): t.append(scheibe(f"Faulturm - Spant {nm}", p["rf"] - T - 0.2, 3))
+    t.append(Teil("Faulturm - Treppenturm", box(0, 0, 8, p["hf"] + 4).difference(unary_union([box(1.2, y, 6.8, y + 3.5) for y in frange(3, p["hf"] - 2, 7)]))))
+    t += gebaeude("Betriebsgebaeude", mm(14000), mm(8000), mm(4000), 0, "klinker", "pappe",
+                  reihe(mm(14000), 5, mm(1600), mm(900), mm(1400), cols=2, rows=2), reihe(mm(14000), 5, mm(1600), mm(900), mm(1400), cols=2, rows=2),
+                  [oeffnung(mm(4000), 0, mm(1100), mm(2200), "tuer")], [oeffnung(mm(4000), mm(900), mm(1600), mm(1400), cols=2, rows=2)], ueberstand=2)
+    t += gebaeude("Rechenhaus", mm(6000), mm(4000), mm(3500), 25, "klinker", "ziegel", [oeffnung(mm(3000), mm(900), mm(1200), mm(1200), cols=2, rows=2)],
+                  [oeffnung(mm(2000), 0, mm(2400), mm(2800), "holztor")], [], [], ueberstand=2)
+    return t
+
+def lay_klaeranlage(t):
+    p = KL; rn, hn = p["rn"], p["hn"]; cx, cy = rn + 5, rn + 5
+    t += zylinder3d("Nachklaerbecken", cx, cy, T, rn, rn, hn, n=48, deckel=False)
+    for k, z in (("unten", 0.0), ("oben", T + hn)):
+        for q in finde(t, f"Nachklaerbecken - Ring {k}"): setze(q, lambda a, b, z=z: (cx + a, cy + b, z), (0, 0, 1))
+    for q in finde(t, "Nachklaerbecken - Boden"): setze(q, lambda a, b: (cx + a, cy + b, T), (0, 0, 1))
+    zw = hn - 1.5
+    for q in finde(t, "Nachklaerbecken - Wasser"): setze(q, lambda a, b: (cx + a, cy + b, zw), (0, 0, 1))
+    for q in finde(t, "Mittelbauwerk"): setze(q, lambda a, b: (cx + a, cy + b, hn + T), (0, 0, 1))
+    zb = hn + 2 * T
+    for q in finde(t, "Raeumerbruecke - Laufsteg"): setze(q, lambda a, b: (cx + a, cy - 4 + b, zb + 7), (0, 0, 1))
+    for k, sg in ((1, -1), (2, 1)):
+        for q in finde(t, f"Raeumerbruecke - Traeger {k}"): setze(q, lambda a, b, sg=sg: (cx + a, cy + sg * 4, zb + b), (0, sg, 0))
+    for q in finde(t, "Raeumerbruecke - Fahrwerk"): setze(q, lambda a, b: (cx + rn - 4, cy - 6 + a, hn + 2 * T + b - 7 + 7), (1, 0, 0))
+    L, B, H = p["lb"], p["bb"], p["hb"]; x0, y0 = 2 * rn + 25, 10.0
+    for q in finde(t, "Belebungsbecken - Boden"): setze(q, lambda a, b: (x0 + a, y0 + b, 0.0), (0, 0, 1))
+    for nm, f, n in (("vorn", lambda a, b: (x0 + a, y0, T + b), (0, -1, 0)), ("hinten", lambda a, b: (x0 + L - a, y0 + B, T + b), (0, 1, 0)),
+                     ("links", lambda a, b: (x0, y0 + B - T - a, T + b), (-1, 0, 0)), ("rechts", lambda a, b: (x0 + L, y0 + T + a, T + b), (1, 0, 0)),
+                     ("Mitte", lambda a, b: (x0 + T + a, y0 + B / 2 - T / 2, T + b), (0, -1, 0))):
+        for q in finde(t, f"Belebungsbecken - Wand {nm}"): setze(q, f, n)
+    wb = (B - 3 * T) / 2
+    for k, yy in ((1, y0 + T + 0.3), (2, y0 + B / 2 + T / 2 + 0.3)):
+        for q in finde(t, f"Belebungsbecken - Wasser {k}"): setze(q, lambda a, b, yy=yy: (x0 + T + 0.3 + a, yy + b, H - 1.5), (0, 0, 1))
+    for q in finde(t, "Belebungsbecken - Steg"): setze(q, lambda a, b: (x0 + T + a, y0 + B / 2 - 4.5 + b, T + H), (0, 0, 1))
+    for k, yy, sg in ((1, y0 + B / 2 - 4.5, -1), (2, y0 + B / 2 + 4.5, 1)):
+        for q in finde(t, f"Belebungsbecken - Gelaender {k}"): setze(q, lambda a, b, yy=yy: (x0 + T + a, yy, 2 * T + H + b), (0, sg, 0))
+    fx, fy = x0 + L + p["rf"] + 18, y0 + B / 2
+    t += zylinder3d("Faulturm", fx, fy, 0, p["rf"], p["rf"], p["hf"], n=32, deckel=False)
+    t += zylinder3d("Faulturm Dach", fx, fy, p["hf"], p["rf"] + 1, 4, 9, n=32)
+    for nm, z in (("unten", 2.0), ("Mitte", p["hf"] / 2), ("oben", p["hf"] - T)):
+        for q in finde(t, f"Faulturm - Spant {nm}"): setze(q, lambda a, b, z=z: (fx + a, fy + b, z), (0, 0, 1))
+    for q in finde(t, "Faulturm - Treppenturm"): setze(q, lambda a, b: (fx - p["rf"] - 1 - T, fy - 4 + a, b), (-1, 0, 0))
+    platziere(gruppe(t, "Betriebsgebaeude"), x0, y0 + B + 15, 0)
+    platziere(gruppe(t, "Rechenhaus"), 5, 2 * rn + 25, 0)
+
+# ---------- Umspannwerk ----------
+UW = dict(L=280.0, B=170.0, hp=mm(11000), wp=8.0, zaun=mm(2000))
+
+def isolator_profil(n=5, w=3.2):
+    return unary_union([box(-0.6, 0, 0.6, n * 2.2 + 1)] + [Polygon([(-w / 2, 1 + i * 2.2), (w / 2, 1 + i * 2.2), (0.8, 2.0 + i * 2.2), (-0.8, 2.0 + i * 2.2)]) for i in range(n)])
+
+def umspannwerk():
+    p = UW; t = []; L, B = p["L"], p["B"]
+    t.append(Teil("Grundplatte 1", box(0, 0, L / 2, B), [], [list(Point(x, y).buffer(0.4, 6).exterior.coords) for x in frange(3, L / 2 - 2, 5.5) for y in frange(3, B - 2, 5.5)]))
+    t.append(Teil("Grundplatte 2", box(0, 0, L / 2, B), [], [list(Point(x, y).buffer(0.4, 6).exterior.coords) for x in frange(3, L / 2 - 2, 5.5) for y in frange(3, B - 2, 5.5)]))
+    for k in (1, 2):
+        t += gebaeude(f"Trafo {k}", 34, 22, 26, 0, "blech", "blech", [], [], [], [], ueberstand=0.0, boden=False)
+        for j in (1, 2):
+            g = box(0, 0, 18, 20)
+            t.append(Teil(f"Trafo {k} - Kuehler {j}", g, [], [[(x, 0.5), (x, 19.5)] for x in frange(1.2, 17, 1.2)]))
+        t.append(Teil(f"Trafo {k} - Ausdehnungsgefaess", unary_union([box(0, 0, 22, 7), box(3, -6, 4.5, 0.01), box(17.5, -6, 19, 0.01)])))
+        for j in range(1, 7):
+            t.append(Teil(f"Trafo {k} - Durchfuehrung {j}", unary_union([isolator_profil(5 if j <= 3 else 3), box(-1.5, -T, 1.5, 0.01)])))
+    for k in range(1, 5):
+        t += turm(f"Portalmast {k}", p["wp"], p["wp"], p["hp"], "glatt", fachwerk_konisch(rand=1.2, feld=8, stab=0.9))
+        t.append(Teil(f"Portalmast {k} - Fuss", box(0, 0, p["wp"] + 4, p["wp"] + 4)))
+    for k in (1, 2):
+        for j in (1, 2):
+            t.append(fw_traeger(f"Portal {k} Traverse {j}", B - 60 + p["wp"], 6.0, gurt=1.3, stab=0.9, end=1.5))
+        for j in range(1, 4):
+            t.append(Teil(f"Portal {k} Isolatorkette {j}", isolator_profil(6, 3.6)))
+    t += gebaeude("Schalthaus", mm(12000), mm(7000), mm(4500), 0, "klinker", "pappe",
+                  reihe(mm(12000), 4, mm(1500), mm(2500), mm(800), cols=3, rows=1), [oeffnung(mm(3500), 0, mm(2000), mm(3000), "holztor")],
+                  reihe(mm(12000), 4, mm(1500), mm(2500), mm(800), cols=3, rows=1), [oeffnung(mm(3500), 0, mm(1100), mm(2200), "tuer")], ueberstand=1.5)
+    for nm, l in (("vorn", L), ("hinten", L), ("links", B), ("rechts", B)):
+        t.append(Teil(f"Zaun {nm}", zaun_jaeger(l, p["zaun"])))
+    return t
+
+def lay_umspannwerk(t):
+    p = UW; L, B, hp, wp = p["L"], p["B"], p["hp"], p["wp"]
+    for k, x in ((1, 0.0), (2, L / 2)):
+        for q in finde(t, f"Grundplatte {k}"): setze(q, lambda a, b, x=x: (x + a, b, 0.0), (0, 0, 1))
+    z0 = T
+    for k, x in ((1, 120.0), (2, 190.0)):
+        y = 30.0
+        platziere(gruppe(t, f"Trafo {k}"), x, y, z0)
+        for j, (yy, sg) in ((1, (y, -1)), (2, (y + 22, 1))):
+            for q in finde(t, f"Trafo {k} - Kuehler {j}"): setze(q, lambda a, b, x=x, yy=yy, sg=sg: (x + 8 + a, yy + sg * (1.0 + T), z0 + 3 + b), (0, sg, 0))
+        for q in finde(t, f"Trafo {k} - Ausdehnungsgefaess"): setze(q, lambda a, b, x=x, y=y: (x + 6 + a, y + 4, z0 + 26 + T + 6 + b), (0, -1, 0))
+        for j in range(1, 7):
+            xx = x + 7 + ((j - 1) % 3) * 10; yy = y + (6 if j <= 3 else 16)
+            for q in finde(t, f"Trafo {k} - Durchfuehrung {j}"): setze(q, lambda a, b, xx=xx, yy=yy: (xx + a, yy, z0 + 26 + T + T + b), (0, -1, 0))
+    for k, (x, y) in enumerate(((40, 30 - wp / 2), (40, B - 30 - wp / 2), (90, 30 - wp / 2), (90, B - 30 - wp / 2)), 1):
+        platziere(gruppe(t, f"Portalmast {k}"), x, y, z0 + T)
+        for q in finde(t, f"Portalmast {k} - Fuss"): setze(q, lambda a, b, x=x, y=y: (x - 2 + a, y - 2 + b, z0), (0, 0, 1))
+    for k, x in ((1, 40.0), (2, 90.0)):
+        for j, xx, sg in ((1, x, -1), (2, x + wp, 1)):
+            for q in finde(t, f"Portal {k} Traverse {j}"): setze(q, lambda a, b, xx=xx, sg=sg: (xx, 30 - wp / 2 + a, z0 + T + hp + b), (sg, 0, 0))
+        for j in range(1, 4):
+            yy = 30 + (B - 60) * j / 4
+            for q in finde(t, f"Portal {k} Isolatorkette {j}"): setze(q, lambda a, b, x=x, yy=yy: (x + wp / 2 + a, yy, z0 + hp - 14 + b), (0, -1, 0))
+    for j in range(1, 4):
+        yy = 30 + (B - 60) * j / 4
+        t.append(seil(f"Leiterseil {j} Einspeisung", (-30, yy, z0 + hp - 14), (40 + wp / 2, yy, z0 + hp - 14)))
+        t.append(seil(f"Leiterseil {j}", (40 + wp / 2, yy, z0 + hp - 14), (90 + wp / 2, yy, z0 + hp - 14)))
+        t.append(seil(f"Leiterseil {j} Trafo", (90 + wp / 2, yy, z0 + hp - 14), (127 + (j - 1) * 10, 36, z0 + 26 + 2 * T + 12)))
+    platziere(gruppe(t, "Schalthaus"), L - mm(12000) - 10, B - mm(7000) - 12, z0)
+    h = p["zaun"]
+    for nm, f, n in (("vorn", lambda a, b: (a, -1.0, b + T), (0, -1, 0)), ("hinten", lambda a, b: (L - a, B + 1.0, b + T), (0, 1, 0)),
+                     ("links", lambda a, b: (-1.0, B - a, b + T), (-1, 0, 0)), ("rechts", lambda a, b: (L + 1.0, a, b + T), (1, 0, 0))):
+        for q in finde(t, f"Zaun {nm}"): setze(q, f, n)
+
+# ---------- Winzerhaus mit Weinberg-Terrassen ----------
+WZ = dict(L=220.0, stufen=4, D=34.0, hm=mm(1800), reben=2)
+
+def rebzeile(L, h=mm(1600)):
+    import random
+    rnd = random.Random(int(L * 10))
+    pf = [box(x - 0.45, 0, x + 0.45, h) for x in frange(2, L - 1, 9)]
+    top = [(x, h - 2 + rnd.uniform(-1.2, 1.2)) for x in frange(0, L, 2.5)] + [(L, h - 2)]
+    bot = [(x, h * 0.38 + rnd.uniform(-1.0, 1.0)) for x in frange(L, 0, -2.5)] + [(0, h * 0.38)]
+    laub = Polygon(top + bot).buffer(0)
+    g = unary_union(pf + [laub, box(0, 0, L, 0.9)])
+    eng = [list(Point(rnd.uniform(1, L - 1), rnd.uniform(h * 0.45, h - 3)).buffer(0.7, 8).exterior.coords) for _ in range(int(L / 3))]
+    return g, eng
+
+def winzerhaus():
+    p = WZ; L, n, D, hm = p["L"], p["stufen"], p["D"], p["hm"]; t = []
+    for k in range(1, n + 1):
+        g = box(0, 0, L, k * hm); t.append(Teil(f"Weinberg - Mauer {k}", g, [], textur(g, "naturstein")))
+        t.append(Teil(f"Weinberg - Terrasse {k}", box(0, 0, L, D - T), [], [[(x, 1), (x + 0.01, D - 2)] for x in frange(4, L - 3, 7)][:0]))
+        for j in range(1, p["reben"] + 1):
+            g, e = rebzeile(L - 12 - (mm(3000) + 18 if k == n else 0))     # oben Platz fuer das Weinbergshaeuschen
+            t.append(Teil(f"Weinberg - Rebzeile {k}.{j}", g, [], e))
+    g = box(0, 0, L, n * hm); t.append(Teil("Weinberg - Rueckwand", g))
+    pts = [(0, 0), (n * D + T, 0), (n * D + T, n * hm)]
+    for k in range(n, 1, -1): pts += [((k - 1) * D, k * hm), ((k - 1) * D, (k - 1) * hm)]
+    pts += [(0, hm)]
+    prof = Polygon(pts).buffer(0)
+    for k in (1, 2): t.append(Teil(f"Weinberg - Seitenwand {k}", prof, [], textur(prof, "naturstein")))
+    t += gebaeude("Winzerhaus", mm(12000), mm(9000), mm(6000), 48, "putz", "schiefer",
+                  reihe(mm(12000), 4, mm(1300), mm(900), mm(1300), cols=2, rows=2) + reihe(mm(12000), 4, mm(1300), mm(3700), mm(1300), cols=2, rows=2),
+                  reihe(mm(12000), 4, mm(1300), mm(3700), mm(1300), cols=2, rows=2),
+                  [oeffnung(mm(4500), 0, mm(1200), mm(2200), "tuer"), oeffnung(mm(4500), mm(3700), mm(1000), mm(1300), cols=2, rows=2)],
+                  [oeffnung(mm(4500), mm(3700), mm(1000), mm(1300), cols=2, rows=2)], ueberstand=3, sockel=mm(1000))
+    t += gebaeude("Kelterhaus", mm(10000), mm(7000), mm(4000), 35, "naturstein", "ziegel",
+                  [], [oeffnung(mm(5000), 0, mm(3000), mm(3000), "holztor")], [oeffnung(mm(3500), mm(1200), mm(1000), mm(1000), cols=2, rows=2)], [], ueberstand=2)
+    t += gebaeude("Weinbergshaeuschen", mm(3000), mm(2500), mm(2800), 40, "naturstein", "schiefer",
+                  [], [oeffnung(mm(1250), 0, mm(900), mm(1900), "tuer")], [], [], ueberstand=1.5)
+    for k in range(1, 5):
+        t.append(Teil(f"Weinfass {k} A", Point(0, 0).buffer(4.2, 32), [], [list(Point(0, 0).buffer(r, 32).exterior.coords) for r in (3.4, 1.0)]))
+        t.append(Teil(f"Weinfass {k} B", Point(0, 0).buffer(4.2, 32), [], []))
+    return t
+
+def lay_winzerhaus(t):
+    p = WZ; L, n, D, hm = p["L"], p["stufen"], p["D"], p["hm"]
+    for k in range(1, n + 1):
+        y = (k - 1) * D
+        for q in finde(t, f"Weinberg - Mauer {k}"): setze(q, lambda a, b, y=y: (a, y, b), (0, -1, 0))
+        for q in finde(t, f"Weinberg - Terrasse {k}"): setze(q, lambda a, b, y=y, k=k: (a, y + T + b, k * hm - T), (0, 0, 1))
+        for j in range(1, p["reben"] + 1):
+            yr = y + T + (D - T) * j / (p["reben"] + 1)
+            for q in finde(t, f"Weinberg - Rebzeile {k}.{j}"): setze(q, lambda a, b, yr=yr, k=k: (6 + a, yr, k * hm + b), (0, -1, 0))
+    for q in finde(t, "Weinberg - Rueckwand"): setze(q, lambda a, b: (L - a, n * D + T, b), (0, 1, 0))
+    for k, x, sx in ((1, -T, -1), (2, L + T, 1)):
+        for q in finde(t, f"Weinberg - Seitenwand {k}"): setze(q, lambda a, b, x=x: (x, a, b), (sx, 0, 0))
+    platziere(gruppe(t, "Winzerhaus"), 20, -mm(9000) - 40, 0)
+    platziere(gruppe(t, "Kelterhaus"), 20 + mm(12000) + 30, -mm(7000) - 40, 0)
+    platziere(gruppe(t, "Weinbergshaeuschen"), L - mm(3000) - 10, (n - 1) * D + 8, n * hm)
+    for k in range(1, 5):
+        x = 20 + mm(12000) + 12 + (k - 1) % 2 * 10; zk = 4.2 + ((k - 1) // 2) * 8.4
+        if k > 2: x += 5
+        for q in finde(t, f"Weinfass {k} A"): setze(q, lambda a, b, x=x, zk=zk: (x + a, -26.0, zk + b), (0, 1, 0))
+        for q in finde(t, f"Weinfass {k} B"): setze(q, lambda a, b, x=x, zk=zk: (x + a, -35.0, zk + b), (0, -1, 0))
+        t += drehteile.stab3d(f"Weinfass {k}", (x, -35 + T, zk), (x, -26 - T, zk), 4.6)
+
+# ---------- Sportplatz mit Tribuene ----------
+SPP = dict(Lf=mm(40000), Bf=mm(20000), lt=150.0, reihen=5, d=7.0, h=4.5, hd=24.0, mast=mm(12000))
+
+def _linie(geom, b=0.9):
+    return flaeche(geom.buffer(b / 2), 0.3)
+
+def sportplatz():
+    p = SPP; Lf, Bf = p["Lf"], p["Bf"]; t = []; hl = Lf / 2
+    for k in (1, 2):
+        eng = []
+        eng += _linie(LineString([(0, 2), (hl, 2)])) + _linie(LineString([(0, Bf - 2), (hl, Bf - 2)])) + _linie(LineString([(2, 2), (2, Bf - 2)]))
+        eng += _linie(LineString([(hl - 0.45, 2), (hl - 0.45, Bf - 2)]))
+        arc = [(hl + mm(3000) * math.cos(math.radians(a)), Bf / 2 + mm(3000) * math.sin(math.radians(a))) for a in range(90, 271, 6)]
+        eng += _linie(LineString(arc))
+        sr = box(2, Bf / 2 - mm(6000), 2 + mm(8000), Bf / 2 + mm(6000)); tr = box(2, Bf / 2 - mm(3000), 2 + mm(3000), Bf / 2 + mm(3000))
+        eng += _linie(sr.exterior) + _linie(tr.exterior)
+        eng += flaeche(Point(2 + mm(6000), Bf / 2).buffer(0.8, 12), 0.3) + flaeche(Point(hl - 0.5, Bf / 2).buffer(0.8, 12).intersection(box(0, 0, hl, Bf)), 0.3)
+        for x in frange(6, hl - 4, 12): eng.append([(x, 3), (x, Bf - 3)])          # Maehstreifen (Gravurlinie)
+        t.append(Teil(f"Spielfeld {k}", box(0, 0, hl, Bf), [], eng))
+    gb, gh, gt = mm(5000), mm(2000), 12.0
+    for k in (1, 2):
+        t.append(Teil(f"Tor {k} - Rahmen", unary_union([box(-gb / 2 - 0.6, 0, -gb / 2 + 0.6, gh), box(gb / 2 - 0.6, 0, gb / 2 + 0.6, gh), box(-gb / 2 - 0.6, gh - 1.2, gb / 2 + 0.6, gh)])))
+        for j in (1, 2):
+            g = Polygon([(0, 0), (gt, 0), (gt, gh * 0.4), (1.2, gh), (0, gh)]).difference(Polygon([(1.2, 1.0), (gt - 1.2, 1.0), (gt - 1.2, gh * 0.4 - 0.5), (1.2, gh - 2)]))
+            t.append(Teil(f"Tor {k} - Seite {j}", g))
+        t.append(Teil(f"Tor {k} - Netz", box(0, 0, gb, gh * 0.4), [box(x, y, x + 1.2, y + 1.2) for x in frange(0.8, gb - 2, 2) for y in frange(0.8, gh * 0.4 - 2, 2)]))
+    n, d, h, lt = p["reihen"], p["d"], p["h"], p["lt"]
+    pts = [(0, 0)]
+    for i in range(n): pts += [(i * d, (i + 1) * h), ((i + 1) * d, (i + 1) * h)]
+    pts += [(n * d, 0)]
+    prof = Polygon(pts).buffer(0)
+    for k in (1, 2): t.append(Teil(f"Tribuene - Wange {k}", prof, [], textur(prof, "beton")))
+    for i in range(1, n + 1):
+        t.append(Teil(f"Tribuene - Sitzstufe {i}", box(0, 0, lt - 2 * T, d), [], [[(x, d - 1.5), (x + 4.5, d - 1.5)] for x in frange(1, lt - 8, 5.2)]))
+        t.append(Teil(f"Tribuene - Setzstufe {i}", box(0, 0, lt - 2 * T, h - T)))
+    H = n * h + p["hd"]
+    g = box(0, 0, lt, H); t.append(Teil("Tribuene - Rueckwand", g, [], textur(g, "beton")))
+    t.append(Teil("Tribuene - Dach", box(0, 0, lt + 4, n * d + 10), [], textur(box(0, 0, lt + 4, n * d + 10), "trapez")))
+    for k in range(1, 5): t.append(Teil(f"Tribuene - Stuetze {k}", unary_union([box(-0.9, 0, 0.9, H), box(-1.5, -T, 1.5, 0.01)])))
+    hm_ = p["mast"]
+    for k in range(1, 5):
+        g = unary_union([box(-1.1, 0, 1.1, hm_), box(-7, hm_ - 7, 7, hm_), box(-1.5, -T, 1.5, 0.01)])
+        t.append(Teil(f"Flutlicht {k}", g, [Point(x, y).buffer(0.85, 12) for x in (-4, 0, 4) for y in (hm_ - 2.3, hm_ - 4.8)]))
+        t.append(Teil(f"Flutlicht {k} Rueckplatte", box(-7, -3.5, 7, 3.5), [box(-0.4, -3.5, 0.4, -1.0)]))
+        t.append(steckfuss(f"Flutlicht {k} Fuss"))
+    t += gebaeude("Vereinsheim", mm(15000), mm(8000), mm(3200), 0, "klinker", "pappe",
+                  reihe(mm(15000), 5, mm(1600), mm(900), mm(1300), cols=2, rows=2), reihe(mm(15000), 5, mm(1600), mm(900), mm(1300), cols=2, rows=2),
+                  [oeffnung(mm(4000), 0, mm(1100), mm(2200), "tuer")], [], ueberstand=2.5)
+    for k in (1, 2): t.append(Teil(f"Ballfangzaun {k}", zaun_jaeger(Bf, mm(4000))))
+    return t
+
+def lay_sportplatz(t):
+    p = SPP; Lf, Bf = p["Lf"], p["Bf"]; hl = Lf / 2
+    for q in finde(t, "Spielfeld 1"): setze(q, lambda a, b: (a, b, 0.0), (0, 0, 1))
+    for q in finde(t, "Spielfeld 2"): setze(q, lambda a, b: (Lf - a, Bf - b, 0.0), (0, 0, 1))
+    gb, gh, gt = mm(5000), mm(2000), 12.0
+    for k, xg, sx in ((1, 2.0, -1), (2, Lf - 2.0, 1)):
+        for q in finde(t, f"Tor {k} - Rahmen"): setze(q, lambda a, b, xg=xg: (xg, Bf / 2 + a, T + b), (-sx, 0, 0))
+        for j, sy in ((1, -1), (2, 1)):
+            yy = Bf / 2 + sy * (gb / 2 + 0.6)
+            for q in finde(t, f"Tor {k} - Seite {j}"): setze(q, lambda a, b, xg=xg, yy=yy, sx=sx: (xg + sx * (T + a), yy, T + b), (0, sy, 0))
+        xn = xg + sx * (T + gt)
+        for q in finde(t, f"Tor {k} - Netz"): setze(q, lambda a, b, xn=xn: (xn, Bf / 2 - gb / 2 + a, T + b), (sx, 0, 0))
+    n, d, h, lt = p["reihen"], p["d"], p["h"], p["lt"]; xt, y0 = (Lf - lt) / 2, -10.0
+    for k, x, sx in ((1, xt, -1), (2, xt + lt, 1)):
+        for q in finde(t, f"Tribuene - Wange {k}"): setze(q, lambda a, b, x=x: (x, y0 - a, b), (sx, 0, 0))
+    for i in range(1, n + 1):
+        for q in finde(t, f"Tribuene - Sitzstufe {i}"): setze(q, lambda a, b, i=i: (xt + T + a, y0 - i * d + b, i * h - T), (0, 0, 1))
+        for q in finde(t, f"Tribuene - Setzstufe {i}"): setze(q, lambda a, b, i=i: (xt + T + a, y0 - (i - 1) * d, (i - 1) * h + b), (0, 1, 0))
+    H = n * h + p["hd"]
+    for q in finde(t, "Tribuene - Rueckwand"): setze(q, lambda a, b: (xt + lt - a, y0 - n * d - T, b), (0, -1, 0))
+    for q in finde(t, "Tribuene - Dach"): setze(q, lambda a, b: (xt - 2 + a, y0 + 10 - b, H), (0, 0, 1))
+    for k in range(1, 5):
+        xs = xt + 2 + (lt - 4) * (k - 1) / 3
+        for q in finde(t, f"Tribuene - Stuetze {k}"): setze(q, lambda a, b, xs=xs: (xs + a, y0 + 6, b), (0, 1, 0))
+    for k, (x, y) in enumerate(((-12, -12), (Lf + 12, -12), (-12, Bf + 12), (Lf + 12, Bf + 12)), 1):
+        for q in finde(t, f"Flutlicht {k}"): setze(q, lambda a, b, x=x, y=y: (x + a, y, T + b), (0, 1 if y < 0 else -1, 0))
+        yb = y - T if y < 0 else y + T
+        for q in finde(t, f"Flutlicht {k} Rueckplatte"): setze(q, lambda a, b, x=x, yb=yb: (x + a, yb, T + p["mast"] - 3.5 + b), (0, 1 if y < 0 else -1, 0))
+        for q in finde(t, f"Flutlicht {k} Fuss"): setze(q, lambda a, b, x=x, y=y: (x - 3 + a, y - 3 + b, 0.0), (0, 0, 1))
+    platziere(gruppe(t, "Vereinsheim"), Lf + 30, 20, 0)
+    for k, x, sx in ((1, -22.0, -1), (2, Lf + 22, 1)):
+        for q in finde(t, f"Ballfangzaun {k}"): setze(q, lambda a, b, x=x, sx=sx: (x, a if sx > 0 else Bf - a, b), (sx, 0, 0))
+
+# ---------- Freibad ----------
+FB = dict(L=mm(25000), B=mm(12500), hb=12.0, bahnen=6, ende=34.0, rand=10.0, wiese=70.0)
+
+def schirm_profil(h=mm(2400), r=mm(1300)):
+    return unary_union([box(-0.5, 0, 0.5, h), Polygon([(-r, h - 2), (r, h - 2), (0, h + 3)])])
+
+def freibad():
+    p = FB; L, B, hb, e, rd = p["L"], p["B"], p["hb"], p["ende"], p["rand"]; t = []
+    t.append(Teil("Becken - Boden", box(0, 0, L, B)))
+    for nm, l in (("vorn", L), ("hinten", L), ("links", B - 2 * T), ("rechts", B - 2 * T)):
+        g = box(0, 0, l, hb - T); t.append(Teil(f"Becken - Wand {nm}", g, [], textur(g, "platten")))
+    wb = (B - 2 * T - 0.6) / p["bahnen"]
+    eng = []
+    for i in range(p["bahnen"]):
+        yc = 0.3 + wb * (i + 0.5); eng += flaeche(box(8, yc - 0.5, L - 2 * T - 8.6, yc + 0.5), 0.3)
+        eng += flaeche(box(4, yc - 2, 5, yc + 2), 0.3) + flaeche(box(L - 2 * T - 5.6, yc - 2, L - 2 * T - 4.6, yc + 2), 0.3)
+    t.append(Teil("Becken - Wasser", box(0, 0, L - 2 * T - 0.6, B - 2 * T - 0.6), [], eng))
+    outer = box(-rd, -rd, L + e, B + rd)
+    ug = outer.difference(box(0, 0, L, B))
+    t.append(Teil("Beckenumgang", ug, [], textur(ug, "platten")))
+    for nm, l in (("vorn", L + e + rd), ("hinten", L + e + rd), ("links", B + 2 * rd - 2 * T), ("rechts", B + 2 * rd - 2 * T)):
+        g = box(0, 0, l, hb); t.append(Teil(f"Umgang - Sockel {nm}", g, [], textur(g, "beton")))
+    for k in range(1, p["bahnen"] + 1):
+        for j in range(1, 3): t.append(Teil(f"Startblock {k}.{j}", box(0, 0, 5.5, 5.0) if j == 1 else box(0, 0, 6.5, 5.0)))
+    # Sprunganlage: 3-m-Plattform auf 4 Stuetzen mit Leiter, 1-m-Brett auf Sockel
+    h3 = mm(3000)
+    t.append(Teil("Sprungturm - Plattform", box(0, 0, 14, 12), [], textur(box(0, 0, 14, 12), "platten")))
+    for k in range(1, 5): t.append(lattice_strip(f"Sprungturm - Stuetze {k}", h3, 3.0, tab=False))
+    t.append(Teil("Sprungturm - Leiter", box(0, 0, 6, h3 + 8).difference(unary_union([box(1.0, y, 5.0, y + 1.6) for y in frange(1.5, h3 + 6, 3.2)]))))
+    for k, lb in (("3m", 26.0), ("1m", 24.0)):
+        t.append(Teil(f"Sprungbrett {k}", box(0, 0, lb, 5.5), [], [[(x, 0.6), (x, 4.9)] for x in frange(2, lb - 1, 2)]))
+    for j in range(1, 4): t.append(Teil(f"Sprungbrett 1m - Sockel {j}", box(0, 0, 10, 7)))
+    t.append(Teil("Liegewiese", box(0, 0, L + e, p["wiese"]), [], [list(Point(x, y).buffer(0.35, 6).exterior.coords) for x in frange(3, L + e - 3, 4.5) for y in frange(3, p["wiese"] - 3, 4.5)]))
+    for k in range(1, 5):
+        g = schirm_profil(); h = mm(2400)
+        t.append(Teil(f"Sonnenschirm {k} A", g.difference(box(-T / 2, h + 0.5, T / 2, h + 4))))
+        t.append(Teil(f"Sonnenschirm {k} B", Polygon([(-mm(1300), 0), (mm(1300), 0), (0, 5)]).difference(box(-T / 2, -0.1, T / 2, 2.5))))
+    t += gebaeude("Umkleide", mm(20000), mm(5000), mm(3000), 0, "bretter", "pappe",
+                  reihe(mm(20000), 8, mm(1000), mm(2000), mm(600), cols=2, rows=1), [oeffnung(mm(2500), 0, mm(1200), mm(2200), "tuer")],
+                  [oeffnung(mm(10000), 0, mm(1500), mm(2200), "tuer")], [], ueberstand=2.5)
+    t += gebaeude("Kiosk", mm(4000), mm(3000), mm(2800), 0, "bretter", "pappe", [oeffnung(mm(2000), mm(900), mm(2500), mm(1200), "offen")], [],
+                  [oeffnung(mm(1500), 0, mm(900), mm(2000), "tuer")], [], ueberstand=3)
+    return t
+
+def lay_freibad(t):
+    p = FB; L, B, hb, e, rd = p["L"], p["B"], p["hb"], p["ende"], p["rand"]
+    for q in finde(t, "Becken - Boden"): setze(q, lambda a, b: (a, b, 0.0), (0, 0, 1))
+    for nm, f, n in (("vorn", lambda a, b: (a, 0.0, T + b), (0, -1, 0)), ("hinten", lambda a, b: (L - a, B, T + b), (0, 1, 0)),
+                     ("links", lambda a, b: (0.0, B - T - a, T + b), (-1, 0, 0)), ("rechts", lambda a, b: (L, T + a, T + b), (1, 0, 0))):
+        for q in finde(t, f"Becken - Wand {nm}"): setze(q, f, n)
+    for q in finde(t, "Becken - Wasser"): setze(q, lambda a, b: (T + 0.3 + a, T + 0.3 + b, hb - 3.0), (0, 0, 1))
+    for q in finde(t, "Beckenumgang"): setze(q, lambda a, b: (a, b, hb), (0, 0, 1))
+    X0, X1, Y0, Y1 = -rd, L + e, -rd, B + rd
+    for nm, f, n in (("vorn", lambda a, b: (X0 + a, Y0, b), (0, -1, 0)), ("hinten", lambda a, b: (X1 - a, Y1, b), (0, 1, 0)),
+                     ("links", lambda a, b: (X0, Y1 - T - a, b), (-1, 0, 0)), ("rechts", lambda a, b: (X1, Y0 + T + a, b), (1, 0, 0))):
+        for q in finde(t, f"Umgang - Sockel {nm}"): setze(q, f, n)
+    wb = (B - 2 * T - 0.6) / p["bahnen"]
+    for k in range(1, p["bahnen"] + 1):
+        yc = T + 0.3 + wb * (k - 0.5)
+        for j in range(1, 3):
+            for q in finde(t, f"Startblock {k}.{j}"): setze(q, lambda a, b, yc=yc, j=j: (-6.0 + a, yc - 2.5 + b, hb + T + (j - 1) * T), (0, 0, 1))
+    h3 = mm(3000); z0 = hb + T; xt, yt = L + 6, B / 2 - 6
+    for q in finde(t, "Sprungturm - Plattform"): setze(q, lambda a, b: (xt + a, yt + b, z0 + h3), (0, 0, 1))
+    for k, (sx, sy) in enumerate(((0, 0), (1, 0), (0, 1), (1, 1)), 1):
+        x = xt + 2.5 + sx * 9; y = yt + (12 if sy else 0); sg = 1 if sy else -1
+        for q in finde(t, f"Sprungturm - Stuetze {k}"): setze(q, lambda a, b, x=x, y=y: (x + a, y, z0 + b), (0, sg, 0))
+    for q in finde(t, "Sprungturm - Leiter"): setze(q, lambda a, b: (xt + 14, yt + 3 + a, z0 + b), (1, 0, 0))
+    for q in finde(t, "Sprungbrett 3m"): setze(q, lambda a, b: (xt + 2 - a, yt + 3.25 + b, z0 + h3 + T), (0, 0, 1))
+    yb = B / 2 + 14
+    for j in range(1, 4):
+        for q in finde(t, f"Sprungbrett 1m - Sockel {j}"): setze(q, lambda a, b, j=j: (L + 2 + a, yb + b, z0 + (j - 1) * T), (0, 0, 1))
+    for q in finde(t, "Sprungbrett 1m"): setze(q, lambda a, b: (L + 12 - a, yb + 0.75 + b, z0 + 3 * T), (0, 0, 1))
+    yw = B + rd + 2
+    for q in finde(t, "Liegewiese"): setze(q, lambda a, b: (X0 + a, yw + b, 0.0), (0, 0, 1))
+    for k in range(1, 5):
+        x, y = 30 + (k - 1) * 70, yw + 35
+        for q in finde(t, f"Sonnenschirm {k} A"): setze(q, lambda a, b, x=x, y=y: (x + a, y + T / 2, T + b), (0, 1, 0))
+        for q in finde(t, f"Sonnenschirm {k} B"): setze(q, lambda a, b, x=x, y=y: (x + T / 2, y + a, T + mm(2400) - 2 + b), (1, 0, 0))
+    platziere(gruppe(t, "Umkleide"), 10, -rd - mm(5000) - 15, 0)
+    platziere(gruppe(t, "Kiosk"), L - 20, -rd - mm(3000) - 15, 0)
+
+# ---------- Campingplatz ----------
+CP = dict(L=mm(6000), B=mm(2300), H=mm(2100), r=7.0, frei=4.5, parz=90.0, tiefe=80.0)
+
+def ww_profil():
+    p = CP; L, H, r = p["L"], p["H"], p["r"]
+    return unary_union([box(0, 0, L, H - r), box(r, 0, L - r, H), Point(r, H - r).buffer(r, 32), Point(L - r, H - r).buffer(r, 32)]).intersection(box(0, 0, L, H))
+
+def ww_pfad(n=8):
+    p = CP; L, H, r = p["L"], p["H"], p["r"]
+    pts = [(0.0, 0.0), (0.0, H - r)] + [(r - r * math.cos(math.radians(a)), H - r + r * math.sin(math.radians(a))) for a in range(90 // n, 91, 90 // n)]
+    pts += [(L - r + r * math.sin(math.radians(a)), H - r + r * math.cos(math.radians(a))) for a in range(0, 91, 90 // n)] + [(L, 0.0)]
+    return pts
+
+def campingplatz():
+    p = CP; L, B, H = p["L"], p["B"], p["H"]; t = []
+    pf = ww_pfad(); ul = sum(math.dist(pf[i], pf[i + 1]) for i in range(len(pf) - 1))
+    for k in range(1, 3):
+        pr = ww_profil()
+        fe = [box(8, H * 0.5, 22, H * 0.8), box(L - 24, H * 0.5, L - 10, H * 0.8)]
+        t.append(Teil(f"Wohnwagen {k} - Seite A", pr, fe + [box(30, 1.5, 37, H - 4)], [[(1, H * 0.35), (L - 1, H * 0.35)]]))
+        t.append(Teil(f"Wohnwagen {k} - Seite B", pr, fe + [box(36, H * 0.5, 48, H * 0.8)], [[(1, H * 0.35), (L - 1, H * 0.35)]]))
+        t.append(biege_rechteck(f"Wohnwagen {k} - Huelle", ul, B - 2 * T))
+        t.append(Teil(f"Wohnwagen {k} - Boden", box(0, 0, L - 2 * T, B - 2 * T)))
+        for j in (1, 2): t.append(Teil(f"Wohnwagen {k} - Rad {j}", Point(0, 0).buffer(4.0, 32), [], [list(Point(0, 0).buffer(2.4, 24).exterior.coords)]))
+        t.append(Teil(f"Wohnwagen {k} - Deichsel", Polygon([(0, 0), (16, B / 2 - 1.5), (16, B / 2 + 1.5), (0, B - 0.01)]).difference(Polygon([(2.5, 3), (12, B / 2 - 0.5), (12, B / 2 + 0.5), (2.5, B - 3)]))))
+    for k in range(1, 4):
+        t.append(Teil(f"Zelt {k} - Giebel vorn", Polygon([(0, 0), (mm(2000), 0), (mm(1000), mm(1500))]), [Polygon([(mm(700), 0), (mm(1300), 0), (mm(1000), mm(1100))])]))
+        t.append(Teil(f"Zelt {k} - Giebel hinten", Polygon([(0, 0), (mm(2000), 0), (mm(1000), mm(1500))])))
+    for k in range(1, 5):
+        import random
+        rnd = random.Random(k); l = p["tiefe"]; h = mm(1200)
+        top = [(x, h + rnd.uniform(-1, 1)) for x in frange(0, l, 2.5)] + [(l, h)]
+        t.append(Teil(f"Hecke {k}", Polygon([(0, 0), (l, 0)] + top[::-1]).buffer(0), [], [list(Point(rnd.uniform(1, l - 1), rnd.uniform(1, h - 2)).buffer(0.8, 8).exterior.coords) for _ in range(40)]))
+        t.append(Teil(f"Hecke {k} Fuss", box(0, 0, l, 4)))
+    t += gebaeude("Rezeption", mm(8000), mm(6000), mm(3000), 30, "bretter", "ziegel",
+                  reihe(mm(8000), 2, mm(1500), mm(900), mm(1200), cols=2, rows=2), [oeffnung(mm(3000), 0, mm(1100), mm(2100), "tuer")],
+                  [oeffnung(mm(3000), mm(900), mm(1200), mm(1200), cols=2, rows=2)], [], ueberstand=3)
+    t += gebaeude("Sanitaergebaeude", mm(12000), mm(6000), mm(3000), 20, "putz", "ziegel",
+                  reihe(mm(12000), 5, mm(1000), mm(2000), mm(600), cols=2, rows=1), reihe(mm(12000), 5, mm(1000), mm(2000), mm(600), cols=2, rows=1),
+                  [oeffnung(mm(3000), 0, mm(1100), mm(2100), "tuer")], [oeffnung(mm(3000), 0, mm(1100), mm(2100), "tuer")], ueberstand=2)
+    return t
+
+def lay_campingplatz(t):
+    p = CP; L, B, H, fr = p["L"], p["B"], p["H"], p["frei"]; P_, D = p["parz"], p["tiefe"]
+    for k in range(1, 5):
+        x = (k - 1) * P_
+        for q in finde(t, f"Hecke {k}"): setze(q, lambda a, b, x=x: (x + T / 2, a, T + b), (1, 0, 0))
+        for q in finde(t, f"Hecke {k} Fuss"): setze(q, lambda a, b, x=x: (x - 2 + b, a, 0.0), (0, 0, 1))
+    pf = ww_pfad()
+    for k, (x0, y0, rich) in enumerate(((20.0, 30.0, 0), (P_ + 15, 40.0, 0)), 1):
+        zb = fr
+        for nm, y in (("Seite A", y0), ("Seite B", y0 + B)):
+            sg = -1 if nm.endswith("A") else 1
+            for q in finde(t, f"Wohnwagen {k} - {nm}"): setze(q, lambda a, b, x0=x0, y=y: (x0 + a, y, zb + b), (0, sg, 0))
+        for q in finde(t, f"Wohnwagen {k} - Boden"): setze(q, lambda a, b, x0=x0, y0=y0: (x0 + T + a, y0 + T + b, zb), (0, 0, 1))
+        s = 0.0
+        for i in range(len(pf) - 1):
+            (u0, w0), (u1, w1) = pf[i], pf[i + 1]
+            du, dw = u1 - u0, w1 - w0; ln = math.hypot(du, dw); nu, nw = dw / ln, -du / ln     # Normale nach aussen
+            f = flaeche3d(f"Wohnwagen {k} - Huelle 3D {i}", [(x0 + u0, y0 + T, zb + w0), (x0 + u1, y0 + T, zb + w1), (x0 + u1, y0 + B - T, zb + w1), (x0 + u0, y0 + B - T, zb + w0)])
+            f.nur3d = True; t.append(f)
+        for j, y, sg in ((1, y0 - 0.3 - T, -1), (2, y0 + B + 0.3 + T, 1)):
+            for q in finde(t, f"Wohnwagen {k} - Rad {j}"): setze(q, lambda a, b, x0=x0, y=y: (x0 + L / 2 + 3 + a, y, 4.0 + b), (0, sg, 0))
+        for q in finde(t, f"Wohnwagen {k} - Deichsel"): setze(q, lambda a, b, x0=x0, y0=y0: (x0 - a, y0 + b, zb - T), (0, 0, 1))
+    zl, zb_, zh = mm(2500), mm(2000), mm(1500)
+    for k, (x0, y0) in enumerate(((2 * P_ + 15, 20.0), (2 * P_ + 50, 25.0), (2 * P_ + 25, 55.0)), 1):
+        A, Bp, C = (x0, y0, 0.0), (x0 + zl, y0, 0.0), (x0 + zl, y0 + zb_ / 2, zh)
+        D_, E_, F_ = (x0, y0 + zb_ / 2, zh), (x0 + zl, y0 + zb_, 0.0), (x0, y0 + zb_, 0.0)
+        t.append(flaeche3d(f"Zelt {k} - Dach 1", [A, Bp, C, D_], "bretter"))
+        t.append(flaeche3d(f"Zelt {k} - Dach 2", [E_, F_, D_, C], "bretter"))
+        for q in finde(t, f"Zelt {k} - Giebel vorn"): setze(q, lambda a, b, x0=x0, y0=y0: (x0 + 0.8, y0 + a, b), (-1, 0, 0))
+        for q in finde(t, f"Zelt {k} - Giebel hinten"): setze(q, lambda a, b, x0=x0, y0=y0: (x0 + zl - 0.8, y0 + zb_ - a, b), (1, 0, 0))
+    platziere(gruppe(t, "Rezeption"), -mm(8000) - 20, 0, 0)
+    platziere(gruppe(t, "Sanitaergebaeude"), 3 * P_ + 20, 0, 0)
+
 # Teile unter der Anlagenplatte: in der Gesamtansicht ausgeblendet, eigene Detailansicht (detail/funktion_detail.py)
 UNTER_ANLAGE = {"Kettenkarussell": ("Antrieb - ", "Kettenkarussell Achse"), "Drehkran": ("Antrieb - ", "Hubseil 4", "Drehkran Rohr"), "Lokschuppen_Tore": ("Kurbel", "Achse")}
 
-LAYOUT = {"Kettenkarussell": lay_kettenkarussell, "Leuchtturm": lay_leuchtturm, "Ampelkreuzung": lay_ampelkreuzung, "Drehkran": lay_drehkran, "Klappbruecke": lay_klappbruecke, "Lokschuppen_Tore": lay_lokschuppen_tore, "Schiebebuehne": lay_schiebebuehne, "Bahnuebergang": lay_bahnuebergang, "Flussbruecke_Fachwerk": lay_fachwerkbruecke, "Haltepunkt": lay_haltepunkt, "Besandungsanlage": lay_besandung,
+LAYOUT = {"Freibad": lay_freibad, "Campingplatz": lay_campingplatz, "Winzerhaus": lay_winzerhaus, "Sportplatz": lay_sportplatz, "Klaeranlage": lay_klaeranlage, "Umspannwerk": lay_umspannwerk, "Steinbruch": lay_steinbruch, "Kieswerk": lay_kieswerk, "Kettenkarussell": lay_kettenkarussell, "Leuchtturm": lay_leuchtturm, "Ampelkreuzung": lay_ampelkreuzung, "Drehkran": lay_drehkran, "Klappbruecke": lay_klappbruecke, "Lokschuppen_Tore": lay_lokschuppen_tore, "Schiebebuehne": lay_schiebebuehne, "Bahnuebergang": lay_bahnuebergang, "Flussbruecke_Fachwerk": lay_fachwerkbruecke, "Haltepunkt": lay_haltepunkt, "Besandungsanlage": lay_besandung,
           "Gleiswaage": lay_gleiswaage, "Bahnmeisterei": lay_bahnmeisterei,
           "Eckhaus_Gruenderzeit": lay_eckhaus, "Plattenbau": lay_plattenbau, "Reihenhauszeile": lay_reihenhaeuser,
           "Kino": lay_kino, "Hotel": lay_hotel, "Supermarkt": lay_supermarkt, "Baeckerei": lay_baeckerei,
@@ -6475,6 +7101,14 @@ MODELLE = {
     "Kettenkarussell": kettenkarussell,
     "Leuchtturm": leuchtturm,
     "Ampelkreuzung": ampelkreuzung,
+    "Steinbruch": steinbruch,
+    "Kieswerk": kieswerk,
+    "Klaeranlage": klaeranlage,
+    "Umspannwerk": umspannwerk,
+    "Winzerhaus": winzerhaus,
+    "Sportplatz": sportplatz,
+    "Freibad": freibad,
+    "Campingplatz": campingplatz,
     "Bahnuebergang": bahnuebergang,
     "Signalbruecke": signalbruecke,
     "Prellboecke_Gleissperren": prellboecke,

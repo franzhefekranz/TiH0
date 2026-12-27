@@ -1176,6 +1176,195 @@ Bei beleuchteten Gebaeuden alle Innenseiten erst schwarz, dann weiss oder hellgr
 - Gehwege aus Unterlage und Belag (2 Lagen) an die Ecken kleben; die Bordsteinkante liegt so 2 Lagen ueber der Fahrbahn.
 - SMD-LEDs 0603 rot/gelb/gruen von hinten in die Ampelkoepfe, Rueckplatte darueber, Lackdraht am Mast entlang durch die Steckfuesse nach unten. Steuerung: ampel_steuerung.py.
 
+## Steinbruch
+
+46 Laserteile.
+
+**Aus 3 mm Sperrholz** (Platten `_Sperrholz_3mm`): Foerderband - Motorplatte.
+
+**Bei 1,5 mm Finnkarton besser aus Sperrholz** (Platten `_Sperrholz_1.5mm`): Foerderband - Stuetze 1a, Foerderband - Stuetze 1b, Foerderband - Stuetze 2a, Foerderband - Stuetze 2b.
+
+**Beleuchtung:** Die Bodenplatte hat Bohrungen fuer 3-mm-LEDs (siehe Abschnitt Beleuchtung).
+
+### Bauschritte
+
+1. **Grundplatte / Unterbau:** Boden- bzw. Grundplatte oder Unterbau (Pfeiler, Fahrbahn) aufbauen. Sie ist die Lehre fuer alles andere: Waende in die Schlitze stecken, noch nicht leimen.  
+   Teile: Brecherhaus - Bodenplatte, Halde - Boden.
+2. **Waende:** Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.  
+   Teile: Felswand, Seitenwand, Brecherhaus - Traufwand A, Brecherhaus - Traufwand B, Brecherhaus - Giebel A, Brecherhaus - Giebel B, Trichter - Wand.
+3. **Dach:** Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.  
+   Teile: Brecherhaus - Dach.
+4. **Fenster und Tueren:** Fensterrahmen und Tueren von aussen in die Oeffnungen kleben. Vorher die Rueckseite mit Klarsichtfolie (Fensterglas) bekleben, wenn gewuenscht.  
+   Teile: Brecherhaus - Fensterrahmen.
+5. **Mechanik:** Bewegliche Teile zuletzt und ohne Leim an den Lagerstellen einbauen (siehe Funktionshinweise unten).  
+   Teile: Umlenktrommel, Motorplatte.
+6. **Zubehoer:** Restliche Teile anbauen.  
+   Teile: Sohle, Trichter - Rahmen, Wange, Kopftrommel, Gleitblech, Stuetze 1a, Stuetze 1b, Stuetze 2a, Stuetze 2b, Schotterhalde.
+
+### Funktionshinweise
+
+- Felswaende und Sohlen stufenweise mit den Seitenwaenden verkleben; Risse sind graviert, Fels grau-ocker lasieren.
+- Brecherhaus bauen, Trichter aus 4 Flaechen auf das Dach.
+- Foerderband: Wangen mit Stuetzen, Umlenktrommel (Scheiben verkleben) auf 2-mm-Draht, Kopftrommel mit D-Loch direkt auf die Welle des N20; Motorplatte aussen an die Wange.
+- Gleitblech einkleben, Textilband 10 mm um beide Trommeln legen, endlos vernaehen/kleben und leicht spannen. Probelauf mit 3 V, dann foerderband_steuerung.py.
+
+## Kieswerk
+
+84 Laserteile.
+
+**Bei 1,5 mm Finnkarton besser aus Sperrholz** (Platten `_Sperrholz_1.5mm`): Silotisch - Stuetze, Zufuehrband - Stuetze 1a, Zufuehrband - Stuetze 1b, Zufuehrband - Stuetze 2a, Zufuehrband - Stuetze 2b.
+
+**Beleuchtung:** Die Bodenplatte hat Bohrungen fuer 3-mm-LEDs (siehe Abschnitt Beleuchtung).
+
+### Bauschritte
+
+1. **Grundplatte / Unterbau:** Boden- bzw. Grundplatte oder Unterbau (Pfeiler, Fahrbahn) aufbauen. Sie ist die Lehre fuer alles andere: Waende in die Schlitze stecken, noch nicht leimen.  
+   Teile: Waage - Bodenplatte.
+2. **Waende:** Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.  
+   Teile: Siebgeruest - Seite A, Siebgeruest - Seite B, Siebhaus - Traufwand A, Siebhaus - Traufwand B, Siebhaus - Giebel A, Siebhaus - Giebel B, Waage - Traufwand A, Waage - Traufwand B, Waage - Giebel A, Waage - Giebel B.
+3. **Innenteile:** Zwischendecken, Spanten und Stuetzgiebel einsetzen. Sie halten die Waende im Winkel und tragen spaeter das Dach.  
+   Teile: Silo - Deckel, Silo - Spant.
+4. **Dach:** Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.  
+   Teile: Siebhaus - Dach, Waage - Dach.
+5. **Fenster und Tueren:** Fensterrahmen und Tueren von aussen in die Oeffnungen kleben. Vorher die Rueckseite mit Klarsichtfolie (Fensterglas) bekleben, wenn gewuenscht.  
+   Teile: Siebhaus - Fensterrahmen, Waage - Fensterrahmen, Waage - Tuer.
+6. **Mechanik:** Bewegliche Teile zuletzt und ohne Leim an den Lagerstellen einbauen (siehe Funktionshinweise unten).  
+   Teile: Umlenktrommel, Silo-Band - Umlenktrommel.
+7. **Zubehoer:** Restliche Teile anbauen.  
+   Teile: Siebgeruest - Kopfplatte, Silo Mantel, Silo Trichter, Silotisch - Platte, Silotisch - Stuetze, Wange, Kopftrommel, Gleitblech, Stuetze 1a, Stuetze 1b und 6 weitere.
+
+## Klaeranlage
+
+56 Laserteile.
+
+**Bei 1,5 mm Finnkarton besser aus Sperrholz** (Platten `_Sperrholz_1.5mm`): Belebungsbecken - Gelaender, Faulturm - Treppenturm, Raeumerbruecke - Laufsteg.
+
+**Beleuchtung:** Die Bodenplatte hat Bohrungen fuer 3-mm-LEDs (siehe Abschnitt Beleuchtung).
+
+### Bauschritte
+
+1. **Grundplatte / Unterbau:** Boden- bzw. Grundplatte oder Unterbau (Pfeiler, Fahrbahn) aufbauen. Sie ist die Lehre fuer alles andere: Waende in die Schlitze stecken, noch nicht leimen.  
+   Teile: Nachklaerbecken - Boden, Belebungsbecken - Boden, Bodenplatte, Rechenhaus - Bodenplatte.
+2. **Waende:** Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.  
+   Teile: Belebungsbecken - Wand vorn, Belebungsbecken - Wand hinten, Belebungsbecken - Wand links, Belebungsbecken - Wand rechts, Belebungsbecken - Wand Mitte, Traufwand A, Traufwand B, Giebel A, Giebel B, Rechenhaus - Traufwand A und 3 weitere.
+3. **Innenteile:** Zwischendecken, Spanten und Stuetzgiebel einsetzen. Sie halten die Waende im Winkel und tragen spaeter das Dach.  
+   Teile: Faulturm - Spant unten, Faulturm - Spant Mitte, Faulturm - Spant oben, Rechenhaus - Dach-Stuetzgiebel.
+4. **Dach:** Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.  
+   Teile: Dach, Rechenhaus - Dach A, Rechenhaus - Dach B.
+5. **Fenster und Tueren:** Fensterrahmen und Tueren von aussen in die Oeffnungen kleben. Vorher die Rueckseite mit Klarsichtfolie (Fensterglas) bekleben, wenn gewuenscht.  
+   Teile: Fensterrahmen, Tuer, Rechenhaus - Fensterrahmen, Rechenhaus - Holztor.
+6. **Anbauten:** Vordaecher, Treppen, Rampen, Gelaender und Schornsteine anbauen.  
+   Teile: Belebungsbecken - Steg, Belebungsbecken - Gelaender, Faulturm - Treppenturm.
+7. **Zubehoer:** Restliche Teile anbauen.  
+   Teile: Nachklaerbecken Mantel, Nachklaerbecken - Ring unten, Nachklaerbecken - Ring oben, Nachklaerbecken - Wasser, Mittelbauwerk, Raeumerbruecke - Traeger, Raeumerbruecke - Laufsteg, Raeumerbruecke - Fahrwerk, Belebungsbecken - Wasser, Faulturm Mantel und 1 weitere.
+
+## Umspannwerk
+
+79 Laserteile.
+
+**Bei 1,5 mm Finnkarton besser aus Sperrholz** (Platten `_Sperrholz_1.5mm`): Grundplatte, Zaun hinten, Zaun links, Zaun rechts, Zaun vorn.
+
+**Beleuchtung:** Die Bodenplatte hat Bohrungen fuer 3-mm-LEDs (siehe Abschnitt Beleuchtung).
+
+### Bauschritte
+
+1. **Grundplatte / Unterbau:** Boden- bzw. Grundplatte oder Unterbau (Pfeiler, Fahrbahn) aufbauen. Sie ist die Lehre fuer alles andere: Waende in die Schlitze stecken, noch nicht leimen.  
+   Teile: Grundplatte, Bodenplatte.
+2. **Waende:** Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.  
+   Teile: Trafo - Traufwand A, Trafo - Traufwand B, Trafo - Giebel A, Trafo - Giebel B, Portalmast - Seite A, Portalmast - Seite B, Traufwand A, Traufwand B, Giebel A, Giebel B.
+3. **Dach:** Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.  
+   Teile: Trafo - Dach, Dach.
+4. **Fenster und Tueren:** Fensterrahmen und Tueren von aussen in die Oeffnungen kleben. Vorher die Rueckseite mit Klarsichtfolie (Fensterglas) bekleben, wenn gewuenscht.  
+   Teile: Fensterrahmen, Holztor, Tuer.
+5. **Zubehoer:** Restliche Teile anbauen.  
+   Teile: Trafo - Kuehler, Trafo - Ausdehnungsgefaess, Trafo - Durchfuehrung, Portalmast - Fuss, Portal Traverse, Portal Isolatorkette, Zaun vorn, Zaun hinten, Zaun links, Zaun rechts.
+
+## Winzerhaus
+
+69 Laserteile.
+
+**Beleuchtung:** Die Bodenplatte hat Bohrungen fuer 3-mm-LEDs (siehe Abschnitt Beleuchtung).
+
+### Bauschritte
+
+1. **Grundplatte / Unterbau:** Boden- bzw. Grundplatte oder Unterbau (Pfeiler, Fahrbahn) aufbauen. Sie ist die Lehre fuer alles andere: Waende in die Schlitze stecken, noch nicht leimen.  
+   Teile: Bodenplatte, Kelterhaus - Bodenplatte, Weinbergshaeuschen - Bodenplatte.
+2. **Waende:** Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.  
+   Teile: Weinberg - Rueckwand, Weinberg - Seitenwand, Traufwand A, Traufwand B, Giebel A, Giebel B, Kelterhaus - Traufwand A, Kelterhaus - Traufwand B, Kelterhaus - Giebel A, Kelterhaus - Giebel B und 4 weitere.
+3. **Innenteile:** Zwischendecken, Spanten und Stuetzgiebel einsetzen. Sie halten die Waende im Winkel und tragen spaeter das Dach.  
+   Teile: Dach-Stuetzgiebel, Kelterhaus - Dach-Stuetzgiebel, Weinbergshaeuschen - Dach-Stuetzgiebel.
+4. **Dach:** Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.  
+   Teile: Dach A, Dach B, Kelterhaus - Dach A, Kelterhaus - Dach B, Weinbergshaeuschen - Dach A, Weinbergshaeuschen - Dach B.
+5. **Fenster und Tueren:** Fensterrahmen und Tueren von aussen in die Oeffnungen kleben. Vorher die Rueckseite mit Klarsichtfolie (Fensterglas) bekleben, wenn gewuenscht.  
+   Teile: Fensterrahmen, Tuer, Kelterhaus - Holztor, Kelterhaus - Fensterrahmen, Weinbergshaeuschen - Tuer.
+6. **Zubehoer:** Restliche Teile anbauen.  
+   Teile: Weinberg - Mauer, Weinberg - Terrasse, Weinberg - Rebzeile, Weinfass A, Weinfass B.
+
+## Sportplatz
+
+59 Laserteile.
+
+**Bei 1,5 mm Finnkarton besser aus Sperrholz** (Platten `_Sperrholz_1.5mm`): Tribuene - Stuetze.
+
+**Beleuchtung:** Die Bodenplatte hat Bohrungen fuer 3-mm-LEDs (siehe Abschnitt Beleuchtung).
+
+### Bauschritte
+
+1. **Grundplatte / Unterbau:** Boden- bzw. Grundplatte oder Unterbau (Pfeiler, Fahrbahn) aufbauen. Sie ist die Lehre fuer alles andere: Waende in die Schlitze stecken, noch nicht leimen.  
+   Teile: Vereinsheim - Bodenplatte.
+2. **Waende:** Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.  
+   Teile: Tor - Seite, Rueckwand, Vereinsheim - Traufwand A, Vereinsheim - Traufwand B, Vereinsheim - Giebel A, Vereinsheim - Giebel B.
+3. **Dach:** Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.  
+   Teile: Dach, Vereinsheim - Dach.
+4. **Fenster und Tueren:** Fensterrahmen und Tueren von aussen in die Oeffnungen kleben. Vorher die Rueckseite mit Klarsichtfolie (Fensterglas) bekleben, wenn gewuenscht.  
+   Teile: Vereinsheim - Fensterrahmen, Vereinsheim - Tuer.
+5. **Zubehoer:** Restliche Teile anbauen.  
+   Teile: Spielfeld, Tor - Rahmen, Tor - Netz, Wange, Sitzstufe, Setzstufe, Stuetze, Flutlicht, Flutlicht Rueckplatte, Flutlicht Fuss und 1 weitere.
+
+## Freibad
+
+65 Laserteile.
+
+**Bei 1,5 mm Finnkarton besser aus Sperrholz** (Platten `_Sperrholz_1.5mm`): Sprungturm - Leiter, Sprungturm - Stuetze.
+
+**Beleuchtung:** Die Bodenplatte hat Bohrungen fuer 3-mm-LEDs (siehe Abschnitt Beleuchtung).
+
+### Bauschritte
+
+1. **Grundplatte / Unterbau:** Boden- bzw. Grundplatte oder Unterbau (Pfeiler, Fahrbahn) aufbauen. Sie ist die Lehre fuer alles andere: Waende in die Schlitze stecken, noch nicht leimen.  
+   Teile: Becken - Boden, Umgang - Sockel vorn, Umgang - Sockel hinten, Umgang - Sockel links, Umgang - Sockel rechts, Sprungbrett 1m - Sockel, Bodenplatte, Kiosk - Bodenplatte.
+2. **Waende:** Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.  
+   Teile: Becken - Wand vorn, Becken - Wand hinten, Becken - Wand links, Becken - Wand rechts, Traufwand A, Traufwand B, Giebel A, Giebel B, Kiosk - Traufwand A, Kiosk - Traufwand B und 2 weitere.
+3. **Dach:** Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.  
+   Teile: Dach, Kiosk - Dach.
+4. **Fenster und Tueren:** Fensterrahmen und Tueren von aussen in die Oeffnungen kleben. Vorher die Rueckseite mit Klarsichtfolie (Fensterglas) bekleben, wenn gewuenscht.  
+   Teile: Fensterrahmen, Tuer, Kiosk - Tuer.
+5. **Zubehoer:** Restliche Teile anbauen.  
+   Teile: Becken - Wasser, Beckenumgang, Startblock, Sprungturm - Plattform, Sprungturm - Stuetze, Sprungturm - Leiter, Sprungbrett 3m, Sprungbrett 1m, Liegewiese, Sonnenschirm A und 1 weitere.
+
+## Campingplatz
+
+66 Laserteile.
+
+**Beleuchtung:** Die Bodenplatte hat Bohrungen fuer 3-mm-LEDs (siehe Abschnitt Beleuchtung).
+
+### Bauschritte
+
+1. **Grundplatte / Unterbau:** Boden- bzw. Grundplatte oder Unterbau (Pfeiler, Fahrbahn) aufbauen. Sie ist die Lehre fuer alles andere: Waende in die Schlitze stecken, noch nicht leimen.  
+   Teile: Wohnwagen - Boden, Rezeption - Bodenplatte, Bodenplatte.
+2. **Waende:** Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.  
+   Teile: Wohnwagen - Seite A, Wohnwagen - Seite B, Zelt - Giebel vorn, Zelt - Giebel hinten, Rezeption - Traufwand A, Rezeption - Traufwand B, Rezeption - Giebel A, Rezeption - Giebel B, Traufwand A, Traufwand B und 2 weitere.
+3. **Innenteile:** Zwischendecken, Spanten und Stuetzgiebel einsetzen. Sie halten die Waende im Winkel und tragen spaeter das Dach.  
+   Teile: Rezeption - Dach-Stuetzgiebel, Dach-Stuetzgiebel.
+4. **Dach:** Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.  
+   Teile: Rezeption - Dach A, Rezeption - Dach B, Dach A, Dach B, Zelt - Dach.
+5. **Fenster und Tueren:** Fensterrahmen und Tueren von aussen in die Oeffnungen kleben. Vorher die Rueckseite mit Klarsichtfolie (Fensterglas) bekleben, wenn gewuenscht.  
+   Teile: Rezeption - Fensterrahmen, Rezeption - Tuer, Fensterrahmen, Tuer.
+6. **Mechanik:** Bewegliche Teile zuletzt und ohne Leim an den Lagerstellen einbauen (siehe Funktionshinweise unten).  
+   Teile: Wohnwagen - Rad.
+7. **Zubehoer:** Restliche Teile anbauen.  
+   Teile: Wohnwagen - Huelle, Wohnwagen - Deichsel, Hecke, Hecke Fuss.
+
 ## Bahnuebergang
 
 47 Laserteile.
