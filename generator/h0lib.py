@@ -656,7 +656,7 @@ def ist_sperrholz(t):
     """Bei Finnkarton (1,5 mm) besser aus Sperrholz: filigrane oder mechanisch belastete Teile."""
     return not ist_3mm(t) and any(z in t.name for z in SPERRHOLZ_NAMEN)
 def ist_zubehoer(t):
-    return not ist_3mm(t) and any(z in t.name + " " for z in ZUB_NAMEN)
+    return not ist_3mm(t) and (getattr(t, "duenn", False) or any(z in t.name + " " for z in ZUB_NAMEN))
 def dicke(t):
     """Tatsaechliche Materialstaerke eines Teils."""
     if ist_3mm(t): return G3

@@ -12,6 +12,7 @@ from h0lib import *
 from shapely.geometry import Point
 from shapely import affinity
 import drehteile
+import h0lib
 
 # ---------- Hilfen ----------
 def rampe(name, L, B, H_oben, wand_t="klinker", top_t="bohlen", schraege=50.0, treppe=True):
@@ -7428,7 +7429,7 @@ def _pkw_pfad(pr):
     return pr[:]                                             # Profil von hinten unten ueber das Dach nach vorn unten
 
 def cs_pkw(name):
-    f = PKW[name]; p = CS; L, W = f["L"], f["W"]; rw = PKW_RW; t = []
+    f = PKW[name]; p = CS; L, W = f["L"], f["W"]; rw = PKW_RW; t = []; T = min(h0lib.T, 1.5)     # PKW immer aus 1,5 mm
     xa_h = L - f["vorn"] - f["radstand"]; xa_v = L - f["vorn"]
     hc = W / 2 - T - 2 * T - 0.5
     pr = Polygon(f["profil"]).buffer(0)
@@ -7455,13 +7456,14 @@ def cs_pkw(name):
         t.append(Teil(f"{name} - Lenkachse {s}", box(0, 0, 5, 4.6 - T)))
     for k in range(1, 5):
         for j in (1, 2): t.append(Teil(f"{name} - Rad {k}.{j}", Point(0, 0).buffer(rw - (0.7 if j == 1 else 0), 28), [Point(0, 0).buffer(0.8, 12)]))
+    for q in t: q.duenn = True
     return t
 
 def cs_pkw_modell():
     return cs_pkw("Limousine") + cs_pkw("Kombi") + cs_pkw("Transporter")
 
 def lay_cs_pkw(t, name, x0, y0):
-    f = PKW[name]; p = CS; L, W = f["L"], f["W"]; rw = PKW_RW
+    f = PKW[name]; p = CS; L, W = f["L"], f["W"]; rw = PKW_RW; T = min(h0lib.T, 1.5)
     xa_h = L - f["vorn"] - f["radstand"]; xa_v = L - f["vorn"]; hc = W / 2 - T - 2 * T - 0.5
     zc = rw + 0.6
     P = lambda x, y, z: (x0 + x, y0 + y, z)
