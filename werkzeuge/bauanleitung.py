@@ -51,6 +51,12 @@ PHASEN = [
 ]
 
 FUNKTION = {
+    "Schaufelradbagger": [
+        "Unterbau: innere Raupenwaende mit Stirnwaenden, Boden, Servoplatte (SG90) und Deck; N20 an die Motorhalter, Raeder (Scheiben verkleben) auf die Wellen bzw. M3-Schrauben, aeussere Raupenwaende davor.",
+        "Messingrohr 4 mm mit Drehkranz durch Deck und Servoplatte, Servorad auf den SG90-Hebel; oben Anlaufscheibe und Drehbuehne auf das Rohr kleben.",
+        "Oberbau: Maschinenhaus, Ausleger-Boecke, Schaufelradausleger mit Motorplatte und N20 (quer durch die Spitze), Schaufelrad auf die Welle, Mast mit Abspannfaeden, Gegengewicht, Abwurfband.",
+        "Elektronik: Akku auf den Boden des Maschinenhauses, ESP32, 2 x DRV8833 und Step-down auf den Elektronikboden; Sketch aufspielen, mit dem WLAN TiH0-Bagger verbinden, http://192.168.4.1.",
+    ],
     "Portaldrehkran": [
         "Kranschienen parallel aufkleben (Abstand mit dem Fahrwerk pruefen), Riemenhalter und Sensorblock an den Bahnenden stapeln.",
         "Fahrwerk: Laengstraeger mit Laufraedern 623ZZ (M3, Spurscheibe innen), Antriebsplatte mit 28BYJ-48, Riemenscheibe und zwei 623ZZ-Umlenkrollen, Fussplatten oben. Riemen durch die Omega-Schlaufe fuehren und an beiden Enden spannen.",

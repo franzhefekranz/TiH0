@@ -1427,6 +1427,38 @@ Bei beleuchteten Gebaeuden alle Innenseiten erst schwarz, dann weiss oder hellgr
 - Bruecke: Fahrwerk wie beim Portaldrehkran, darauf die zwei Blechtraeger mit Katzschienen, Querverbaenden und Endplatten (Riemenhalter der Katze).
 - Katze: zweites Fahrwerk auf den Katzschienen, Kasten mit SG90-Drehantrieb, darauf Drehwerk mit Kranhaus, Winde und Ausleger. Litze in Schlaufen fuehren.
 
+## Schaufelradbagger
+
+102 Laserteile. Kaufteile (siehe Stueckliste/3D-Ansicht): SG90, Servo.
+
+**Aus 3 mm Sperrholz** (Platten `_Sperrholz_3mm`): Abwurfband - Bock, Abwurfband - Motorplatte, Ausleger - Bock, Ausleger - Motorplatte, Drehwerk - Drehkranz, Drehwerk - Servorad, Oberbau - Drehbuehne, Raupe links - Motorhalter, Raupe rechts - Motorhalter, Unterbau - Deck, Unterbau - Servoplatte.
+
+**Bei 1,5 mm Finnkarton besser aus Sperrholz** (Platten `_Sperrholz_1.5mm`): Ausleger - Bandabdeckung, Ausleger - Gurt, Ausleger - Steg, Gegengewicht - Ausleger, Mast - Kopf, Mast - Stab.
+
+### Bauschritte
+
+1. **Grundplatte / Unterbau:** Boden- bzw. Grundplatte oder Unterbau (Pfeiler, Fahrbahn) aufbauen. Sie ist die Lehre fuer alles andere: Waende in die Schlitze stecken, noch nicht leimen.  
+   Teile: Unterbau - Boden, Fuehrerhaus - Bodenplatte.
+2. **Waende:** Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.  
+   Teile: Unterbau - Stirnwand vorn, Unterbau - Stirnwand hinten, Maschinenhaus - Traufwand A, Maschinenhaus - Traufwand B, Maschinenhaus - Giebel A, Maschinenhaus - Giebel B, Fuehrerhaus - Traufwand A, Fuehrerhaus - Traufwand B, Fuehrerhaus - Giebel A, Fuehrerhaus - Giebel B.
+3. **Dach:** Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.  
+   Teile: Maschinenhaus - Dach, Fuehrerhaus - Dach.
+4. **Fenster und Tueren:** Fensterrahmen und Tueren von aussen in die Oeffnungen kleben. Vorher die Rueckseite mit Klarsichtfolie (Fensterglas) bekleben, wenn gewuenscht.  
+   Teile: Maschinenhaus - Fensterrahmen, Maschinenhaus - Tuer, Fuehrerhaus - Fensterrahmen.
+5. **Anbauten:** Vordaecher, Treppen, Rampen, Gelaender und Schornsteine anbauen.  
+   Teile: Ausleger - Steg.
+6. **Mechanik:** Bewegliche Teile zuletzt und ohne Leim an den Lagerstellen einbauen (siehe Funktionshinweise unten).  
+   Teile: Raupe links - Rad Antrieb, Raupe links - Rad Lauf, Raupe links - Motorhalter, Raupe rechts - Rad Antrieb, Raupe rechts - Rad Lauf, Raupe rechts - Motorhalter, Unterbau - Servoplatte, Drehwerk - Servorad, Ausleger - Motorplatte, Schaufelrad - Scheibe und 2 weitere.
+7. **Zubehoer:** Restliche Teile anbauen.  
+   Teile: Raupe links - aussen, Raupe links - innen, Raupe rechts - aussen, Raupe rechts - innen, Unterbau - Deck, Drehwerk - Drehkranz, Oberbau - Anlaufscheibe, Oberbau - Drehbuehne, Oberbau - Elektronikboden, Ausleger - Bock und 10 weitere.
+
+### Funktionshinweise
+
+- Unterbau: innere Raupenwaende mit Stirnwaenden, Boden, Servoplatte (SG90) und Deck; N20 an die Motorhalter, Raeder (Scheiben verkleben) auf die Wellen bzw. M3-Schrauben, aeussere Raupenwaende davor.
+- Messingrohr 4 mm mit Drehkranz durch Deck und Servoplatte, Servorad auf den SG90-Hebel; oben Anlaufscheibe und Drehbuehne auf das Rohr kleben.
+- Oberbau: Maschinenhaus, Ausleger-Boecke, Schaufelradausleger mit Motorplatte und N20 (quer durch die Spitze), Schaufelrad auf die Welle, Mast mit Abspannfaeden, Gegengewicht, Abwurfband.
+- Elektronik: Akku auf den Boden des Maschinenhauses, ESP32, 2 x DRV8833 und Step-down auf den Elektronikboden; Sketch aufspielen, mit dem WLAN TiH0-Bagger verbinden, http://192.168.4.1.
+
 ## Bahnuebergang
 
 47 Laserteile.

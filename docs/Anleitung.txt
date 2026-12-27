@@ -111,6 +111,8 @@ Modelle
   Campingplatz                2 Wohnwagen (Huelle als Biegeholz), 3 Zelte, Hecken, Rezeption, Sanitaergebaeude
   Lokschuppen_Tore            Zweistaendiger Lokschuppen, Torfluegel auf Messingachsen mit SG90 unter der Anlage
   Klappbruecke                Klappbruecke mit C-Gleis 24188 ueber einen Kanal, 28BYJ-48 mit Zahnsegment
+  Schaufelradbagger           Tagebau-Schaufelradbagger, fahrbar auf Raupen (2 x N20), Schaufelrad und
+                              Abwurfband mit N20, Oberbau drehbar (SG90), 2S-LiPo, WLAN-Steuerung mit ESP32
   Portaldrehkran              verfahrbarer Drehkran auf einem Portal ueber dem Gleis (Kranbahn 320 mm)
   Brueckenkran                Kranbruecke auf aufgestaenderter Kranbahn, Drehkran als fahrende Katze
   Drehkran                    Saeulendrehkran: Drehen mit SG90, Seilwinde mit FS90R, Seil durch das Messingrohr
@@ -759,3 +761,26 @@ Portaldrehkran (Parameter PDK) und Brueckenkran mit Drehkatze (Parameter BK)
   Stromzufuehrung: flexible Litze in Schlaufe oder Schleppkette, bei der Katze ueber die Bruecke.
   Steuerung: kranfahrt_steuerung.py (Portal: MODELL "portal", Bruecke: --bruecke),
   Magnetartikel ab 251 (fahren, Katze, schwenken, heben/senken, Ladespiel, Referenz).
+
+
+NEU: SCHAUFELRADBAGGER MIT ESP32 (Stand 27.12.2026)
+===================================================
+Kompakter Tagebau-Schaufelradbagger (Parameter SRB): Raupenfahrwerk 92 mm, Schaufelrad 68 mm
+(10 Schaufeln), Schaufelradausleger 130 mm mit Bandabdeckung, Mast mit Abspannung, Gegengewicht,
+Fuehrerhaus, Abwurfband 110 mm mit beweglichem Gurt.
+  Fahren: Raupenattrappe aussen; innen je Seite ein angetriebenes Rad (N20 mit D-Welle im Rad,
+    links vorn, rechts hinten) und ein Laufrad auf M3. Lenken durch unterschiedliche Geschwindigkeit.
+  Drehen: SG90 im Unterbau mit Zahnraedern 24:24 auf das 4-mm-Messingrohr (+-90 Grad).
+  Schaufelrad: N20 steckt quer durch die Auslegerspitze (Motorplatte 3 mm), Rad direkt auf der Welle.
+  Abwurfband: wie beim Steinbruch (Textilband 10 mm, N20 an der Kopftrommel).
+  Elektronik im Maschinenhaus (dreht mit, wirkt als Gegengewicht):
+    - 2S LiPo 7,4 V ca. 800 mAh (55 x 30 x 13 mm) auf dem Boden, Schalter, Ladebuchse (Balancer)
+    - auf dem Elektronikboden: ESP32 DevKit, 2 x DRV8833, Step-down 5 V (ESP32 und SG90)
+    - Kabel zu Raupenmotoren und SG90 durch das Messingrohr (Drehbereich +-90 Grad)
+    - Akkuspannung ueber Teiler 100k/47k an GPIO 34; unter 6,6 V schalten die Antriebe ab
+  Gegengewichtskasten mit Blei oder Muttern fuellen, bis der Oberbau nicht nach vorn kippt.
+  Software: steuerung/esp32_schaufelradbagger/esp32_schaufelradbagger.ino (Arduino, ESP32-Core 3.x)
+    Eigenes WLAN "TiH0-Bagger" (Passwort im Sketch), Bedienseite http://192.168.4.1 auf Handy oder Tablet:
+    Steuerkreuz zum Fahren, Regler fuer Drehen, Schaufelrad und Band, Scheinwerfer, Akkuanzeige.
+    Optional zusaetzlich im Heimnetz (WLAN_SSID), Schnittstelle /cmd und /status fuer eigene Programme.
+    Totmann: Fahren stoppt, wenn 1 s kein Befehl kommt.

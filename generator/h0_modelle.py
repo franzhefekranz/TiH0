@@ -6973,10 +6973,191 @@ def ach_brueckenkran(t):
     ach_fahrwerk(t, "Katzfahrwerk", p["Rk"], p["pos"], ya, bh["zk"], 90, p["katze"] - ya)
     ach_drehwerk(t, "Katzdrehwerk", p["pos"], p["katze"], bh["z0"])
 
+# ---------- Schaufelradbagger (Tagebau), fahrbar, Akku, WLAN-Steuerung mit ESP32 ----------
+SRB = dict(Ri=24.0, bw=6.0, lr=92.0, xr=36.0, rr=9.0, z0=38.0, ausleger=130.0, winkel=-8.0, rad=34.0, schaufeln=10,
+           band_L=110.0, band_w=12.0, drehung=0.0)
+# Ri = Innenseite der Raupen, bw = Radbreite, xr = Radabstand von der Mitte, rr = Radradius (Antrieb N20),
+# z0 = Oberkante Unterbau-Deck, ausleger/winkel = Schaufelradausleger, rad = Schaufelradradius
+
+def srb_p():
+    p = dict(SRB); ta = TA()
+    p["yo"] = p["Ri"] + 2 * T + 1.0 + p["bw"]          # Aussenkante Raupe
+    p["zg"] = p["z0"] - ta - 1.0 - ta                  # Unterkante Zahnraeder Drehwerk
+    p["zsp"] = p["zg"] - 9.0 - ta                      # Unterkante Servoplatte (SG90)
+    p["zd"] = p["z0"] + T                              # Unterkante Drehbuehne (Anlaufscheibe darunter)
+    p["zo"] = p["zd"] + ta                             # Oberkante Drehbuehne
+    a = math.radians(p["winkel"]); p["dir"] = (math.cos(a), math.sin(a)); p["perp"] = (-math.sin(a), math.cos(a))
+    p["xa"], p["za"] = 14.0, p["zo"] + 24.0           # Fusspunkt Schaufelradausleger (Bolzen im Bock)
+    p["ys"] = 8.0; p["xs"] = -math.sqrt(24.0 ** 2 - p["ys"] ** 2)   # SG90-Welle (24 mm von der Drehachse)
+    return p
+
+def schaufelradbagger():
+    p = srb_p(); ta = TA(); t = []; Ri, bw, lr, rr = p["Ri"], p["bw"], p["lr"], p["rr"]
+    # Raupen (Attrappe aussen, innen je Seite ein angetriebenes und ein mitlaufendes Rad)
+    hk = p["z0"] - ta - 2.0
+    for s in ("links", "rechts"):
+        rs = unary_union([box(9, 0, lr - 9, 18), Point(9, 9).buffer(9, 32), Point(lr - 9, 9).buffer(9, 32)])
+        eng = [[(x, 0.8), (x, 3.0)] for x in frange(4, lr - 4, 3.2)] + [[(x, 15.0), (x, 17.2)] for x in frange(10, lr - 10, 3.2)]
+        eng += [list(Point(x, 9).buffer(4.5, 24).exterior.coords) for x in frange(9, lr - 8, (lr - 18) / 4)]
+        t.append(Teil(f"Raupe {s} - aussen", rs, [], eng))
+        gi = unary_union([rs, box(4, 0, lr - 4, hk)])
+        t.append(Teil(f"Raupe {s} - innen", gi, [], eng[:len(eng) // 2]))
+        n = max(2, int(round(bw / T)))
+        for w in ("Antrieb", "Lauf"):
+            for j in range(1, n + 1):
+                hl = [Point(0, 0).buffer(1.55, 24).intersection(box(-1.55, -1.55, 1.05, 1.55))] if w == "Antrieb" else [Point(0, 0).buffer(1.65, 24)]
+                t.append(Teil(f"Raupe {s} - Rad {w} {j}", Point(0, 0).buffer(rr, 48), hl, [[(x, -rr + 0.6), (x, -rr + 1.6)] for x in ()] ))
+        t.append(trag(Teil(f"Raupe {s} - Motorhalter", box(0, 0, 16, 16), [Point(8, 8).buffer(2.0, 20), Point(3.5, 8).buffer(0.9, 12), Point(12.5, 8).buffer(0.9, 12)])))
+    for nm in ("vorn", "hinten"):
+        t.append(Teil(f"Unterbau - Stirnwand {nm}", box(0, 0, 2 * Ri, hk - T)))
+    t.append(Teil("Unterbau - Boden", box(-lr / 2 + 4, -Ri, lr / 2 - 4, Ri)))
+    t.append(trag(Teil("Unterbau - Deck", box(-lr / 2, -p["yo"], lr / 2, p["yo"]), [], [[(x, -p["yo"] + 2), (x, p["yo"] - 2)] for x in frange(-lr / 2 + 3, lr / 2 - 2, 4)])))
+    cut = box(-23.0 + 5.9, -6.3, 5.9, 6.3)                                    # SG90 laengs, Welle bei (xs, ys)
+    cut = affinity.translate(cut, p["xs"], p["ys"])
+    mh = [Point(p["xs"] + 5.9 - 11.4 + s * 13.9, p["ys"]).buffer(1.0, 12) for s in (-1, 1)]
+    t.append(trag(Teil("Unterbau - Servoplatte", box(-42, -6, 6, 20), [cut] + mh)))
+    t.append(trag(zahnrad("Drehwerk - Drehkranz", 24, 1.0, 4.0)))
+    sr = zahnrad("Drehwerk - Servorad", 24, 1.0, 2.2)
+    g1 = t[-1].outer; best = min(((g1.intersection(affinity.translate(affinity.rotate(sr.outer, w_ * 0.5, origin=(0, 0)), p["xs"], p["ys"])).area, w_ * 0.5) for w_ in range(30)))
+    sr.outer = affinity.rotate(sr.outer, best[1], origin=(0, 0)); t.append(trag(sr))       # Zahn in Luecke
+    # Oberbau
+    t.append(Teil("Oberbau - Anlaufscheibe", Point(0, 0).buffer(6, 32)))
+    t.append(trag(Teil("Oberbau - Drehbuehne", box(-62, -24, 42, 24).union(box(-58, 0, -36, 48)), [], [[(x, -23), (x, 23)] for x in frange(-60, 40, 3)])))
+    t += gebaeude("Maschinenhaus", 62, 44, 34, 0, "blech", "blech",
+                  reihe(62, 4, 7, 22, 6, cols=2, rows=1), reihe(62, 4, 7, 22, 6, cols=2, rows=1),
+                  [oeffnung(22, 0, 8, 16, "tuer")], [oeffnung(22, 22, 14, 6, cols=2, rows=1)], ueberstand=1.0, boden=False)
+    t.append(Teil("Oberbau - Elektronikboden", box(0, 0, 62 - 2 * T - 0.4, 44 - 2 * T - 0.4), [box(4, 4, 12, 10)]))
+    for k in (1, 2):
+        g = box(0, 0, 22, 26).union(Point(11, 24).buffer(6, 32)).intersection(box(0, 0, 22, 30))
+        t.append(trag(Teil(f"Ausleger - Bock {k}", g)))
+    # Schaufelradausleger: zwei Gitterstaebe, an der Spitze voll (Motor N20 quer durch)
+    L, b = p["ausleger"], 12.0
+    for k in (1, 2):
+        s = lattice_strip(f"Ausleger - Gurt {k}", L, b, tab=False)
+        s.outer = unary_union([s.outer, box(-b / 2, L - 22, b / 2, L + 4)])
+        s.holes = [h_ for h_ in s.holes if h_.bounds[3] < L - 23]
+        if k == 2: s.holes.append(box(-6.1, L - 9 - 5.1, 6.1, L - 9 + 5.1))     # N20 steckt durch
+        t.append(s)
+    for j in range(1, 5): t.append(Teil(f"Ausleger - Steg {j}", box(-9 + T + 0.05, -b / 2 + 2, 9 - T - 0.05, b / 2 - 2)))
+    t.append(Teil("Ausleger - Bandabdeckung", box(0, 0, L - 30, 18 - 2 * T - 0.4), [], [[(x, 1), (x, 18 - 2 * T - 1.4)] for x in frange(3, L - 32, 4)]))
+    t.append(trag(Teil("Ausleger - Motorplatte", box(0, 0, 18, 16), [box(9 - 6.1, 8 - 5.1, 9 + 6.1, 8 + 5.1).buffer(0)] if False else
+                       [Point(9, 8).buffer(2.0, 20), Point(9 - 4.5, 8).buffer(0.9, 12), Point(9 + 4.5, 8).buffer(0.9, 12)])))
+    # Schaufelrad
+    R, n = p["rad"], p["schaufeln"]
+    sch = []
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        c, s_ = math.cos(a), math.sin(a)
+        poly = Polygon([(R * 0.78 * math.cos(a - 0.22), R * 0.78 * math.sin(a - 0.22)), ((R + 2) * math.cos(a - 0.16), (R + 2) * math.sin(a - 0.16)),
+                        ((R + 4) * math.cos(a + 0.06), (R + 4) * math.sin(a + 0.06)), (R * 0.78 * math.cos(a + 0.12), R * 0.78 * math.sin(a + 0.12))])
+        sch.append(poly)
+    rad = unary_union([Point(0, 0).buffer(R * 0.85, 96)] + sch)
+    loecher = [Point(R * 0.52 * math.cos(2 * math.pi * (i + 0.5) / n), R * 0.52 * math.sin(2 * math.pi * (i + 0.5) / n)).buffer(R * 0.17, 24) for i in range(n)]
+    d_loch = Point(0, 0).buffer(1.55, 24).intersection(box(-1.55, -1.55, 1.05, 1.55))
+    t.append(Teil("Schaufelrad - Scheibe 1", rad, loecher + [d_loch], [list(Point(0, 0).buffer(R * 0.8, 96).exterior.coords)]))
+    t.append(Teil("Schaufelrad - Scheibe 2", rad, loecher + [Point(0, 0).buffer(2.5, 24)]))
+    # Mast und Gegengewichtsausleger
+    for k in (1, 2): t.append(lattice_strip(f"Mast - Stab {k}", 70.0, 8.0, tab=False))
+    t.append(Teil("Mast - Kopf", box(-6, -9, 6, 9), [Point(x, 0).buffer(0.6, 10) for x in (-3.5, 3.5)]))
+    for k in (1, 2): t.append(lattice_strip(f"Gegengewicht - Ausleger {k}", 42.0, 8.0, tab=False))
+    nk = max(3, int(round(12.0 / T)))
+    for j in range(1, nk + 1):
+        t.append(Teil(f"Gegengewicht - Kasten {j}", box(0, 0, 18, 22), [box(4, 5, 14, 17)] if 1 < j < nk else []))
+    t += gebaeude("Fuehrerhaus", 14, 12, 12, 0, "blech", "blech", [oeffnung(7, 4, 10, 6, cols=2, rows=1)], [], [oeffnung(6, 4, 8, 6)], [], ueberstand=0.8)
+    # Abwurfband (beweglich, N20) nach hinten
+    t += foerderband("Abwurfband", p["band_L"], 12.0, b=p["band_w"], motor=True, stuetzen=())
+    for k in (1, 2):
+        bk = trag(Teil(f"Abwurfband - Bock {k}", box(0, 0, 16, 18))); bk.keine_zinken = True; t.append(bk)     # seitlich an die Wangen geleimt
+    return t
+
+def lay_schaufelradbagger(t):
+    p = srb_p(); ta = TA(); Ri, bw, lr, rr, z0 = p["Ri"], p["bw"], p["lr"], p["rr"], p["z0"]; hk = z0 - ta - 2.0
+    for s, sg in (("links", 1), ("rechts", -1)):
+        yi = sg * Ri; ya = sg * (Ri + 2 * T + 1.0 + bw)
+        for q in finde(t, f"Raupe {s} - innen"): setze(q, lambda a, b, yi=yi: (-lr / 2 + a, yi, 2.0 + b), (0, -sg, 0))
+        for q in finde(t, f"Raupe {s} - aussen"): setze(q, lambda a, b, ya=ya: (-lr / 2 + a, ya, 2.0 + b), (0, sg, 0))
+        n = max(2, int(round(bw / T)))
+        xa = sg * p["xr"]                                                   # angetriebenes Rad (links vorn, rechts hinten)
+        for w, x in (("Antrieb", xa), ("Lauf", -xa)):
+            for j in range(1, n + 1):
+                y = sg * (Ri + T + 0.5 + j * T)
+                for q in finde(t, f"Raupe {s} - Rad {w} {j}"): setze(q, lambda a, b, x=x, y=y: (x + a, y, rr + b), (0, sg, 0))
+        for q in finde(t, f"Raupe {s} - Motorhalter"): setze(q, lambda a, b, xa=xa, yi=yi: (xa - 8 + a, yi, rr - 8 + b), (0, sg, 0))
+        t += quader3d(f"Raupe {s} - Getriebemotor N20", xa - 6, min(yi - sg * ta, yi - sg * (ta + 22)), rr - 5, 12, 22, 10, "metall")
+    for nm, x, sx in (("vorn", lr / 2 - 4, 1), ("hinten", -lr / 2 + 4, -1)):
+        for q in finde(t, f"Unterbau - Stirnwand {nm}"): setze(q, lambda a, b, x=x: (x, -Ri + a, 2.0 + T + b), (sx, 0, 0))
+    for q in finde(t, "Unterbau - Boden"): setze(q, lambda a, b: (a, b, 2.0), (0, 0, 1))
+    for q in finde(t, "Unterbau - Deck"): setze(q, lambda a, b: (a, b, z0 - ta), (0, 0, 1))
+    for q in finde(t, "Unterbau - Servoplatte"): setze(q, lambda a, b: (a, b, p["zsp"]), (0, 0, 1))
+    for q in finde(t, "Drehwerk - Drehkranz"): setze(q, lambda a, b: (a, b, p["zg"]), (0, 0, 1))
+    for q in finde(t, "Drehwerk - Servorad"): setze(q, lambda a, b: (p["xs"] + a, p["ys"] + b, p["zg"]), (0, 0, 1))
+    t += quader3d("Unterbau - Servo SG90", p["xs"] - 23.0 + 5.9, p["ys"] - 6.2, p["zsp"] + ta - 15.9, 22.8, 12.4, 22.7, "fenster")
+    # Oberbau (Stellung p["drehung"] = 0: Ausleger zeigt in +x)
+    for q in finde(t, "Oberbau - Anlaufscheibe"): setze(q, lambda a, b: (a, b, z0), (0, 0, 1))
+    for q in finde(t, "Oberbau - Drehbuehne"): setze(q, lambda a, b: (a, b, p["zd"]), (0, 0, 1))
+    zo = p["zo"]
+    platziere(gruppe(t, "Maschinenhaus"), -60, -22, zo)
+    for q in finde(t, "Oberbau - Elektronikboden"): setze(q, lambda a, b: (-60 + T + 0.2 + a, -22 + T + 0.2 + b, zo + 17), (0, 0, 1))
+    t += quader3d("Oberbau - Akku 2S LiPo", -56, -15, zo, 55, 30, 13, "metall")
+    t += quader3d("Oberbau - ESP32 + Motortreiber", -50, -14, zo + 17 + T, 52, 28, 8, "fenster")
+    xa, za = p["xa"], p["za"]
+    for k, sg in ((1, -1), (2, 1)):
+        for q in finde(t, f"Ausleger - Bock {k}"): setze(q, lambda a, b, sg=sg: (xa - 11 + a, sg * (9 + ta), zo + b), (0, sg, 0))
+    dx, dz = p["dir"]; px, pz = p["perp"]; L = p["ausleger"]
+    for k, sg in ((1, -1), (2, 1)):
+        for q in finde(t, f"Ausleger - Gurt {k}"):
+            setze(q, lambda u, w, sg=sg: (xa + w * dx + u * px, sg * 9.0, za + w * dz + u * pz), (0, sg, 0))
+    for j, c in enumerate((22.0, 50.0, 78.0, 100.0), 1):
+        for q in finde(t, f"Ausleger - Steg {j}"):
+            setze(q, lambda u, v, c=c: (xa + c * dx + v * px, u, za + c * dz + v * pz), (dx, 0, dz))
+    for q in finde(t, "Ausleger - Bandabdeckung"):
+        hb = 18 - 2 * T - 0.4
+        setze(q, lambda u, v: (xa + (8 + u) * dx + 2.5 * px, -hb / 2 + v, za + (8 + u) * dz + 2.5 * pz), (px, 0, pz))
+    cm = L - 9                                                           # Motorachse N20 (quer, y)
+    xm, zm = xa + cm * dx, za + cm * dz
+    for q in finde(t, "Ausleger - Motorplatte"):
+        setze(q, lambda u, v: (xm - 9 + u, -9 + T + ta, zm - 8 + v), (0, 1, 0))
+    t += quader3d("Ausleger - Getriebemotor N20", xm - 6, -9 + T + ta, zm - 5, 12, 22, 10, "metall")
+    yr = -9.0 - 0.8
+    for k, y in ((1, yr), (2, yr - T)):
+        for q in finde(t, f"Schaufelrad - Scheibe {k}"): setze(q, lambda a, b, y=y: (xm + a, y, zm + b), (0, 1, 0))
+    # Mast schraeg nach hinten auf dem Maschinenhaus
+    zt = zo + 34 + T
+    for k, sg in ((1, -1), (2, 1)):
+        for q in finde(t, f"Mast - Stab {k}"): setze(q, lambda u, w, sg=sg: (-6 + u - w * 0.25, sg * 8.0, zt + w), (0, sg, 0))
+    xk, zk = -6 - 70 * 0.25, zt + 70
+    for q in finde(t, "Mast - Kopf"): setze(q, lambda a, b: (xk + a, b, zk), (0, 0, 1))
+    t.append(seil("Abspannung Ausleger 1", (xk + 5, 0, zk), (xm - 4, 0, zm + 6)))
+    t.append(seil("Abspannung Ausleger 2", (xk + 5, 0, zk), (xa + 60 * dx, 0, za + 60 * dz + 6)))
+    # Gegengewichtsausleger vom Maschinenhausdach nach hinten
+    for k, sg in ((1, -1), (2, 1)):
+        for q in finde(t, f"Gegengewicht - Ausleger {k}"): setze(q, lambda u, w, sg=sg: (-56 - w + 0.15 * u, sg * 8.0, zt + 4 + u + w * 0.15), (0, sg, 0))
+    xg = -56 - 42; nk = max(3, int(round(12.0 / T)))
+    for j in range(1, nk + 1):
+        for q in finde(t, f"Gegengewicht - Kasten {j}"): setze(q, lambda a, b, j=j: (xg + 2 - (j - 1) * T, -9 + a, zt + 42 * 0.15 - 22 + b), (-1, 0, 0))
+    t.append(seil("Abspannung Gegengewicht", (xk - 5, 0, zk), (xg, 0, zt + 4 + 42 * 0.15 + 4)))
+    platziere(gruppe(t, "Fuehrerhaus"), 27, -24, zo)
+    # Abwurfband nach hinten (in der Ansicht unter dem Gegengewicht)
+    yb = 36.0; zb_ = zo + 12.0
+    lay_foerderband(t, "Abwurfband", -40.0, yb, zb_, 180, p["band_L"], 12.0, b=p["band_w"], motor=True, stuetzen=())
+    for k, sg in ((1, -1), (2, 1)):
+        yy = yb + sg * (p["band_w"] / 2 + 0.3 + T + ta + 0.2)
+        for q in finde(t, f"Abwurfband - Bock {k}"): setze(q, lambda a, b, yy=yy: (-56 + a, yy, zo + b), (0, 1 if yy > yb else -1, 0))
+
+def ach_schaufelradbagger(t):
+    p = srb_p(); ta = TA(); z1 = p["zo"] + 4.0; z0_ = p["zsp"] - 0.5
+    drehteile.achse(t, "Bagger Drehachse", (0, 0, z0_), (0, 0, 1), z1 - z0_, 4.0, fest=("Oberbau - Drehbuehne", "Drehwerk - Drehkranz"))
+    for s, sg in (("links", 1), ("rechts", -1)):
+        x = -sg * p["xr"]; ya = sg * (p["Ri"] + 2 * T + 1.0 + p["bw"] + 0.5)
+        drehteile.achse(t, f"Raupe {s} Laufrad M3", (x, ya, p["rr"]), (0, -sg, 0), 2 * T + 1.0 + p["bw"] + 1.0, 3.0, melden=False)
+        xa_ = sg * p["xr"]; drehteile.achse(t, f"Raupe {s} Antriebswelle", (xa_, sg * (p["Ri"] - ta - 0.3), p["rr"]), (0, sg, 0), ta + T + 1.0, 4.0, melden=False, ohne=("Rad Antrieb",))
+    L = p["ausleger"]; dx, dz = p["dir"]; xm, zm = p["xa"] + (L - 9) * dx, p["za"] + (L - 9) * dz
+    drehteile.achse(t, "Schaufelrad Welle", (xm, -9 + T + ta + 0.3, zm), (0, -1, 0), ta + T + 0.8, 4.0, melden=False, ohne=("Schaufelrad",))
+
 # Teile unter der Anlagenplatte: in der Gesamtansicht ausgeblendet, eigene Detailansicht (detail/funktion_detail.py)
 UNTER_ANLAGE = {"Kettenkarussell": ("Antrieb - ", "Kettenkarussell Achse"), "Drehkran": ("Antrieb - ", "Hubseil 4", "Drehkran Rohr"), "Lokschuppen_Tore": ("Kurbel", "Achse")}
 
-LAYOUT = {"Portaldrehkran": lay_portaldrehkran, "Brueckenkran": lay_brueckenkran, "Freibad": lay_freibad, "Campingplatz": lay_campingplatz, "Winzerhaus": lay_winzerhaus, "Sportplatz": lay_sportplatz, "Klaeranlage": lay_klaeranlage, "Umspannwerk": lay_umspannwerk, "Steinbruch": lay_steinbruch, "Kieswerk": lay_kieswerk, "Kettenkarussell": lay_kettenkarussell, "Leuchtturm": lay_leuchtturm, "Ampelkreuzung": lay_ampelkreuzung, "Drehkran": lay_drehkran, "Klappbruecke": lay_klappbruecke, "Lokschuppen_Tore": lay_lokschuppen_tore, "Schiebebuehne": lay_schiebebuehne, "Bahnuebergang": lay_bahnuebergang, "Flussbruecke_Fachwerk": lay_fachwerkbruecke, "Haltepunkt": lay_haltepunkt, "Besandungsanlage": lay_besandung,
+LAYOUT = {"Schaufelradbagger": lay_schaufelradbagger, "Portaldrehkran": lay_portaldrehkran, "Brueckenkran": lay_brueckenkran, "Freibad": lay_freibad, "Campingplatz": lay_campingplatz, "Winzerhaus": lay_winzerhaus, "Sportplatz": lay_sportplatz, "Klaeranlage": lay_klaeranlage, "Umspannwerk": lay_umspannwerk, "Steinbruch": lay_steinbruch, "Kieswerk": lay_kieswerk, "Kettenkarussell": lay_kettenkarussell, "Leuchtturm": lay_leuchtturm, "Ampelkreuzung": lay_ampelkreuzung, "Drehkran": lay_drehkran, "Klappbruecke": lay_klappbruecke, "Lokschuppen_Tore": lay_lokschuppen_tore, "Schiebebuehne": lay_schiebebuehne, "Bahnuebergang": lay_bahnuebergang, "Flussbruecke_Fachwerk": lay_fachwerkbruecke, "Haltepunkt": lay_haltepunkt, "Besandungsanlage": lay_besandung,
           "Gleiswaage": lay_gleiswaage, "Bahnmeisterei": lay_bahnmeisterei,
           "Eckhaus_Gruenderzeit": lay_eckhaus, "Plattenbau": lay_plattenbau, "Reihenhauszeile": lay_reihenhaeuser,
           "Kino": lay_kino, "Hotel": lay_hotel, "Supermarkt": lay_supermarkt, "Baeckerei": lay_baeckerei,
@@ -7391,6 +7572,7 @@ MODELLE = {
     "Campingplatz": campingplatz,
     "Portaldrehkran": portaldrehkran,
     "Brueckenkran": brueckenkran,
+    "Schaufelradbagger": schaufelradbagger,
     "Bahnuebergang": bahnuebergang,
     "Signalbruecke": signalbruecke,
     "Prellboecke_Gleissperren": prellboecke,
@@ -7522,7 +7704,7 @@ def ach_karussell(t):
 
 ACHSEN = {"Windrad": ach_windrad, "Wassermuehle": ach_wassermuehle, "Drehscheibe_Ringlokschuppen": ach_drehscheibe,
           "Windmuehle": ach_windmuehle, "Zeche": ach_zeche, "Schrankenposten": ach_schrankenposten,
-          "Hafen": ach_hafen, "Bahnuebergang": ach_bahnuebergang, "Klappbruecke": ach_klappbruecke, "Drehkran": ach_drehkran, "Kettenkarussell": ach_kettenkarussell, "Portaldrehkran": ach_portaldrehkran, "Brueckenkran": ach_brueckenkran, "Bekohlung": ach_bekohlung, "Karussell": ach_karussell}
+          "Hafen": ach_hafen, "Bahnuebergang": ach_bahnuebergang, "Klappbruecke": ach_klappbruecke, "Drehkran": ach_drehkran, "Kettenkarussell": ach_kettenkarussell, "Schaufelradbagger": ach_schaufelradbagger, "Portaldrehkran": ach_portaldrehkran, "Brueckenkran": ach_brueckenkran, "Bekohlung": ach_bekohlung, "Karussell": ach_karussell}
 
 def aufbauen(name, zinken_an=True):
     """Modell erzeugen, im Raum aufstellen und Stossverbindungen (Zapfen/Zinken) ergaenzen."""
