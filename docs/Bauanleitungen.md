@@ -1459,6 +1459,65 @@ Bei beleuchteten Gebaeuden alle Innenseiten erst schwarz, dann weiss oder hellgr
 - Oberbau: Maschinenhaus, Ausleger-Boecke, Schaufelradausleger mit Motorplatte und N20 (quer durch die Spitze), Schaufelrad auf die Welle, Mast mit Abspannfaeden, Gegengewicht, Abwurfband.
 - Elektronik: Akku auf den Boden des Maschinenhauses, ESP32, 2 x DRV8833 und Step-down auf den Elektronikboden; Sketch aufspielen, mit dem WLAN TiH0-Bagger verbinden, http://192.168.4.1.
 
+## CarSystem Fahrbahn
+
+8 Laserteile.
+
+### Bauschritte
+
+1. **Zubehoer:** Restliche Teile anbauen.  
+   Teile: Unterlage, Deckschicht, Gerade - Unterlage, Gerade - Deckschicht, Kurve - Unterlage, Kurve - Deckschicht.
+
+## CarSystem Ladestation
+
+26 Laserteile.
+
+**Bei 1,5 mm Finnkarton besser aus Sperrholz** (Platten `_Sperrholz_1.5mm`): Ladedach - Stuetze.
+
+**Beleuchtung:** Die Bodenplatte hat Bohrungen fuer 3-mm-LEDs (siehe Abschnitt Beleuchtung).
+
+### Bauschritte
+
+1. **Grundplatte / Unterbau:** Boden- bzw. Grundplatte oder Unterbau (Pfeiler, Fahrbahn) aufbauen. Sie ist die Lehre fuer alles andere: Waende in die Schlitze stecken, noch nicht leimen.  
+   Teile: Technikhaus - Bodenplatte.
+2. **Waende:** Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.  
+   Teile: Technikhaus - Traufwand A, Technikhaus - Traufwand B, Technikhaus - Giebel A, Technikhaus - Giebel B.
+3. **Dach:** Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.  
+   Teile: Dach, Technikhaus - Dach.
+4. **Fenster und Tueren:** Fensterrahmen und Tueren von aussen in die Oeffnungen kleben. Vorher die Rueckseite mit Klarsichtfolie (Fensterglas) bekleben, wenn gewuenscht.  
+   Teile: Technikhaus - Tuer.
+5. **Zubehoer:** Restliche Teile anbauen.  
+   Teile: Abzweig - Unterlage, Abzweig - Deckschicht, Ladestation - Unterlage, Ladestation - Deckschicht, Einmuendung - Unterlage, Einmuendung - Deckschicht, Stuetze, Fuss, Blende, Ladesaeule.
+
+### Funktionshinweise
+
+- Rillen in den Unterlagen tief gravieren oder nachschneiden, Fahrdraht einkleben; Markenmagnete 3 x 1 mm mit der richtigen Seite nach oben einkleben (Sueden = Halt, Norden = Melden).
+- Abzweig: Zunge aus Stahldraht mit Drehstift einsetzen, Stift an der Spitze durch den Bogenschlitz zum SG90 unter der Anlage; Deckschichten aufkleben.
+- Kupferband 5 mm auf die Markierungen des Ladeplatzes, Zuleitungen durch die Bohrungen; Ladedach, Ladesaeule und Technikhaus aufstellen. Zentrale (ESP32) anschliessen.
+
+## CarSystem Fahrzeuge
+
+44 Laserteile.
+
+**Aus 3 mm Sperrholz** (Platten `_Sperrholz_3mm`): Bus - Achshalter A, Bus - Achshalter B, Bus - Chassis, Bus - Motorbock, Lkw - Achshalter A, Lkw - Achshalter B, Lkw - Chassis, Lkw - Motorbock.
+
+### Bauschritte
+
+1. **Waende:** Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.  
+   Teile: Bus - Seite rechts, Bus - Seite links, Bus - Front.
+2. **Dach:** Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.  
+   Teile: Bus - Dach.
+3. **Mechanik:** Bewegliche Teile zuletzt und ohne Leim an den Lagerstellen einbauen (siehe Funktionshinweise unten).  
+   Teile: Bus - Motorbock, Bus - Rad, Motorbock, Rad.
+4. **Zubehoer:** Restliche Teile anbauen.  
+   Teile: Bus - Chassis, Bus - Lenkschemel, Bus - Achshalter A, Bus - Lenkachse A, Bus - Achshalter B, Bus - Lenkachse B, Bus - Heck, Chassis, Lenkschemel, Achshalter A und 12 weitere.
+
+### Funktionshinweise
+
+- Chassis mit Achshaltern und Hinterachse, N20 mit Schnecke auf das Schneckenrad; Lenkschemel mit Vorderachse und Lenkmagnet vorn (1 mm ueber der Fahrbahn).
+- Hall-Sensor in den Ausschnitt (nach unten), Ladekontakte aus Phosphorbronze in die Bohrungen, Elektronik (ESP32-C3, TP4056, LiPo, MOSFET) auf das Chassis.
+- Aufbau aufsetzen; Sketch fahrzeug.ino mit eigener Fahrzeugnummer aufspielen, HALL_RUHE_MV einmessen.
+
 ## Bahnuebergang
 
 47 Laserteile.

@@ -7154,10 +7154,258 @@ def ach_schaufelradbagger(t):
     L = p["ausleger"]; dx, dz = p["dir"]; xm, zm = p["xa"] + (L - 9) * dx, p["za"] + (L - 9) * dz
     drehteile.achse(t, "Schaufelrad Welle", (xm, -9 + T + ta + 0.3, zm), (0, -1, 0), ta + T + 0.8, 4.0, melden=False, ohne=("Schaufelrad",))
 
+from shapely.ops import substring
+# ---------- Car-System mit Fahrdraht (Fahrbahnen, Abzweig mit Servo, Ladestation, Fahrzeuge mit Akku) ----------
+CS = dict(B=mm(6500), spur=19.0, nut=1.0, R=150.0, L=200.0, rs=150.0, mag=3.1, mv=7.0, dh=25.0, dc=60.0, kontakt=6.0)
+# B = Fahrbahnbreite (2 Spuren), spur = Abstand Spurmitte (Fahrdraht) von der Strassenmitte, nut = Breite Drahtnut (Stahldraht 0,8 mm)
+# R = Kurvenradius (Strassenmitte), rs = Radius der S-Kurven am Abzweig, mv = Abstand der Markenmagnete rechts neben dem Draht
+# dh/dc = Abstand Hall-Sensor / Ladekontakte hinter der Fahrzeugfront, kontakt = Abstand der Ladekontakte vom Draht
+
+def _nut(linie):
+    return linie.buffer(CS["nut"] / 2, cap_style=2, join_style=2)
+
+def _strasse_gravur(g, linien_mitte=(), raender=()):
+    eng = []
+    for ln in linien_mitte:                                      # Leitlinie gestrichelt
+        L = ln.length; s = 3.0
+        while s < L - 10:
+            seg = substring(ln, s, min(s + 17, L - 3)); eng += flaeche(seg.buffer(0.55, cap_style=2), 0.3); s += 34
+    for ln in raender: eng += flaeche(ln.buffer(0.5, cap_style=2).intersection(g), 0.3)
+    return eng
+
+def cs_stueck(name, g, drahte, marken_s=(), marken_n=(), extra_holes=(), eng=(), unten_holes=()):
+    """Fahrbahnstueck: Unterlage mit Rille fuer den Fahrdraht (Flaechengravur, tief) und Loechern fuer
+    Markenmagnete 3 x 1 mm; darueber die geschlossene Deckschicht (Fahrbahn) - der Draht liegt darunter."""
+    rillen = []
+    for d in drahte: rillen += flaeche(_nut(d).intersection(g), 0.25)
+    mag = [Point(p).buffer(CS["mag"] / 2, 24) for p in list(marken_s) + list(marken_n)]
+    u = Teil(f"{name} - Unterlage", g, mag + list(unten_holes) + list(extra_holes),
+             rillen + [list(Point(p).buffer(2.6, 16).exterior.coords) for p in marken_s])
+    d = Teil(f"{name} - Deckschicht", g, list(extra_holes), list(eng))
+    u.marken = (list(marken_s), list(marken_n))
+    return [u, d]
+
+def cs_gerade(name, L=None):
+    p = CS; L = L or p["L"]; B, sp = p["B"], p["spur"]
+    g = box(0, -B / 2, L, B / 2)
+    dr = [LineString([(0, sp), (L, sp)]), LineString([(0, -sp), (L, -sp)])]
+    eng = _strasse_gravur(g, [LineString([(0, 0), (L, 0)])], [LineString([(0, B / 2 - 2), (L, B / 2 - 2)]), LineString([(0, -B / 2 + 2), (L, -B / 2 + 2)])])
+    return cs_stueck(name, g, dr, eng=eng)
+
+def _bogen(cx, cy, r, a0, a1, n=48):
+    return LineString([(cx + r * math.cos(math.radians(a0 + (a1 - a0) * i / n)), cy + r * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)])
+
+def cs_kurve(name, winkel=90.0):
+    p = CS; R, B, sp = p["R"], p["B"], p["spur"]
+    # Mittelpunkt (0, R): Kurve beginnt bei (0, 0) in +x und biegt nach links
+    d_ = math.degrees(0.15 / (R + B / 2))
+    keil = Polygon([(0, R)] + [((R + B) * math.cos(math.radians(a)), R + (R + B) * math.sin(math.radians(a))) for a in
+                               [-90 + d_ + (winkel - 2 * d_) * i / 48 for i in range(49)]])
+    g = _bogen(0, R, R, -90, -90 + winkel, 96).buffer(B / 2, cap_style=2).intersection(keil)
+    dr = [_bogen(0, R, R - sp, -90, -90 + winkel), _bogen(0, R, R + sp, -90, -90 + winkel)]
+    eng = _strasse_gravur(g, [_bogen(0, R, R, -90, -90 + winkel)], [_bogen(0, R, R + B / 2 - 2, -90, -90 + winkel), _bogen(0, R, R - B / 2 + 2, -90, -90 + winkel)])
+    return cs_stueck(name, g, dr, eng=eng)
+
+def cs_spurweg(x0):
+    """Weg der rechten Spur (y = -spur) vom Zungen-Drehpunkt x0 in die Parallelspur (S-Kurve, 2 x 30 Grad)."""
+    p = CS; r = p["rs"]; y0 = -p["spur"]
+    c1 = (x0, y0 - r); a = _bogen(c1[0], c1[1], r, 90, 60, 32)
+    P1 = a.coords[-1]; c2 = (P1[0] + r * 0.5, P1[1] + r * math.sqrt(3) / 2)
+    b = _bogen(c2[0], c2[1], r, 240, 270, 32)
+    return LineString(list(a.coords) + list(b.coords)[1:]), b.coords[-1]
+
+def cs_abzweig(name, gespiegelt=False):
+    """Abzweig der rechten Spur in eine Parallelspur (Ladestation). gespiegelt = Einmuendung (ohne Zunge)."""
+    p = CS; B, sp, L = p["B"], p["spur"], 260.0; x0 = 80.0; lz = 36.0
+    weg, P2 = cs_spurweg(x0)
+    ys = P2[1]
+    weg_ganz = LineString(list(weg.coords) + [(L, ys)])
+    g = unary_union([box(0, -B / 2, L, B / 2), weg_ganz.buffer(20, cap_style=2), box(P2[0] - 20, ys - 20, L, -B / 2 + 0.5)]).buffer(0)
+    g = g.intersection(box(0, -1e3, L, 1e3))
+    dr = [LineString([(0, sp), (L, sp)]), LineString([(0, -sp), (x0, -sp)]), LineString([(x0 + lz, -sp), (L, -sp)])]
+    # Zungenbereich: Faecher zwischen gerader Spur und Abzweigbogen
+    zw = substring(weg, 0, lz + 2)
+    fan = Polygon(list(LineString([(x0, -sp), (x0 + lz + 2, -sp)]).coords) + list(zw.coords)[::-1]).buffer(p["nut"] / 2 + 0.1)
+    rest = substring(weg_ganz, lz, weg_ganz.length)
+    dr.append(rest)
+    xt = x0 + lz; yt = weg.interpolate(lz).y
+    unten = [Point(x0, -sp).buffer(0.55, 16), LineString([(xt, -sp + 0.6), (xt, yt - 0.6)]).buffer(0.7, cap_style=1)]
+    eng = _strasse_gravur(g, [LineString([(0, 0), (L, 0)])], [LineString([(0, B / 2 - 2), (L, B / 2 - 2)])])
+    ms = []                                                       # (Halte-Marke nur am Ladeplatz)
+    mn = [(20.0, -sp - p["mv"])]                                  # Meldemarke vor dem Abzweig (Nordpol nach oben)
+    t = cs_stueck(name, g, dr, ms, mn, [], eng, [fan] + unten)
+    if gespiegelt:
+        for q in t:
+            q.outer = affinity.scale(q.outer, -1, 1, origin=(L / 2, 0))
+            q.holes = [affinity.scale(h_, -1, 1, origin=(L / 2, 0)) for h_ in q.holes]
+            q.engrave = [[(L - x, y) for x, y in e] for e in q.engrave]
+            q.name = q.name.replace("Abzweig", "Einmuendung")
+        # Einmuendung: keine Zunge, keine Marken - Draehte laufen spitz zusammen
+        u = t[0]; dr2 = [LineString([(0, sp), (L, sp)]), LineString([(0, -sp), (L, -sp)]),
+                         LineString([(L - x, y) for x, y in weg_ganz.coords])]
+        u.holes = []; u.engrave = [e for d_ in dr2 for e in flaeche(_nut(d_).intersection(u.outer), 0.25)]; u.marken = ([], [])
+    return t
+
+def cs_ladestation_fahrbahn(name):
+    p = CS; B, sp, L = p["B"], p["spur"], p["L"]; _, P2 = cs_spurweg(80.0); ys = P2[1]
+    g = unary_union([box(0, -B / 2, L, B / 2), box(0, ys - 20, L, -B / 2 + 0.5)])
+    dr = [LineString([(0, sp), (L, sp)]), LineString([(0, -sp), (L, -sp)]), LineString([(0, ys), (L, ys)])]
+    xm = 140.0                                                    # Ladeplatz-Marke
+    xc = xm - (p["dc"] - p["dh"])                                # Ladekontakte stehen hier
+    eng = _strasse_gravur(g, [LineString([(0, 0), (L, 0)])], [LineString([(0, B / 2 - 2), (L, B / 2 - 2)]), LineString([(0, -B / 2 + 2), (L, -B / 2 + 2)])])
+    for s in (-1, 1):                                            # Kupferband 5 mm (Plus/Minus) als Lagehilfe
+        eng.append(list(box(xc - 25, ys + s * p["kontakt"] - 2.5, xc + 25, ys + s * p["kontakt"] + 2.5).exterior.coords))
+    kab = [Point(xc - 22, ys + s * p["kontakt"]).buffer(0.8, 12) for s in (-1, 1)]
+    ms = [(xm, ys - p["mv"]), (110.0, sp + p["mv"])]             # Ladeplatz, Haltestelle Gegenrichtung
+    t = cs_stueck(name, g, dr, ms, [], kab, eng, kab)
+    return t
+
+def cs_fahrbahn_modell():
+    t = []
+    t += cs_gerade("Gerade 1"); t += cs_gerade("Gerade 2"); t += cs_kurve("Kurve 1"); t += cs_kurve("Kurve 2")
+    return t
+
+def lay_cs_fahrbahn(t):
+    p = CS; R, L = p["R"], p["L"]
+    def lege(name, x, y, rot):
+        c, s = math.cos(math.radians(rot)), math.sin(math.radians(rot))
+        for j, nm in enumerate(("Unterlage", "Deckschicht")):
+            for q in finde(t, f"{name} - {nm}"): setze(q, lambda a, b, j=j: (x + a * c - b * s, y + a * s + b * c, j * T), (0, 0, 1))
+    lege("Gerade 1", 0, 0, 0); lege("Kurve 1", L, 0, 0); lege("Kurve 2", L + R, R, 90); lege("Gerade 2", L, 2 * R, 180)
+
+def cs_ladestation_modell():
+    p = CS; t = []
+    t += cs_abzweig("Abzweig"); t += cs_ladestation_fahrbahn("Ladestation"); t += cs_abzweig("Abzweig", gespiegelt=True)
+    # Ladestation: Dach auf 4 Stuetzen, Ladesaeule, Technikhaus
+    H = mm(4500)
+    for k in range(1, 5):
+        t.append(Teil(f"Ladedach - Stuetze {k}", unary_union([box(-1.0, 0, 1.0, H), box(-1.5, -T, 1.5, 0.01)])))
+        t.append(steckfuss(f"Ladedach - Fuss {k}"))
+    t.append(Teil("Ladedach - Dach", box(0, 0, 80, 52), [], [list(box(2, 2, 78, 50).exterior.coords)] + [[(2, 6), (78, 6)]]))
+    t.append(Teil("Ladedach - Blende", box(0, 0, 80, 6), [], [[(4, 3), (34, 3)]]))
+    for j in range(1, 4): t.append(Teil(f"Ladesaeule {j}", box(0, 0, 6, 16), [box(1.5, 10, 4.5, 13.5)] if j == 1 else []))
+    t += gebaeude("Technikhaus", mm(3000), mm(2400), mm(2600), 0, "blech", "blech", [], [oeffnung(mm(1500), 0, mm(1000), mm(2000), "tuer")], [], [], ueberstand=1.0)
+    return t
+
+def lay_cs_ladestation(t):
+    p = CS; B, sp = p["B"], p["spur"]; _, P2 = cs_spurweg(80.0); ys = P2[1]
+    xs = (0.0, 260.0, 460.0)
+    for nm, x in (("Abzweig", 0.0), ("Ladestation", 260.0), ("Einmuendung", 460.0)):
+        for j, part in enumerate(("Unterlage", "Deckschicht")):
+            for q in finde(t, f"{nm} - {part}"): setze(q, lambda a, b, x=x, j=j: (x + a, b, j * T), (0, 0, 1))
+    xm = 260 + 140.0; xc = xm - (p["dc"] - p["dh"]); H = mm(4500); z = 2 * T
+    for k, (x, y) in enumerate(((xc - 34, ys - 24), (xc + 34, ys - 24), (xc - 34, ys + 22), (xc + 34, ys + 22)), 1):
+        for q in finde(t, f"Ladedach - Stuetze {k}"): setze(q, lambda a, b, x=x, y=y: (x + a, y, z + T + b), (0, -1, 0))
+        for q in finde(t, f"Ladedach - Fuss {k}"): setze(q, lambda a, b, x=x, y=y: (x - 3 + a, y - 3 + b, z), (0, 0, 1))
+    for q in finde(t, "Ladedach - Dach"): setze(q, lambda a, b: (xc - 40 + a, ys - 26 + b, z + T + H), (0, 0, 1))
+    for q in finde(t, "Ladedach - Blende"): setze(q, lambda a, b: (xc - 40 + a, ys - 26, z + T + H - 6 + b), (0, -1, 0))
+    for j in range(1, 4):
+        for q in finde(t, f"Ladesaeule {j}"): setze(q, lambda a, b, j=j: (xc - 3 + a, ys - 20 - 4 - (j - 1) * T, z + b), (0, -1, 0))
+    platziere(gruppe(t, "Technikhaus"), xc + 45, ys - 20 - mm(2400) - 4, z)
+    # Fahrdraht und Markenmagnete nur in 3D
+    for nm, x in (("Abzweig", 0.0), ("Ladestation", 260.0), ("Einmuendung", 460.0)):
+        d = finde(t, f"{nm} - Unterlage")
+        if d and hasattr(d[0], "marken"):
+            for i, (mx, my) in enumerate(d[0].marken[0] + d[0].marken[1]):
+                if nm == "Einmuendung": continue
+                t += drehteile.stab3d(f"{nm} Marke {i}", (x + mx, my, T), (x + mx, my, T + 2.0), 1.5)
+
+# Fahrzeuge
+CSF = dict(rw=5.5, bw=3.0)
+FZ = {"Bus": dict(L=mm(12000), W=mm(2550), H=mm(3100), vorn=mm(2700), radstand=mm(6000), farbe="Bus"),
+      "Lkw": dict(L=mm(10000), W=mm(2550), H=mm(3600), vorn=mm(1500), radstand=mm(5200), farbe="Lkw")}
+
+def cs_fahrzeug(name):
+    f = FZ[name]; p = CS; L, W, H = f["L"], f["W"], f["H"]; rw = CSF["rw"]; ta = TA(); t = []
+    xa_h = L - f["vorn"] - f["radstand"]; xa_v = L - f["vorn"]
+    wc = W - 2 * T                                             # Innenbreite
+    hc = W / 2 - T - 2 * T - 0.8                               # halbe Chassisbreite (Raeder 2 Lagen innen am Aufbau)
+    ch = box(0, -hc, L - 2.0, hc)
+    hl = [box(xa_h - 16, -6.2, xa_h + 14, 6.2)]                # Ausschnitt fuer Motor/Schnecke (N20 liegt laengs)
+    hl += [Point(xa_v, 0).buffer(1.1, 16)]                     # Drehpunkt Lenkschemel (M2)
+    hl += [box(L - p["dh"] - 2, -p["mv"] - 2.5, L - p["dh"] + 2, -p["mv"] + 2.5)]   # Hall-Sensor nach unten
+    hl += [Point(L - p["dc"], s * p["kontakt"]).buffer(0.8, 12) for s in (-1, 1)]    # Ladekontakte
+    t.append(trag(Teil(f"{name} - Chassis", ch, hl)))
+    t.append(Teil(f"{name} - Lenkschemel", unary_union([box(-4, -hc, 4, hc), box(0, -2, f["vorn"] - 3, 2)]),
+                  [Point(0, 0).buffer(1.1, 16), Point(f["vorn"] - 6, 0).buffer(1.55, 16)]))
+    for s in ("A", "B"):
+        t.append(trag(Teil(f"{name} - Achshalter {s}", box(0, 0, 12, 8))))      # Hinterachse (Draht 2 mm)
+        t.append(Teil(f"{name} - Lenkachse {s}", box(0, 0, 8, 8 - T)))           # Vorderachse am Lenkschemel
+    t.append(trag(Teil(f"{name} - Motorbock", box(0, 0, 14, 12), [Point(7, 6).buffer(2.0, 16), Point(2.5, 6).buffer(0.9, 10), Point(11.5, 6).buffer(0.9, 10)])))
+    for k in range(1, 5):
+        for j in (1, 2): t.append(Teil(f"{name} - Rad {k}.{j}", Point(0, 0).buffer(rw - 0.8, 32) if j == 1 else Point(0, 0).buffer(rw, 32), [Point(0, 0).buffer(1.05, 16)]))
+    # Aufbau
+    if name == "Bus":
+        fen = [box(x, H * 0.45, x + 9, H * 0.82) for x in frange(4, L - 26, 10.5)]
+        tuer = [box(L - 20, 1.5 + rw * 0, L - 12, H * 0.82), box(L * 0.45, 1.5, L * 0.45 + 8, H * 0.82)]
+        rad = [Point(xa_h, 0).buffer(rw + 0.8, 24), Point(xa_v, 0).buffer(rw + 0.8, 24)]
+        sw = box(0, 0, L, H - T).difference(unary_union(rad))
+        t.append(Teil(f"{name} - Seite rechts", sw, fen + tuer, [[(1, H * 0.35), (L - 1, H * 0.35)]]))
+        t.append(Teil(f"{name} - Seite links", sw, fen, [[(1, H * 0.35), (L - 1, H * 0.35)]]))
+        t.append(Teil(f"{name} - Front", box(0, 0, wc, H - T), [box(2, H * 0.45, wc - 2, H * 0.88)], [list(Point(x, 4).buffer(1.2, 12).exterior.coords) for x in (4, wc - 4)]))
+        t.append(Teil(f"{name} - Heck", box(0, 0, wc, H - T), [box(3, H * 0.6, wc - 3, H * 0.85)], [list(box(x - 1.5, 3, x + 1.5, 6).exterior.coords) for x in (4, wc - 4)]))
+        t.append(Teil(f"{name} - Dach", box(0, 0, L, W), [], [[(3, 3), (L - 3, 3)], [(3, W - 3), (L - 3, W - 3)]]))
+    else:
+        hk = H - 2.0; lk = L - mm(2400)
+        sw = box(0, 0, lk, hk - T).difference(Point(xa_h, 0).buffer(rw + 0.8, 24))
+        for s in ("rechts", "links"): t.append(Teil(f"{name} - Koffer {s}", sw, [], [[(x, 1), (x, hk - 1)] for x in frange(4, lk - 2, 6)]))
+        t.append(Teil(f"{name} - Koffer hinten", box(0, 0, wc, hk - T), [], [[(wc / 2, 1), (wc / 2, hk - 2)]]))
+        t.append(Teil(f"{name} - Koffer vorn", box(0, 0, wc, hk - T)))
+        t.append(Teil(f"{name} - Koffer Dach", box(0, 0, lk, W)))
+        lf = L - lk - 1.0; hf = mm(2900)
+        fh = box(0, 0, lf, hf - T).difference(Point(xa_v - lk - 1.0, 0).buffer(rw + 0.8, 24))
+        for s in ("rechts", "links"): t.append(Teil(f"{name} - Fahrerhaus {s}", fh, [box(lf * 0.35, hf * 0.55, lf - 2, hf * 0.85)]))
+        t.append(Teil(f"{name} - Fahrerhaus Front", box(0, 0, wc, hf - T), [box(2, hf * 0.55, wc - 2, hf * 0.88)], [[(3, 4), (wc - 3, 4)]]))
+        t.append(Teil(f"{name} - Fahrerhaus Dach", box(0, 0, lf, W)))
+    return t
+
+def cs_fahrzeuge_modell():
+    return cs_fahrzeug("Bus") + cs_fahrzeug("Lkw")
+
+def lay_cs_fahrzeug(t, name, x0, y0):
+    f = FZ[name]; p = CS; L, W, H = f["L"], f["W"], f["H"]; rw = CSF["rw"]; ta = TA(); wc = W - 2 * T
+    xa_h = L - f["vorn"] - f["radstand"]; xa_v = L - f["vorn"]; hc = W / 2 - T - 2 * T - 0.8
+    zc = rw + 2.0                                               # Unterkante Chassis
+    P = lambda x, y, z: (x0 + x, y0 + y, z)
+    for q in finde(t, f"{name} - Chassis"): setze(q, lambda a, b: P(a, b, zc), (0, 0, 1))
+    for q in finde(t, f"{name} - Lenkschemel"): setze(q, lambda a, b: P(xa_v + a, b, zc - T), (0, 0, 1))
+    for s, sg in (("A", -1), ("B", 1)):
+        for q in finde(t, f"{name} - Achshalter {s}"): setze(q, lambda a, b, sg=sg: P(xa_h - 6 + a, sg * hc, zc - 8 + b), (0, sg, 0))
+        for q in finde(t, f"{name} - Lenkachse {s}"): setze(q, lambda a, b, sg=sg: P(xa_v - 4 + a, sg * hc, zc - T - (8 - T) + b), (0, sg, 0))
+    for q in finde(t, f"{name} - Motorbock"): setze(q, lambda a, b: P(xa_h + 14, -7 + a, zc + ta + b), (1, 0, 0))
+    t += quader3d(f"{name} - Getriebemotor N20", xa_h + 14 + ta, -6, zc + ta + 1, 24, 12, 10, "metall")
+    for k, (x, sg) in enumerate(((xa_h, -1), (xa_h, 1), (xa_v, -1), (xa_v, 1)), 1):
+        for j in (1, 2):
+            y = sg * (W / 2 - (j - 1) * T)
+            for q in finde(t, f"{name} - Rad {k}.{j}"): setze(q, lambda a, b, x=x, y=y, sg=sg: P(x + a, y, rw + b), (0, sg, 0))
+    t += quader3d(f"{name} - Akku und ESP32-C3", 6, -9, zc + ta, 40, 18, 9, "fenster")
+    t += quader3d(f"{name} - Lenkmagnet", L - 6.5 - 1.5, -1.5, zc - T - 2.0, 3, 3, 2, "metall")
+    zb = zc + ta
+    if name == "Bus":
+        for s, sg in (("rechts", -1), ("links", 1)):
+            for q in finde(t, f"{name} - Seite {s}"): setze(q, lambda a, b, sg=sg: P(a, sg * W / 2, zc - 2 + b), (0, sg, 0))
+        for q in finde(t, f"{name} - Front"): setze(q, lambda a, b: P(L, -wc / 2 + a, zc - 2 + b), (1, 0, 0))
+        for q in finde(t, f"{name} - Heck"): setze(q, lambda a, b: P(0, wc / 2 - a, zc - 2 + b), (-1, 0, 0))
+        for q in finde(t, f"{name} - Dach"): setze(q, lambda a, b: P(a, -W / 2 + b, zc - 2 + H - T), (0, 0, 1))
+    else:
+        hk = H - 2.0; lk = L - mm(2400); lf = L - lk - 1.0; hf = mm(2900)
+        for s, sg in (("rechts", -1), ("links", 1)):
+            for q in finde(t, f"{name} - Koffer {s}"): setze(q, lambda a, b, sg=sg: P(a, sg * W / 2, zc - 2 + b), (0, sg, 0))
+            for q in finde(t, f"{name} - Fahrerhaus {s}"): setze(q, lambda a, b, sg=sg: P(lk + 1.0 + a, sg * W / 2, zc - 2 + b), (0, sg, 0))
+        for q in finde(t, f"{name} - Koffer hinten"): setze(q, lambda a, b: P(0, wc / 2 - a, zc - 2 + b), (-1, 0, 0))
+        for q in finde(t, f"{name} - Koffer vorn"): setze(q, lambda a, b: P(lk, -wc / 2 + a, zc - 2 + b), (1, 0, 0))
+        for q in finde(t, f"{name} - Koffer Dach"): setze(q, lambda a, b: P(a, -W / 2 + b, zc - 2 + hk - T), (0, 0, 1))
+        for q in finde(t, f"{name} - Fahrerhaus Front"): setze(q, lambda a, b: P(L, -wc / 2 + a, zc - 2 + b), (1, 0, 0))
+        for q in finde(t, f"{name} - Fahrerhaus Dach"): setze(q, lambda a, b: P(lk + 1.0 + a, -W / 2 + b, zc - 2 + hf - T), (0, 0, 1))
+
+def lay_cs_fahrzeuge(t):
+    lay_cs_fahrzeug(t, "Bus", 0.0, 0.0)
+    lay_cs_fahrzeug(t, "Lkw", 0.0, 50.0)
+
 # Teile unter der Anlagenplatte: in der Gesamtansicht ausgeblendet, eigene Detailansicht (detail/funktion_detail.py)
 UNTER_ANLAGE = {"Kettenkarussell": ("Antrieb - ", "Kettenkarussell Achse"), "Drehkran": ("Antrieb - ", "Hubseil 4", "Drehkran Rohr"), "Lokschuppen_Tore": ("Kurbel", "Achse")}
 
-LAYOUT = {"Schaufelradbagger": lay_schaufelradbagger, "Portaldrehkran": lay_portaldrehkran, "Brueckenkran": lay_brueckenkran, "Freibad": lay_freibad, "Campingplatz": lay_campingplatz, "Winzerhaus": lay_winzerhaus, "Sportplatz": lay_sportplatz, "Klaeranlage": lay_klaeranlage, "Umspannwerk": lay_umspannwerk, "Steinbruch": lay_steinbruch, "Kieswerk": lay_kieswerk, "Kettenkarussell": lay_kettenkarussell, "Leuchtturm": lay_leuchtturm, "Ampelkreuzung": lay_ampelkreuzung, "Drehkran": lay_drehkran, "Klappbruecke": lay_klappbruecke, "Lokschuppen_Tore": lay_lokschuppen_tore, "Schiebebuehne": lay_schiebebuehne, "Bahnuebergang": lay_bahnuebergang, "Flussbruecke_Fachwerk": lay_fachwerkbruecke, "Haltepunkt": lay_haltepunkt, "Besandungsanlage": lay_besandung,
+LAYOUT = {"CarSystem_Fahrbahn": lay_cs_fahrbahn, "CarSystem_Ladestation": lay_cs_ladestation, "CarSystem_Fahrzeuge": lay_cs_fahrzeuge, "Schaufelradbagger": lay_schaufelradbagger, "Portaldrehkran": lay_portaldrehkran, "Brueckenkran": lay_brueckenkran, "Freibad": lay_freibad, "Campingplatz": lay_campingplatz, "Winzerhaus": lay_winzerhaus, "Sportplatz": lay_sportplatz, "Klaeranlage": lay_klaeranlage, "Umspannwerk": lay_umspannwerk, "Steinbruch": lay_steinbruch, "Kieswerk": lay_kieswerk, "Kettenkarussell": lay_kettenkarussell, "Leuchtturm": lay_leuchtturm, "Ampelkreuzung": lay_ampelkreuzung, "Drehkran": lay_drehkran, "Klappbruecke": lay_klappbruecke, "Lokschuppen_Tore": lay_lokschuppen_tore, "Schiebebuehne": lay_schiebebuehne, "Bahnuebergang": lay_bahnuebergang, "Flussbruecke_Fachwerk": lay_fachwerkbruecke, "Haltepunkt": lay_haltepunkt, "Besandungsanlage": lay_besandung,
           "Gleiswaage": lay_gleiswaage, "Bahnmeisterei": lay_bahnmeisterei,
           "Eckhaus_Gruenderzeit": lay_eckhaus, "Plattenbau": lay_plattenbau, "Reihenhauszeile": lay_reihenhaeuser,
           "Kino": lay_kino, "Hotel": lay_hotel, "Supermarkt": lay_supermarkt, "Baeckerei": lay_baeckerei,
@@ -7573,6 +7821,9 @@ MODELLE = {
     "Portaldrehkran": portaldrehkran,
     "Brueckenkran": brueckenkran,
     "Schaufelradbagger": schaufelradbagger,
+    "CarSystem_Fahrbahn": cs_fahrbahn_modell,
+    "CarSystem_Ladestation": cs_ladestation_modell,
+    "CarSystem_Fahrzeuge": cs_fahrzeuge_modell,
     "Bahnuebergang": bahnuebergang,
     "Signalbruecke": signalbruecke,
     "Prellboecke_Gleissperren": prellboecke,

@@ -784,3 +784,35 @@ Fuehrerhaus, Abwurfband 110 mm mit beweglichem Gurt.
     Steuerkreuz zum Fahren, Regler fuer Drehen, Schaufelrad und Band, Scheinwerfer, Akkuanzeige.
     Optional zusaetzlich im Heimnetz (WLAN_SSID), Schnittstelle /cmd und /status fuer eigene Programme.
     Totmann: Fahren stoppt, wenn 1 s kein Befehl kommt.
+
+
+NEU: CAR-SYSTEM MIT FAHRDRAHT, AKKU-FAHRZEUGEN UND LADESTATION (Stand 27.12.2026)
+==================================================================================
+Modelle: CarSystem_Fahrbahn (Gerade 200 mm, Kurve 90 Grad R150, zweispurig 75 mm),
+         CarSystem_Ladestation (Abzweig mit Zunge, Ladestation mit Parallelspur, Einmuendung, Ladedach,
+         Ladesaeule, Technikhaus) und CarSystem_Fahrzeuge (Bus 12 m und Koffer-Lkw 10 m).
+Fahrbahn (Parameter CS):
+  - Unterlage mit tief gravierter Rille fuer den Fahrdraht (Stahldraht 0,8 mm oder Car-System-Fahrdraht),
+    Spurmitte 19 mm neben der Strassenmitte. Die Rille mehrfach gravieren oder mit dem Messer nachziehen,
+    Draht einkleben. Darueber die geschlossene Deckschicht (Fahrbahn, Markierungen als Flaechengravur).
+    Beim 3-mm-Satz die Deckschicht aus 1-1,5 mm Karton schneiden (Lenkmagnet muss den Draht spueren).
+  - Markenmagnete 3 x 1 mm in den Loechern der Unterlage, 7 mm rechts neben dem Draht:
+    Suedpol oben = Halte-Marke (Ladeplatz, Haltestelle), Nordpol oben = Melde-Marke (vor dem Abzweig).
+  - Abzweig: Zunge aus Stahldraht (36 mm) im Faecherausschnitt der Unterlage, Drehpunkt mit Stift,
+    Zungenspitze mit Stift durch den Bogenschlitz nach unten zum SG90 (Servohalter unter der Anlage).
+    Einmuendung ohne Zunge: die Draehte laufen spitz zusammen.
+  - Ladeplatz: zwei Kupferbaender 5 mm (Plus/Minus) 6 mm links und rechts vom Draht, Zuleitung durch die
+    Bohrungen; 5 V aus einem Netzteil (TP4056 im Fahrzeug begrenzt den Ladestrom).
+Fahrzeuge (Parameter FZ, CSF):
+  - Chassis 3 mm, Hinterachse (Draht 2 mm) in den Achshaltern, Antrieb N20-Getriebemotor laengs mit
+    Schnecke Modul 0,5 auf ein Schneckenrad 20 Z. an der Hinterachse.
+  - Lenkschemel mit Vorderachse, vorn der Lenkmagnet (3 x 2 mm, ca. 1 mm ueber der Fahrbahn).
+  - Hall-Sensor (analog, DRV5053 oder SS49E) 25 mm hinter der Front, 7 mm rechts; Ladekontakte
+    (Phosphorbronze-Federn) 60 mm hinter der Front, 6 mm links/rechts. Raeder 11 mm (2 Lagen + O-Ring).
+  - Elektronik: ESP32-C3 SuperMini, 1S-LiPo ca. 250 mAh, TP4056-Lademodul mit Schutz, MOSFET AO3400 + Diode.
+Software (steuerung/carsystem/):
+  - fahrzeug/fahrzeug.ino: faehrt, haelt an Halte-Marken und fragt die Zentrale, laedt auf dem Ladeplatz bis voll,
+    meldet Akku und Zustand (ESP-NOW, Kanal 1). Ohne Zentrale faehrt es nach jeder Marke weiter.
+  - zentrale/zentrale.ino: WLAN "TiH0-CarSystem", Bedienseite http://192.168.4.1; stellt die Zunge, wenn ein
+    Fahrzeug laden muss und der Ladeplatz frei ist, Haltezeit fuer Busse, Tempo/Halt/Weiter je Fahrzeug.
+  - carsystem_protokoll.h: gemeinsame Nachrichten (liegt in beiden Sketch-Ordnern).

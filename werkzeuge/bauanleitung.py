@@ -51,6 +51,16 @@ PHASEN = [
 ]
 
 FUNKTION = {
+    "CarSystem_Ladestation": [
+        "Rillen in den Unterlagen tief gravieren oder nachschneiden, Fahrdraht einkleben; Markenmagnete 3 x 1 mm mit der richtigen Seite nach oben einkleben (Sueden = Halt, Norden = Melden).",
+        "Abzweig: Zunge aus Stahldraht mit Drehstift einsetzen, Stift an der Spitze durch den Bogenschlitz zum SG90 unter der Anlage; Deckschichten aufkleben.",
+        "Kupferband 5 mm auf die Markierungen des Ladeplatzes, Zuleitungen durch die Bohrungen; Ladedach, Ladesaeule und Technikhaus aufstellen. Zentrale (ESP32) anschliessen.",
+    ],
+    "CarSystem_Fahrzeuge": [
+        "Chassis mit Achshaltern und Hinterachse, N20 mit Schnecke auf das Schneckenrad; Lenkschemel mit Vorderachse und Lenkmagnet vorn (1 mm ueber der Fahrbahn).",
+        "Hall-Sensor in den Ausschnitt (nach unten), Ladekontakte aus Phosphorbronze in die Bohrungen, Elektronik (ESP32-C3, TP4056, LiPo, MOSFET) auf das Chassis.",
+        "Aufbau aufsetzen; Sketch fahrzeug.ino mit eigener Fahrzeugnummer aufspielen, HALL_RUHE_MV einmessen.",
+    ],
     "Schaufelradbagger": [
         "Unterbau: innere Raupenwaende mit Stirnwaenden, Boden, Servoplatte (SG90) und Deck; N20 an die Motorhalter, Raeder (Scheiben verkleben) auf die Wellen bzw. M3-Schrauben, aeussere Raupenwaende davor.",
         "Messingrohr 4 mm mit Drehkranz durch Deck und Servoplatte, Servorad auf den SG90-Hebel; oben Anlaufscheibe und Drehbuehne auf das Rohr kleben.",
