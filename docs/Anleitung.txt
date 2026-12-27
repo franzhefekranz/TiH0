@@ -765,8 +765,9 @@ Portaldrehkran (Parameter PDK) und Brueckenkran mit Drehkatze (Parameter BK)
 
 NEU: SCHAUFELRADBAGGER MIT ESP32 (Stand 27.12.2026)
 ===================================================
-Kompakter Tagebau-Schaufelradbagger (Parameter SRB): Raupenfahrwerk 92 mm, Schaufelrad 68 mm
-(10 Schaufeln), Schaufelradausleger 130 mm mit Bandabdeckung, Mast mit Abspannung, Gegengewicht,
+Kompakter Tagebau-Schaufelradbagger (Parameter SRB): Raupenfahrwerk 92 mm, Schaufelrad 78 mm
+(10 echte Schaufeln: Seitenwaende in den beiden Radscheiben, je Schaufel Ruecken und Schneide mit 4 Zaehnen,
+Radbreite 12 mm, Nabe aus Scheiben; Parameter SRB_PROFIL, SRB_RUECKEN, SRB_SCHNEIDE), Schaufelradausleger 130 mm mit Bandabdeckung, Mast mit Abspannung, Gegengewicht,
 Fuehrerhaus, Abwurfband 110 mm mit beweglichem Gurt.
   Fahren: Raupenattrappe aussen; innen je Seite ein angetriebenes Rad (N20 mit D-Welle im Rad,
     links vorn, rechts hinten) und ein Laufrad auf M3. Lenken durch unterschiedliche Geschwindigkeit.

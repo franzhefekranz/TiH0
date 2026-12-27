@@ -6980,6 +6980,11 @@ SRB = dict(Ri=24.0, bw=6.0, lr=92.0, xr=36.0, rr=9.0, z0=38.0, ausleger=130.0, w
 # Ri = Innenseite der Raupen, bw = Radbreite, xr = Radabstand von der Mitte, rr = Radradius (Antrieb N20),
 # z0 = Oberkante Unterbau-Deck, ausleger/winkel = Schaufelradausleger, rad = Schaufelradradius
 
+SRB_BS = 12.0                                          # Breite des Schaufelrads (Abstand der Radscheiben aussen)
+SRB_PROFIL = [(26, -6), (30, -7.8), (34.5, -7.2), (37.8, -4.2), (39.0, 0.0), (38.6, 3.2), (30, 3.2), (26, 1.5)]   # Schaufel-Seitenwand (radial, tangential)
+SRB_RUECKEN = ((28.2, -7.0), (37.3, -4.3))             # Aussenflaeche des Schaufelrueckens
+SRB_SCHNEIDE = (34.0, 38.6, 3.2)                       # Schneide: radial von/bis, tangentiale Lage der Vorderkante
+
 def srb_p():
     p = dict(SRB); ta = TA()
     p["yo"] = p["Ri"] + 2 * T + 1.0 + p["bw"]          # Aussenkante Raupe
@@ -7043,20 +7048,25 @@ def schaufelradbagger():
     t.append(Teil("Ausleger - Bandabdeckung", box(0, 0, L - 30, 18 - 2 * T - 0.4), [], [[(x, 1), (x, 18 - 2 * T - 1.4)] for x in frange(3, L - 32, 4)]))
     t.append(trag(Teil("Ausleger - Motorplatte", box(0, 0, 18, 16), [box(9 - 6.1, 8 - 5.1, 9 + 6.1, 8 + 5.1).buffer(0)] if False else
                        [Point(9, 8).buffer(2.0, 20), Point(9 - 4.5, 8).buffer(0.9, 12), Point(9 + 4.5, 8).buffer(0.9, 12)])))
-    # Schaufelrad
-    R, n = p["rad"], p["schaufeln"]
-    sch = []
-    for i in range(n):
-        a = 2 * math.pi * i / n
-        c, s_ = math.cos(a), math.sin(a)
-        poly = Polygon([(R * 0.78 * math.cos(a - 0.22), R * 0.78 * math.sin(a - 0.22)), ((R + 2) * math.cos(a - 0.16), (R + 2) * math.sin(a - 0.16)),
-                        ((R + 4) * math.cos(a + 0.06), (R + 4) * math.sin(a + 0.06)), (R * 0.78 * math.cos(a + 0.12), R * 0.78 * math.sin(a + 0.12))])
-        sch.append(poly)
-    rad = unary_union([Point(0, 0).buffer(R * 0.85, 96)] + sch)
-    loecher = [Point(R * 0.52 * math.cos(2 * math.pi * (i + 0.5) / n), R * 0.52 * math.sin(2 * math.pi * (i + 0.5) / n)).buffer(R * 0.17, 24) for i in range(n)]
+    # Schaufelrad: zwei Radscheiben mit den Seitenwaenden der Schaufeln, dazwischen Nabe; je Schaufel Ruecken und Schneide mit Zaehnen
+    n = p["schaufeln"]; Bs = SRB_BS; w = Bs - 2 * T
+    def drehe(g, a): return affinity.rotate(g, a, origin=(0, 0), use_radians=True)
+    prof = Polygon(SRB_PROFIL)
+    teile_s = [drehe(prof, 2 * math.pi * i / n) for i in range(n)]
+    speichen = [drehe(box(5, -1.6, 24, 1.6), 2 * math.pi * (i + 0.5) / 5) for i in range(5)]
+    rad = unary_union([Point(0, 0).buffer(28.5, 96).difference(Point(0, 0).buffer(23.5, 96)), Point(0, 0).buffer(7.5, 48)] + speichen + teile_s)
     d_loch = Point(0, 0).buffer(1.55, 24).intersection(box(-1.55, -1.55, 1.05, 1.55))
-    t.append(Teil("Schaufelrad - Scheibe 1", rad, loecher + [d_loch], [list(Point(0, 0).buffer(R * 0.8, 96).exterior.coords)]))
-    t.append(Teil("Schaufelrad - Scheibe 2", rad, loecher + [Point(0, 0).buffer(2.5, 24)]))
+    t.append(Teil("Schaufelrad - Scheibe 1", rad, [d_loch], [list(Point(0, 0).buffer(26, 96).exterior.coords)]))
+    t.append(Teil("Schaufelrad - Scheibe 2", rad, [Point(0, 0).buffer(1.6, 24)], [list(Point(0, 0).buffer(26, 96).exterior.coords)]))
+    for j in range(1, max(1, int(round(w / T))) + 1):
+        t.append(Teil(f"Schaufelrad - Nabe {j}", Point(0, 0).buffer(6.5, 40), [Point(0, 0).buffer(1.6, 24)]))
+    (P0, P1) = SRB_RUECKEN; lr_ = math.dist(P0, P1)
+    zahn = unary_union([Polygon([(x - 0.7, 0), (x + 0.7, 0), (x, 2.4)]) for x in frange(-w / 2 + 1.0, w / 2 - 0.9, (w - 2.0) / 3)])
+    for i in range(1, n + 1):
+        t.append(Teil(f"Schaufel {i} - Ruecken", box(0, -w / 2, lr_, w / 2)))
+        lip = unary_union([box(-w / 2, 0, w / 2, SRB_SCHNEIDE[1] - SRB_SCHNEIDE[0]),
+                           affinity.translate(zahn, 0, SRB_SCHNEIDE[1] - SRB_SCHNEIDE[0] - 0.01)])
+        t.append(Teil(f"Schaufel {i} - Schneide", lip))
     # Mast und Gegengewichtsausleger
     for k in (1, 2): t.append(lattice_strip(f"Mast - Stab {k}", 70.0, 8.0, tab=False))
     t.append(Teil("Mast - Kopf", box(-6, -9, 6, 9), [Point(x, 0).buffer(0.6, 10) for x in (-3.5, 3.5)]))
@@ -7119,9 +7129,27 @@ def lay_schaufelradbagger(t):
     for q in finde(t, "Ausleger - Motorplatte"):
         setze(q, lambda u, v: (xm - 9 + u, -9 + T + ta, zm - 8 + v), (0, 1, 0))
     t += quader3d("Ausleger - Getriebemotor N20", xm - 6, -9 + T + ta, zm - 5, 12, 22, 10, "metall")
-    yr = -9.0 - 0.8
-    for k, y in ((1, yr), (2, yr - T)):
-        for q in finde(t, f"Schaufelrad - Scheibe {k}"): setze(q, lambda a, b, y=y: (xm + a, y, zm + b), (0, 1, 0))
+    yr = -9.0 - 0.8; Bs = SRB_BS; w = Bs - 2 * T; yc = yr - Bs / 2
+    for q in finde(t, "Schaufelrad - Scheibe 1"): setze(q, lambda a, b: (xm + a, yr, zm + b), (0, 1, 0))
+    for q in finde(t, "Schaufelrad - Scheibe 2"): setze(q, lambda a, b: (xm + a, yr - Bs + T, zm + b), (0, 1, 0))
+    for j in range(1, max(1, int(round(w / T))) + 1):
+        for q in finde(t, f"Schaufelrad - Nabe {j}"): setze(q, lambda a, b, j=j: (xm + a, yr - j * T, zm + b), (0, 1, 0))
+    def platte(q, P, e, nrm):
+        """Platte im Rad: P = Punkt auf der Aussenflaeche (lokal x/z), e = Richtung in der Radebene, nrm = Normale nach aussen."""
+        sx, sz = (P[0] - T * nrm[0], P[1] - T * nrm[1]) if nrm[1] > 0.3 else P
+        setze(q, lambda u, v: (xm + sx + u * e[0], yc + v, zm + sz + u * e[1]), (nrm[0], 0, nrm[1]))
+    n = p["schaufeln"]; (P0, P1) = SRB_RUECKEN; lr_ = math.dist(P0, P1)
+    for i in range(1, n + 1):
+        a = 2 * math.pi * (i - 1) / n; c, s_ = math.cos(a), math.sin(a)
+        rot = lambda q_: (q_[0] * c - q_[1] * s_, q_[0] * s_ + q_[1] * c)
+        e = rot(((P1[0] - P0[0]) / lr_, (P1[1] - P0[1]) / lr_)); nr = (e[1], -e[0])
+        for q in finde(t, f"Schaufel {i} - Ruecken"): platte(q, rot(P0), e, nr)
+        r0, r1, tl = SRB_SCHNEIDE
+        for q in finde(t, f"Schaufel {i} - Schneide"):
+            er = rot((1.0, 0.0)); nt = rot((0.0, 1.0))
+            Pq = rot((r0, tl))
+            sx, sz = (Pq[0] - T * nt[0], Pq[1] - T * nt[1]) if nt[1] > 0.3 else Pq
+            setze(q, lambda u, v, sx=sx, sz=sz, er=er: (xm + sx + v * er[0], yc + u, zm + sz + v * er[1]), (nt[0], 0, nt[1]))
     # Mast schraeg nach hinten auf dem Maschinenhaus
     zt = zo + 34 + T
     for k, sg in ((1, -1), (2, 1)):
