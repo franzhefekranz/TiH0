@@ -11,6 +11,9 @@
   Strom: 2S LiPo 7,4 V (ca. 800 mAh, 55 x 30 x 13 mm) -> Schalter -> DRV8833 (VM) direkt,
          Step-down 5 V (Mini-360 o. ae.) -> ESP32 VIN und SG90. Akkuspannung ueber Teiler 100k/47k an GPIO 34.
          MAX_PWM begrenzt die N20 auf ca. 6 V.
+  Laden: Schalter aus, Balancerstecker (JST-XH 3-polig) an ein 2S-Balancer-Ladegeraet, hoechstens 0,8 A (1C).
+         Nicht unbeaufsichtigt laden; Akku am besten herausnehmen (Dach des Maschinenhauses nur aufsetzen).
+         Unter 6,6 V (3,3 V je Zelle) schaltet der Sketch die Antriebe ab. Details: docs/Anleitung.txt
 
   WLAN: Der ESP32 macht ein eigenes Netz auf (AP_SSID/AP_PASS) - Bedienseite unter http://192.168.4.1
         Mit WLAN_SSID wird er zusaetzlich Teil des Heimnetzes (Adresse im seriellen Monitor, http://bagger.local).

@@ -59,7 +59,7 @@ FUNKTION = {
     ],
     "CarSystem_PKW": [
         "Chassis mit Achshaltern und Hinterachse (Draht 1,5 mm), Mikromotor mit Schnecke; Lenkschemel mit Vorderachse und Lenkmagnet.",
-        "Elektronik nach PKW_ohne_Funk_Schaltung.txt: Akku mit TP4056 oder 2 Superkondensatoren, DRV5032 links unten, MOSFET, Schalter, Ladekontakte.",
+        "Elektronik nach PKW_ohne_Funk_Schaltung.txt: Akku (Limousine/Kombi 1S 401230, Transporter 601230) mit TP4056, R_PROG auf 10 kOhm tauschen (ab Werk 1 A, zu viel), oder 2 Superkondensatoren; DRV5032 links unten, MOSFET, Schalter, Ladekontakte.",
         "Seitenteile aufkleben, Huelle (Biegeholz) ueber Heck, Dach und Front biegen und einkleben; Fenster von innen hinterlegen.",
     ],
     "CarSystem_Ladestation": [
@@ -69,7 +69,7 @@ FUNKTION = {
     ],
     "CarSystem_Fahrzeuge": [
         "Chassis mit Achshaltern und Hinterachse, N20 mit Schnecke auf das Schneckenrad; Lenkschemel mit Vorderachse und Lenkmagnet vorn (1 mm ueber der Fahrbahn).",
-        "Hall-Sensor in den Ausschnitt (nach unten), Ladekontakte aus Phosphorbronze in die Bohrungen, Elektronik (ESP32-C3, TP4056, LiPo, MOSFET) auf das Chassis.",
+        "Hall-Sensor in den Ausschnitt (nach unten), Ladekontakte aus Phosphorbronze in die Bohrungen, Elektronik (ESP32-C3, TP4056, LiPo, MOSFET) auf das Chassis. LiPo 1S 502030 (250 mAh) oder 602040 (450 mAh); am TP4056 R_PROG auf 5,1 bzw. 3 kOhm tauschen (ab Werk 1 A, zu viel).",
         "Aufbau aufsetzen; Sketch fahrzeug.ino mit eigener Fahrzeugnummer aufspielen, HALL_RUHE_MV einmessen.",
     ],
     "Schaufelradbagger": [
@@ -79,6 +79,7 @@ FUNKTION = {
         "Materialweg wie beim Vorbild: Schurre (Boden, 2 Waende, Rueckwand) neben dem Rad auf den Ausleger kleben, unteres Ende knapp ueber dem Auslegerband. Uebergabe (Rutsche, 2 Waende, Rueckwand) vor den Ausleger-Boecken unter das Auslegerende kleben.",
         "Abwurfband mit den Boecken vorn und hinten auf die verlaengerte Drehbuehne: Umlenktrommel unter dem Ende der Uebergabe-Rutsche, N20 wie bisher an der Kopftrommel hinten.",
         "Elektronik: Akku auf den Boden des Maschinenhauses, ESP32, 2 x DRV8833 und Step-down auf den Elektronikboden; Sketch aufspielen, mit dem WLAN TiH0-Bagger verbinden, http://192.168.4.1.",
+        "Dach des Maschinenhauses nur aufsetzen (kleine Magnete), Balancerstecker des Akkus zur hinteren Tuer fuehren. Laden mit einem 2S-Balancer-Ladegeraet, hoechstens 0,8 A, nicht unbeaufsichtigt (siehe Anleitung).",
     ],
     "Portaldrehkran": [
         "Kranschienen parallel aufkleben (Abstand mit dem Fahrwerk pruefen), Riemenhalter und Sensorblock an den Bahnenden stapeln.",

@@ -1,7 +1,8 @@
 PKW ohne Funk - Schaltung (Taxis Instruments, TiH0 Car-System)
 ==============================================================
 Bauteile:
-  - Energiespeicher A: 1S-LiPo 401230 (ca. 100 mAh) + TP4056-Lademodul mit Schutz (DW01)
+  - Energiespeicher A: 1S-LiPo 401230 (4 x 12 x 30 mm, ca. 100 mAh) + TP4056-Lademodul mit Schutz (DW01)
+                       Ladestrom: R_PROG am TP4056 (ab Werk 1,2 kOhm = 1 A) gegen 10 kOhm tauschen (ca. 130 mA)
     Energiespeicher B: 2 x Superkondensator 10 F / 2,7 V in Reihe (je 1 kOhm parallel zum Ausgleich)
                        + Ladewiderstand 10 Ohm und Schottkydiode (z. B. BAT54) von den Ladekontakten
                        + optional Buck-Boost 3,0 V (gleichmaessiges Tempo bis ca. 2 V Kondensatorspannung)

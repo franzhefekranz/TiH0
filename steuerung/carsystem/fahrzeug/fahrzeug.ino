@@ -2,6 +2,9 @@
   Car-System Fahrzeug - Taxis Instruments (TiH0-Modelle CarSystem_Fahrzeuge)
   ESP32-C3 SuperMini, Energiespeicher wahlweise (ENERGIE):
     AKKU:        1S-LiPo (z. B. 502030, 250 mAh) mit Lademodul TP4056 (mit Schutzschaltung)
+                 Bus/Lkw: 502030 (250 mAh) oder 602040 (450 mAh); Transporter: 601230 (150 mAh)
+                 Ladestrom am TP4056 mit R_PROG (ab Werk 1,2 kOhm = 1 A, zu viel!) auf hoechstens 1C stellen:
+                 150 mAh -> 10 kOhm, 250 mAh -> 5,1 kOhm, 450 mAh -> 3 kOhm
     KONDENSATOR: 2 Superkondensatoren 10 F / 2,7 V in Reihe (mit Ausgleichswiderstaenden 2 x 1 kOhm) = 5 F / 5,4 V,
                  Laden ueber 10 Ohm + Schottkydiode direkt von den 5-V-Kupferbaendern (in Sekunden voll),
                  dahinter Buck-Boost-Wandler auf 3,3 V fuer ESP32 und Motor (gleiche Geschwindigkeit bis ca. 2 V).
