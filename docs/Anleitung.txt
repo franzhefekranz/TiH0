@@ -37,6 +37,11 @@ KARTON-FALTSATZ (dritte Kategorie, Ordner ausgabe_karton_1.5mm)
   Erzeugen: python3 generator/h0_modelle.py --karton   (Platte 400 x 435 mm)
   Zusammenhaengende Faltnetze statt Einzelteilen mit Fingerzinken.
   Ebenen: CUT rot, FALZ magenta (Perforation), ENGRAVE blau, FLAECHE gruen.
+  Ritzlinien statt Perforation: Ordner ausgabe_karton_1.5mm_geritzt bzw. Paket
+    TiH0_Karton_Faltsatz_1.5mm_geritzt.zip (selbst: --karton --falz ritzen). Dort ist FALZ
+    eine durchgehende Linie: in der Lasersoftware als Linie mit wenig Leistung einstellen,
+    sodass etwa ein Drittel der Kartondicke abgetragen wird (Probestreifen mit mehreren
+    Leistungsstufen lasern). Nicht als Schnitt laufen lassen, sonst fallen die Teile auseinander.
   Reihenfolge am Laser:
    1. Kartonbogen genau auf Plattengroesse zuschneiden, Anschlagecke am Laser.
    2. *_Rueckseite.svg: Nuten gravieren (Tiefe ca. 2/3 der Materialstaerke,

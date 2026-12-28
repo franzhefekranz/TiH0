@@ -68,7 +68,9 @@ Gebäudebeleuchtung mit 3-mm-LEDs und Farbempfehlungen (Grundierung für Finnkar
 **Karton-Faltsatz (dritte Kategorie):** `python3 generator/h0_modelle.py --karton [Modell …]` schreibt nach
 `ausgabe_karton_1.5mm/`. Statt Fingerzinken werden Platten, die an einer Kante zusammenstoßen, zu zusammenhängenden
 Faltnetzen abgewickelt (Wände rund um die Bodenplatte, Dachflächen am First). Ebenen: rot = Schnitt,
-**magenta = FALZ** (Perforation 3 mm Schnitt / 1,2 mm Steg; `--falz ritzen` für eine durchgehende Ritzlinie),
+**magenta = FALZ** (Perforation 3 mm Schnitt / 1,2 mm Steg; `--falz ritzen` für eine durchgehende Ritzlinie,
+die man in der Lasersoftware mit wenig Leistung nur anritzt; fertig erzeugt in `ausgabe_karton_1.5mm_geritzt/` und im
+Release-Paket `TiH0_Karton_Faltsatz_1.5mm_geritzt.zip`),
 blau/grün = Gravur. Zu jeder Platte mit Bergfalten gibt es `…_Rueckseite.svg/.dxf` mit Nuten (Breite = Materialstärke,
 bei schrägen Kanten angepasst): zuerst die Rückseite gravieren, Platte um die senkrechte Achse wenden, an denselben
 Anschlag legen, dann die Vorderseite lasern (`--ohne-nut` für dünnen Karton). Kanten, die im Netz nicht zusammenhängen,

@@ -7,9 +7,13 @@
   python3 alles_erzeugen.py --paket         # zusaetzlich ZIP-/PDF-Pakete in dist/ (fuer GitHub-Releases)
   python3 alles_erzeugen.py --step          # zusaetzlich STEP-Dateien (pip install cadquery-ocp)
   python3 alles_erzeugen.py --ohne-karton   # ohne den Karton-Faltsatz (dritte Kategorie)
+  python3 alles_erzeugen.py --ohne-ritzen   # Karton-Faltsatz nur mit Perforation, ohne geritzte Variante
 
-Ergebnis: ausgabe_1.5mm/, ausgabe_3mm/, freecad_makros/, docs/Drehscheibe_Schaltplan_Stueckliste.pdf
+Ergebnis: ausgabe_1.5mm/, ausgabe_3mm/, ausgabe_karton_1.5mm/ (Faltkanten perforiert),
+          ausgabe_karton_1.5mm_geritzt/ (Faltkanten als durchgehende Ritzlinie), freecad_makros/,
+          docs/Drehscheibe_Schaltplan_Stueckliste.pdf
           und mit --paket: dist/TiH0_Lasersatz_1.5mm.zip, dist/TiH0_Lasersatz_3mm.zip,
+          dist/TiH0_Karton_Faltsatz_1.5mm.zip, dist/TiH0_Karton_Faltsatz_1.5mm_geritzt.zip,
           dist/TiH0_FreeCAD_Makros.zip, dist/TiH0_3D_Uebersicht_1.5mm.pdf
 """
 import argparse, glob, os, shutil, subprocess, sys, zipfile
@@ -34,6 +38,7 @@ def main():
     a.add_argument("--paket", action="store_true", help="ZIP-/PDF-Pakete fuer ein GitHub-Release in dist/ packen")
     a.add_argument("--step", action="store_true", help="STEP-Dateien je Modell erzeugen (braucht cadquery-ocp)")
     a.add_argument("--ohne-karton", action="store_true", help="Karton-Faltsatz (Faltnetze, 1,5 mm) nicht erzeugen")
+    a.add_argument("--ohne-ritzen", action="store_true", help="Karton-Faltsatz nicht zusaetzlich mit Ritzlinien erzeugen")
     a = a.parse_args()
     staerken = a.t or [1.5, 3.0]
     for t in staerken:
@@ -47,6 +52,9 @@ def main():
         if a.step: lauf("werkzeuge/step_export.py", "--t", f"{t:g}", *a.modelle)
     if not a.ohne_karton:                       # dritte Kategorie: Karton-Faltsatz
         lauf("generator/h0_modelle.py", "--karton", "--t", "1.5", *a.modelle)
+        if not a.ohne_ritzen:                   # gleiche Netze, Faltkanten als durchgehende Ritzlinie
+            lauf("generator/h0_modelle.py", "--karton", "--t", "1.5", "--falz", "ritzen",
+                 "--ordner", "ausgabe_karton_1.5mm_geritzt", *a.modelle)
     lauf("detail/drehscheibe_schaltplan.py")
     for f in ("Drehscheibe_Schaltplan_Stueckliste.pdf", "Drehscheibe_Schaltplan.png", "Drehscheibe_Schaltplan_Stueckliste.png"):
         if os.path.exists(os.path.join(HIER, f)): shutil.move(os.path.join(HIER, f), os.path.join(HIER, "docs", f))
@@ -61,11 +69,13 @@ def main():
         zippe(os.path.join(dist, f"TiH0_Lasersatz_{t:g}mm.zip"), dateien + doku)
         step = sorted(glob.glob(os.path.join(ordner, "*", "*.step")))
         if step: zippe(os.path.join(dist, f"TiH0_STEP_{t:g}mm.zip"), step + doku)
-    kordner = os.path.join(HIER, "ausgabe_karton_1.5mm")
-    if os.path.isdir(kordner):
-        dateien = [f for f in glob.glob(os.path.join(kordner, "**", "*"), recursive=True) if os.path.isfile(f) and not f.endswith(".png")]
-        extra = [os.path.join(HIER, "docs", "Faltnetze_Untersuchung.md")] if os.path.exists(os.path.join(HIER, "docs", "Faltnetze_Untersuchung.md")) else []
-        zippe(os.path.join(dist, "TiH0_Karton_Faltsatz_1.5mm.zip"), dateien + doku + extra)
+    extra = [os.path.join(HIER, "docs", "Faltnetze_Untersuchung.md")] if os.path.exists(os.path.join(HIER, "docs", "Faltnetze_Untersuchung.md")) else []
+    for kname, zname in (("ausgabe_karton_1.5mm", "TiH0_Karton_Faltsatz_1.5mm.zip"),
+                         ("ausgabe_karton_1.5mm_geritzt", "TiH0_Karton_Faltsatz_1.5mm_geritzt.zip")):
+        kordner = os.path.join(HIER, kname)
+        if os.path.isdir(kordner):
+            dateien = [f for f in glob.glob(os.path.join(kordner, "**", "*"), recursive=True) if os.path.isfile(f) and not f.endswith(".png")]
+            zippe(os.path.join(dist, zname), dateien + doku + extra)
     makros = [f for f in glob.glob(os.path.join(HIER, "freecad_makros", "*")) if not f.endswith("weiche_cgleis.json")]
     zippe(os.path.join(dist, "TiH0_FreeCAD_Makros.zip"), makros + doku)
     try:
