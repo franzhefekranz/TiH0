@@ -7,7 +7,13 @@ H0-Gebaeude fuer 1,5 und 3 mm Material - Taxis Instruments
 =========================================================
 Zwei Saetze: ausgabe_1.5mm (1,5 mm Material) und ausgabe_3mm (3 mm Material).
 Je Modell ein Ordner mit <Modell>_3D.pdf (zusammengebaute Ansichten) und je Platte
-(400 x 300 mm) einer SVG- und einer DXF-Datei.
+(400 x 380 mm, die groesste Platte, die auf dem Wabentisch befestigt werden kann) einer SVG- und
+einer DXF-Datei. Andere Groesse: --platte BxH, z. B. --platte 300x300.
+In der SVG ist jedes Teil eine eigene Gruppe mit dem Teilenamen (Fenster, Tueren, Dach, Giebel ...):
+In LightBurn oder Inkscape einzeln anklicken und verschieben, z. B. um Reste einer Platte zu nutzen.
+Die Farben (= Ebenen) bleiben dabei erhalten. Achtung bei Karton-Platten mit Rueckseite (Nuten): Wer
+ein Teil vorn verschiebt, muss es in der *_Rueckseite.svg gespiegelt genauso verschieben (gleicher
+Gruppenname). Die DXF-Dateien sind nicht gruppiert.
   rot  / Layer CUT     = schneiden
   blau / Layer ENGRAVE = Liniengravur: Dachziegel, Fugen, Bretter ritzen
                          (wenig Leistung, schnell)
@@ -34,7 +40,7 @@ Biegeteile (Bogenleibungen, Kegel) bei Finnkarton:
   50 mm) lassen sich auch ganz ohne Schnitte ueber Flasche/Rohr vorbiegen,
   leicht angefeuchtet.
 KARTON-FALTSATZ (dritte Kategorie, Ordner ausgabe_karton_1.5mm)
-  Erzeugen: python3 generator/h0_modelle.py --karton   (Platte 400 x 435 mm)
+  Erzeugen: python3 generator/h0_modelle.py --karton   (Platte 400 x 380 mm)
   Zusammenhaengende Faltnetze statt Einzelteilen mit Fingerzinken.
   Ebenen: CUT rot, FALZ magenta (Perforation), ENGRAVE blau, FLAECHE gruen.
   Ritzlinien statt Perforation: Ordner ausgabe_karton_1.5mm_geritzt bzw. Paket

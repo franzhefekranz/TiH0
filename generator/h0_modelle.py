@@ -8299,7 +8299,7 @@ if __name__ == "__main__":
     ap.add_argument("--t", type=float, default=1.5, help="Materialstaerke mm (z. B. 3)")
     ap.add_argument("--kerf", type=float, default=None, help="Schnittbreite mm")
     ap.add_argument("--massstab", type=float, default=87)
-    ap.add_argument("--platte", default=None, help="Plattengroesse BxH mm (Standard 400x300, Karton 400x435)")
+    ap.add_argument("--platte", default=None, help="Plattengroesse BxH mm (Standard 400x380 = Wabentisch)")
     ap.add_argument("--karton", action="store_true",
                     help="Karton-Faltsatz: zusammenhaengende Faltnetze mit Falzlinien statt Fingerzinken")
     ap.add_argument("--falz", choices=("perforation", "ritzen"), default="perforation",
@@ -8314,7 +8314,7 @@ if __name__ == "__main__":
     h0lib.KERF = a.kerf if a.kerf is not None else (0.10 if a.t <= 2 else 0.15)
     h0lib.M = a.massstab
     h0lib.FINGER = 8.0 if a.t <= 2 else 10.0
-    h0lib.PLATTE = tuple(float(v) for v in (a.platte or ("400x435" if a.karton else "400x300")).lower().split("x"))
+    h0lib.PLATTE = tuple(float(v) for v in (a.platte or "400x380").lower().split("x"))
     h0lib.BIEGUNG = "rillen" if a.karton else a.biegung
     if a.falz == "ritzen": h0lib.FALZ_STEG = 0.0
     globals().update(T=h0lib.T)

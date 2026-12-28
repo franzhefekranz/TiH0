@@ -4,10 +4,10 @@ und wie gross muesste die Platte (Arbeitsflaeche) dafuer sein?
 
 Fuer jedes Modell werden die Faltnetze zweimal berechnet:
   1. ohne Groessenbegrenzung  -> groesstes Netz = noetige Plattengroesse fuer ungeteilte Netze
-  2. mit der Arbeitsflaeche des Lasers (Standard 400 x 435 mm, AlgoLaser DIY KIT MK2)
+  2. mit der Arbeitsflaeche des Lasers (Standard 400 x 380 mm: grösste Platte auf dem Wabentisch des AlgoLaser DIY KIT MK2)
 Ergebnis: docs/Faltnetze_Untersuchung.md
 
-    python3 werkzeuge/faltnetz_untersuchung.py [--t 1.5] [--platte 400x435] [Modell ...]
+    python3 werkzeuge/faltnetz_untersuchung.py [--t 1.5] [--platte 400x380] [Modell ...]
 """
 import argparse, contextlib, io, math, os, sys
 
@@ -20,7 +20,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("modelle", nargs="*")
     ap.add_argument("--t", type=float, default=1.5)
-    ap.add_argument("--platte", default="400x435")
+    ap.add_argument("--platte", default="400x380")
     a = ap.parse_args()
     import h0lib
     h0lib.T = a.t; h0lib.GERADE_KANTEN = True; h0lib.SPERRHOLZ_PLATTEN = False; h0lib.BIEGUNG = "rillen"
@@ -48,7 +48,7 @@ def main():
         return f"{math.ceil(hi / 50) * 50:g} x {math.ceil(lo / 50) * 50:g}"
     tot = lambda k, z: sum(r[z][k] for r in zeilen)
     md = ["# Karton-Faltnetze: Untersuchung", "",
-          f"Material {a.t:g} mm, Arbeitsflaeche {W:g} x {H:g} mm (AlgoLaser DIY KIT MK2; mit Erweiterung 400 x 880 mm).",
+          f"Material {a.t:g} mm, Arbeitsflaeche {W:g} x {H:g} mm (Wabentisch des AlgoLaser DIY KIT MK2; mit Erweiterung 400 x 880 mm).",
           "Erzeugt mit `werkzeuge/faltnetz_untersuchung.py`.", "",
           "## Ergebnis in Kuerze", "",
           f"- {len(zeilen)} Modelle, {tot('teile', 1)} Laserteile, davon {tot('platten', 1)} ebene Platten als Kandidaten.",

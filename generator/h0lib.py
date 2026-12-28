@@ -17,7 +17,7 @@ M        = 87       # Massstab (87 = H0, 120 = TT, 160 = N)
 T        = 1.5      # Materialstaerke
 KERF     = 0.10     # Laser-Schnittbreite
 FINGER   = 8.0      # Ziel-Zinkenbreite
-PLATTE   = (400, 300)
+PLATTE   = (400, 380)   # Plattengroesse mm: grösste Platte, die auf dem Wabentisch befestigt werden kann
 ABSTAND  = 3.0
 
 def mm(real_mm):
@@ -619,6 +619,30 @@ def packen(teile):
 
 FALZ_STRICH, FALZ_STEG = 3.0, 1.2    # Perforation an Faltkanten (FALZ_STEG = 0: durchgehende Ritzlinie)
 
+def svg_id(name, vergeben):
+    """Eindeutige, gueltige SVG-ID aus dem Teilenamen (gleiche Namen bekommen _2, _3 ...)."""
+    import re, unicodedata
+    b = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
+    b = re.sub(r"[^A-Za-z0-9]+", "_", b).strip("_") or "Teil"
+    if not b[0].isalpha(): b = "T_" + b
+    n = vergeben.get(b, 0) + 1; vergeben[b] = n
+    return b if n == 1 else f"{b}_{n}"
+
+def _xml(s):
+    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+
+def svg_gruppe(gid, name, ebenen):
+    """Ein Teil als Gruppe; ebenen = [(Pfade, Farbe)] in Laser-Reihenfolge (Gravur vor Schnitt)."""
+    innen = "".join(f'<path stroke="{farbe}" d="{d}"/>' for pfade, farbe in ebenen for d in pfade)
+    return (f'<g id="{gid}" inkscape:label="{_xml(name)}" fill="none" stroke-width="0.1">'
+            f'<title>{_xml(name)}</title>{innen}</g>\n')
+
+def svg_datei(W, H, inhalt):
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" '
+            f'width="{W:g}mm" height="{H:g}mm" viewBox="0 0 {W:g} {H:g}">\n'
+            '<!-- Farben = Ebenen: gruen FLAECHE, blau ENGRAVE, magenta FALZ, rot CUT. Jedes Teil ist eine eigene Gruppe. -->\n'
+            + inhalt + '</svg>\n')
+
 def falz_striche(l):
     (x0, y0), (x1, y1) = l[0], l[-1]
     L = math.hypot(x1 - x0, y1 - y0)
@@ -693,13 +717,15 @@ def _export(modell, teile, ordner, suffix=""):
     dateien = []
     for nr, items in enumerate(platten, 1):
         base = os.path.join(ordner, modell, f"{modell}{suffix}_Platte{nr}")
-        cut, eng, fla, falz, nut = [], [], [], [], []
+        gruppen, nut = [], []          # SVG: eine Gruppe je Teil (einzeln verschiebbar); nut: (Name, Ringe) fuer die Rueckseite
         import ezdxf   # nur fuer den DXF-Export noetig (nicht in FreeCAD)
         doc = ezdxf.new("R2010"); doc.header["$INSUNITS"] = 4
         doc.layers.add("CUT", color=1); doc.layers.add("ENGRAVE", color=5); doc.layers.add("FLAECHE", color=3)
         doc.layers.add("FALZ", color=6)
         msp = doc.modelspace()
+        namen = {}
         for t, dx, dy in items:
+            cut, eng, fla, falz, tnut = [], [], [], [], []
             ph = t.outer.bounds[3]
             sv = lambda p: f"{p[0] + dx:.3f},{dy + ph - p[1]:.3f}"
             oy = H - dy - ph
@@ -716,32 +742,31 @@ def _export(modell, teile, ordner, suffix=""):
                     msp.add_line((a_[0] + dx, a_[1] + oy), (b_[0] + dx, b_[1] + oy), dxfattribs={"layer": "FALZ"})
             for g in getattr(t, "nut", []):                       # Nuten fuer die Rueckseite (gespiegelt)
                 for ring in rings(g):
-                    nut.append([(W - (x + dx), y + oy) for x, y in ring])
+                    tnut.append([(W - (x + dx), y + oy) for x, y in ring])
             for l in t.engrave:
                 ziel, lay = (fla, "FLAECHE") if isinstance(l, FL) else (eng, "ENGRAVE")
                 ziel.append("M" + " L".join(sv(p) for p in l))
                 msp.add_lwpolyline([(x + dx, y + oy) for x, y in l], dxfattribs={"layer": lay})
-        svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}mm" height="{H}mm" viewBox="0 0 {W} {H}">\n'
-               f'<g id="FLAECHE" fill="none" stroke="#00a000" stroke-width="0.1">' + "".join(f'<path d="{d}"/>' for d in fla) + '</g>\n'
-               f'<g id="ENGRAVE" fill="none" stroke="#0000ff" stroke-width="0.1">' + "".join(f'<path d="{d}"/>' for d in eng) + '</g>\n'
-               f'<g id="FALZ" fill="none" stroke="#ff00ff" stroke-width="0.1">' + "".join(f'<path d="{d}"/>' for d in falz) + '</g>\n'
-               f'<g id="CUT" fill="none" stroke="#ff0000" stroke-width="0.1">' + "".join(f'<path d="{d}"/>' for d in cut) + '</g>\n</svg>\n')
-        open(base + ".svg", "w").write(svg)
+            gid = svg_id(t.name, namen)
+            gruppen.append(svg_gruppe(gid, t.name, [(fla, "#00a000"), (eng, "#0000ff"), (falz, "#ff00ff"), (cut, "#ff0000")]))
+            if tnut: nut.append((gid, t.name, tnut))
+        open(base + ".svg", "w").write(svg_datei(W, H, "".join(gruppen)))
         if nut:                                                  # Rueckseite: Platte um die senkrechte Achse wenden
-            nd = "".join('<path d="M' + " L".join(f"{x:.3f},{H - y:.3f}" for x, y in r) + 'Z"/>' for r in nut)
-            hat = []
-            for r in nut:
-                pg = Polygon(r)
-                hat += [list(l) for l in clip_lines([LineString([(pg.bounds[0] - 1, yy), (pg.bounds[2] + 1, yy)]) for yy in frange(pg.bounds[1] + 0.1, pg.bounds[3], 0.2)], pg)]
-            hd = "".join('<path d="M' + " L".join(f"{x:.3f},{H - y:.3f}" for x, y in l) + '"/>' for l in hat)
-            open(base + "_Rueckseite.svg", "w").write(
-                f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}mm" height="{H}mm" viewBox="0 0 {W} {H}">\n'
-                f'<g id="NUT" fill="none" stroke="#00a000" stroke-width="0.1">{nd}{hd}</g>\n'
-                f'<g id="RAHMEN" fill="none" stroke="#999999" stroke-width="0.1"><path d="M0,0 L{W},0 L{W},{H} L0,{H} Z"/></g>\n</svg>\n')
             d2 = ezdxf.new("R2010"); d2.header["$INSUNITS"] = 4; d2.layers.add("NUT", color=3)
             m2 = d2.modelspace()
-            for r in nut: m2.add_lwpolyline(r, close=True, dxfattribs={"layer": "NUT"})
-            for l in hat: m2.add_lwpolyline(l, dxfattribs={"layer": "NUT"})
+            ng = []
+            for gid, name, rr in nut:
+                hat = []
+                for r in rr:
+                    pg = Polygon(r)
+                    hat += [list(l) for l in clip_lines([LineString([(pg.bounds[0] - 1, yy), (pg.bounds[2] + 1, yy)]) for yy in frange(pg.bounds[1] + 0.1, pg.bounds[3], 0.2)], pg)]
+                pfade = ["M" + " L".join(f"{x:.3f},{H - y:.3f}" for x, y in r) + "Z" for r in rr] + \
+                        ["M" + " L".join(f"{x:.3f},{H - y:.3f}" for x, y in l) for l in hat]
+                ng.append(svg_gruppe(gid, name + " (Rueckseite)", [(pfade, "#00a000")]))
+                for r in rr: m2.add_lwpolyline(r, close=True, dxfattribs={"layer": "NUT"})
+                for l in hat: m2.add_lwpolyline(l, dxfattribs={"layer": "NUT"})
+            rahmen = f'<g id="RAHMEN" fill="none" stroke="#999999" stroke-width="0.1"><path d="M0,0 L{W},0 L{W},{H} L0,{H} Z"/></g>\n'
+            open(base + "_Rueckseite.svg", "w").write(svg_datei(W, H, "".join(ng) + rahmen))
             d2.saveas(base + "_Rueckseite.dxf")
         doc.saveas(base + ".dxf")
         dateien.append(base + ".svg")

@@ -5,7 +5,7 @@ zum Lasern aus **1,5 und 3 mm Material**.
 
 Für jedes Modell entstehen:
 
-- Laserplatten als **SVG und DXF** (Schnitt rot, Liniengravur blau, Flächengravur grün – z. B. Fachwerk; Plattengröße einstellbar)
+- Laserplatten als **SVG und DXF** (Schnitt rot, Liniengravur blau, Flächengravur grün – z. B. Fachwerk), 400 × 380 mm passend zum Wabentisch (einstellbar mit `--platte`); in der SVG ist jedes Teil eine eigene Gruppe und lässt sich einzeln verschieben
 - eine **3D-Ansicht** als PDF/PNG
 - ein **parametrierbares FreeCAD-Makro** (Parameter in der Tabelle `parameter`)
 
@@ -74,7 +74,7 @@ Release-Paket `TiH0_Karton_Faltsatz_1.5mm_geritzt.zip`),
 blau/grün = Gravur. Zu jeder Platte mit Bergfalten gibt es `…_Rueckseite.svg/.dxf` mit Nuten (Breite = Materialstärke,
 bei schrägen Kanten angepasst): zuerst die Rückseite gravieren, Platte um die senkrechte Achse wenden, an denselben
 Anschlag legen, dann die Vorderseite lasern (`--ohne-nut` für dünnen Karton). Kanten, die im Netz nicht zusammenhängen,
-bekommen Klebelaschen. Standard-Plattengröße 400 × 435 mm (Arbeitsfläche AlgoLaser DIY KIT MK2); größere Netze werden
+bekommen Klebelaschen. Standard-Plattengröße 400 × 380 mm (Wabentisch des AlgoLaser DIY KIT MK2); größere Netze werden
 an Faltkanten geteilt. Wie gut das je Modell geht und welche Platte für ungeteilte Netze nötig wäre:
 [`docs/Faltnetze_Untersuchung.md`](docs/Faltnetze_Untersuchung.md).
 
