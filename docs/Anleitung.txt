@@ -39,6 +39,18 @@ Biegeteile (Bogenleibungen, Kegel) bei Finnkarton:
   INNEN biegen. Finnpappe reisst bei Living Hinges leicht; grosse Radien (ab ca.
   50 mm) lassen sich auch ganz ohne Schnitte ueber Flasche/Rohr vorbiegen,
   leicht angefeuchtet.
+3D-DRUCK (STL, Paket TiH0_STL_1.5mm.zip / TiH0_STL_3mm.zip)
+  Erzeugen: python3 werkzeuge/stl_export.py [Modell ...] [--t 3] [--bett 200x200] [--spiel 0.1]
+  Je Modell: Druckplatten (alle Teile fertig verteilt, Bett 200 x 200 mm), Einzelteile unter teile/,
+  Stueckliste mit Anzahl, Staerke und Druckplatte.
+  - Teile flach drucken, PLA oder PETG, Duese 0,4 mm, Schichthoehe 0,15 mm (1,5 mm = 10 Schichten),
+    100 % Fuellung, kein Stuetzmaterial. Auf glattem Bett ohne Elefantenfuss (erste Schicht nicht zu tief).
+  - Passungsspiel 0,1 mm je Seite ist eingerechnet; klemmen die Zinken, --spiel 0.15 oder 0.2.
+  - Teile ueber 194 mm werden geteilt ("Stueck 1/2"); die "Lasche" hinten ueber die Fuge kleben.
+  - Kleben mit Sekundenkleber (PLA) oder Plastikkleber; danach grundieren und bemalen oder mit den
+    farbigen Druckvorlagen bekleben. Achsen, Seile, Motoren usw. wie beim Lasersatz zukaufen.
+  - 3-mm-Satz (--t 3) ist stabiler und verzieht sich weniger, wirkt aber grober.
+
 FARBIGE DRUCKVORLAGEN ZUM BEKLEBEN (Ordner ausgabe_druck_1.5mm, Paket TiH0_Druckvorlagen_A4.zip)
   Erzeugen: python3 werkzeuge/druckvorlagen.py [Modell ...]   (fuer 3 mm: --t 3)
   Je Modell ein PDF im Format A4 mit allen sichtbaren Flaechen als farbige Aufkleber

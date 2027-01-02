@@ -98,6 +98,15 @@ Alle Namen und Logos sind frei erfunden. Nur eine Variante: `--variante natur` o
 
 **STEP-Dateien:** `python3 werkzeuge/step_export.py [Modell …] [--t 3]` (braucht `pip install cadquery-ocp`, kein FreeCAD) schreibt je Modell eine `.step` mit allen Teilen als Volumenkörper in Einbaulage, mit Teilenamen und Farben. Im Release als `TiH0_STEP_1.5mm.zip` / `TiH0_STEP_3mm.zip`, erzeugt vom eigenen Workflow `.github/workflows/step.yml` (läuft bei jedem Release mit und lässt sich unter Actions → „STEP-Dateien“ von Hand starten, auch für ein bestehendes Release oder einzelne Modelle).
 
+**STL-Dateien für den 3D-Druck:** `python3 werkzeuge/stl_export.py [Modell …] [--t 3] [--bett 200x200] [--spiel 0.1]`
+(braucht `pip install cadquery-ocp rectpack`) schreibt je Modell nach `ausgabe_stl_<t>mm/<Modell>/`:
+fertig verteilte Druckplatten `<Modell>_Druckplatte_<n>.stl` für ein Bett von 200 × 200 mm, jedes Teil einzeln unter
+`teile/` (gleiche Teile nur einmal, Stückzahl im Dateinamen) und eine `<Modell>_Stueckliste.txt` mit Anzahl, Stärke und
+Druckplatte. Die Teile liegen flach, mit allen Zinken, Fenstern und Bohrungen wie beim Lasersatz; Konturen sind um
+0,1 mm je Seite kleiner (Passungsspiel, einstellbar). Teile, die auch schräg nicht aufs Bett passen, werden geteilt, mit
+einer Lasche je Trennfuge zum Hinterkleben. Gravuren sind nicht enthalten – dafür die farbigen Druckvorlagen aufkleben.
+Im Release als `TiH0_STL_1.5mm.zip` / `TiH0_STL_3mm.zip` (Workflow „STEP- und STL-Dateien“).
+
 Für Finnkarton erzeugt `--biegung rillen` die Biegeteile mit Gravurrillen statt Living-Hinge-Schlitzen.
 Die Straßenlampen (`Strassenlampen`: Peitsche, Pilz, Kandelaber, Wand- und Doppelleuchte) nehmen SMD-LEDs
 0603/0402 auf.
@@ -192,7 +201,7 @@ es, alle anderen Modelle funktionieren normal.
 | `freecad/` | `h0_freecad.py`, Makrovorlagen, `makros_erzeugen.py` |
 | `detail/` | Detailansichten Seilbahn, Drehscheibe, Standseilbahn, Schiebebühne und weiterer Funktionsmodelle (`funktion_detail.py`), Schaltplan/Stückliste der Drehscheibe |
 | `steuerung/` | Raspberry-Pi-Skripte (Drehscheibe, Schiebebühne, Bahnübergang, Lokschuppentore, Klappbrücke, Drehkran, Kettenkarussell, Leuchtturm, Ampel, Förderband, Kranfahrt, ESP32-Sketche Schaufelradbagger und Containerbrücke, Car-System (Fahrzeug, Portalhubwagen und Zentrale), Seilbahn, Standseilbahn, Riesenrad) |
-| `werkzeuge/` | STL-Zerlegung in Laserlagen, Kollisionsprüfung, STEP-Export, Bauanleitungen, Druckvorlagen zum Bekleben |
+| `werkzeuge/` | STL-Zerlegung in Laserlagen, Kollisionsprüfung, STEP- und STL-Export (3D-Druck), Bauanleitungen, Druckvorlagen zum Bekleben |
 | `docs/` | ausführliche Anleitung, Schaltplan |
 | `alles_erzeugen.py` | Gesamtlauf und Release-Pakete |
 

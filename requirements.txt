@@ -3,4 +3,5 @@ ezdxf>=1.0
 cairocffi>=1.6
 numpy>=1.24
 pypdf>=4.0        # nur fuer alles_erzeugen.py --paket
+# STEP/STL (werkzeuge/step_export.py, stl_export.py): cadquery-ocp, rectpack
 # Raspberry Pi (steuerung/): gpiozero, lgpio, python-can, adafruit-circuitpython-servokit

@@ -6,6 +6,7 @@
   python3 alles_erzeugen.py Kirche Bahnhof  # nur einzelne Modelle
   python3 alles_erzeugen.py --paket         # zusaetzlich ZIP-/PDF-Pakete in dist/ (fuer GitHub-Releases)
   python3 alles_erzeugen.py --step          # zusaetzlich STEP-Dateien (pip install cadquery-ocp)
+  python3 alles_erzeugen.py --stl           # zusaetzlich STL fuer den 3D-Druck (pip install cadquery-ocp rectpack)
   python3 alles_erzeugen.py --ohne-karton   # ohne den Karton-Faltsatz (dritte Kategorie)
   python3 alles_erzeugen.py --ohne-druck    # ohne die farbigen Druckvorlagen zum Bekleben (A4)
   python3 alles_erzeugen.py --ohne-ritzen   # Karton-Faltsatz nur mit Perforation, ohne geritzte Variante
@@ -39,6 +40,7 @@ def main():
     a.add_argument("--t", type=float, action="append", help="Materialstaerke (mehrfach moeglich), Standard 1.5 und 3")
     a.add_argument("--paket", action="store_true", help="ZIP-/PDF-Pakete fuer ein GitHub-Release in dist/ packen")
     a.add_argument("--step", action="store_true", help="STEP-Dateien je Modell erzeugen (braucht cadquery-ocp)")
+    a.add_argument("--stl", action="store_true", help="STL-Dateien fuer den 3D-Druck, Bett 200 x 200 mm (cadquery-ocp, rectpack)")
     a.add_argument("--ohne-karton", action="store_true", help="Karton-Faltsatz (Faltnetze, 1,5 mm) nicht erzeugen")
     a.add_argument("--ohne-druck", action="store_true", help="farbige Druckvorlagen zum Bekleben (A4) nicht erzeugen")
     a.add_argument("--ohne-ritzen", action="store_true", help="Karton-Faltsatz nicht zusaetzlich mit Ritzlinien erzeugen")
@@ -53,6 +55,7 @@ def main():
         fd = [m for m in ("Drehkran", "Klappbruecke", "Lokschuppen_Tore", "Kettenkarussell") if not a.modelle or m in a.modelle]
         if fd: lauf("detail/funktion_detail.py", f"{t:g}", *fd)
         if a.step: lauf("werkzeuge/step_export.py", "--t", f"{t:g}", *a.modelle)
+        if a.stl: lauf("werkzeuge/stl_export.py", "--t", f"{t:g}", *a.modelle)
     if not a.ohne_karton:                       # dritte Kategorie: Karton-Faltsatz
         lauf("generator/h0_modelle.py", "--karton", "--t", "1.5", *a.modelle)
         if not a.ohne_ritzen:                   # gleiche Netze, Faltkanten als durchgehende Ritzlinie
@@ -74,6 +77,8 @@ def main():
         zippe(os.path.join(dist, f"TiH0_Lasersatz_{t:g}mm.zip"), dateien + doku)
         step = sorted(glob.glob(os.path.join(ordner, "*", "*.step")))
         if step: zippe(os.path.join(dist, f"TiH0_STEP_{t:g}mm.zip"), step + doku)
+        stl = sorted(f for f in glob.glob(os.path.join(HIER, f"ausgabe_stl_{t:g}mm", "**", "*"), recursive=True) if os.path.isfile(f))
+        if stl: zippe(os.path.join(dist, f"TiH0_STL_{t:g}mm.zip"), stl + doku)
     extra = [os.path.join(HIER, "docs", "Faltnetze_Untersuchung.md")] if os.path.exists(os.path.join(HIER, "docs", "Faltnetze_Untersuchung.md")) else []
     for kname, zname in (("ausgabe_karton_1.5mm", "TiH0_Karton_Faltsatz_1.5mm.zip"),
                          ("ausgabe_karton_1.5mm_geritzt", "TiH0_Karton_Faltsatz_1.5mm_geritzt.zip")):

@@ -1,8 +1,8 @@
-# Erzeugt die STEP-Dateien aller Modelle (OpenCascade ueber cadquery-ocp, ohne FreeCAD)
-# und haengt sie als TiH0_STEP_<t>mm.zip an das Release an.
+# Erzeugt die STEP-Dateien und die STL-Dateien fuer den 3D-Druck aller Modelle (OpenCascade ueber
+# cadquery-ocp, ohne FreeCAD) und haengt sie als TiH0_STEP_<t>mm.zip und TiH0_STL_<t>mm.zip an das Release an.
 # Ausloesen: automatisch beim Veroeffentlichen eines Releases - oder von Hand unter
 # Actions -> "STEP-Dateien" -> "Run workflow" (optional mit Tag, Modellen, Materialstaerke).
-name: STEP-Dateien
+name: STEP- und STL-Dateien
 
 on:
   release:
@@ -57,9 +57,11 @@ jobs:
       - name: Abhaengigkeiten
         run: |
           sudo apt-get update && sudo apt-get install -y libcairo2
-          pip install -r requirements.txt cadquery-ocp
+          pip install -r requirements.txt cadquery-ocp rectpack
       - name: STEP-Dateien erzeugen
         run: python werkzeuge/step_export.py --t ${{ matrix.t }} ${{ inputs.modelle }} | tee step.log
+      - name: STL-Dateien fuer den 3D-Druck erzeugen (Bett 200 x 200 mm)
+        run: python werkzeuge/stl_export.py --t ${{ matrix.t }} ${{ inputs.modelle }} | tee stl.log
       - name: Pruefen
         run: |
           n=$(ls ausgabe_${{ matrix.t }}mm/*/*.step | wc -l)
@@ -67,10 +69,14 @@ jobs:
           test "$n" -gt 0
           if grep -q "FEHLER" step.log; then echo "::error::Export fehlgeschlagen"; exit 1; fi
           grep "Geometrie pruefen" step.log | sed 's/^/::warning::/' || true
+          if grep -q "FEHLER" stl.log; then echo "::error::STL-Export fehlgeschlagen"; exit 1; fi
+          grep "passt auch geteilt nicht" stl.log | sed 's/^/::warning::/' || true
       - name: Packen
         run: |
           mkdir -p dist
           zip -q -9 -r "dist/TiH0_STEP_${{ matrix.t }}mm.zip" ausgabe_${{ matrix.t }}mm/*/*.step \
+              README.md LICENSE LICENSE-MODELLE.md
+          zip -q -9 -r "dist/TiH0_STL_${{ matrix.t }}mm.zip" ausgabe_stl_${{ matrix.t }}mm \
               README.md LICENSE LICENSE-MODELLE.md
           ls -la dist
       - name: An das Release anhaengen
