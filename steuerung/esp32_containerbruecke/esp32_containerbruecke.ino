@@ -1,11 +1,16 @@
 /*
   Containerbruecke - Taxis Instruments (TiH0-Modell Containerbruecke, passend zu den Container-Modellen)
-  ESP32 DevKit im Maschinenhaus, Netzteil 5 V / 2 A (Zuleitung ueber Schleppkette oder Kabeltrommel).
+  Portalkran ueber drei Spuren (Gleis 1, Gleis 2, Abstellflaeche); Katze und Kabine laufen unter der Bruecke.
+  ESP32 DevKit im Maschinenhaus auf der Bruecke, Netzteil 5 V / 2 A (Zuleitung ueber Schleppkette oder Kabeltrommel),
+  Kabel zur Katze als Schleppkabel unter der Bruecke.
 
   Achsen (je 28BYJ-48 an ULN2003, Referenz mit Hall-Sensor A3144 + 10k Pull-up an 3,3 V):
-    PORTAL  - Fahrwerk am Kai, GT2-Omega-Antrieb (40 mm/Umdrehung), Referenz am Bahnanfang
-    KATZE   - Katzfahrwerk auf dem Ausleger, GT2-Omega-Antrieb, Referenz am wasserseitigen Ende
-    HUB     - Hubwerk: Ritzel 12 Z. -> Zahnrad 24 Z. -> Seiltrommel 8 mm, Referenz = Spreader ganz oben (Sensorarm)
+    PORTAL  - Portalfahrwerk (Raeder MF105ZZ), GT2-Omega-Antrieb (40 mm/Umdrehung), Referenz am Bahnanfang
+    KATZE   - Ritzel 12 Z. (Modul 1) auf der Zahnstange an Traeger 1 (37,7 mm/Umdrehung), Raeder MF105ZZ;
+              Referenz ueber Gleis 1: Hall-Sensor an der Katze, Magnet am Endtraeger. 0 mm = Gleis 1,
+              77,5 mm = Gleis 2, 155 mm = Abstellflaeche (Spurmitten)
+    HUB     - Hubwerk auf dem Katzdeck: Ritzel 12 Z. -> Zahnrad 24 Z. -> Seiltrommel 8 mm,
+              Referenz = Spreader ganz oben (Hall-Sensor unter dem Katzdeck, Magnet auf der Spreader-Kopfplatte)
   Spreader: Haftmagnet 5 V (Ø 20 mm) ueber MOSFET (mit Freilaufdiode); Container brauchen in der Dachmitte
             eine Stahl-Unterlegscheibe M4 (Markierung im Container-Modell). Zuleitung als duenne Litze mit den Hubseilen.
 
@@ -34,8 +39,8 @@ struct Achse {
 // Hub: 4076 Halbschritte * 24/12 je Trommelumdrehung, Trommel 8 mm -> 25,1 mm Seil je Umdrehung
 Achse achsen[3] = {
   {"portal", {13, 14, 27, 26}, 34, 4076.0 / 40.0, 250.0, 1, 0, false, 0},
-  {"katze",  {25, 33, 32, 23}, 35, 4076.0 / 40.0, 220.0, 1, 0, false, 0},
-  {"hub",    {22, 21, 19, 18}, 39, 4076.0 * 2.0 / 25.13, 110.0, 1, 0, false, 0},
+  {"katze",  {25, 33, 32, 23}, 35, 4076.0 / 37.70, 155.0, 1, 0, false, 0},    // Zahnstange: Ritzel 12 Z. x Pi
+  {"hub",    {22, 21, 19, 18}, 39, 4076.0 * 2.0 / 25.13, 90.0, 1, 0, false, 0},
 };
 const int PIN_MAGNET = 4;
 const int HALB[8][4] = {{1,0,0,0},{1,1,0,0},{0,1,0,0},{0,1,1,0},{0,0,1,0},{0,0,1,1},{0,0,0,1},{1,0,0,1}};

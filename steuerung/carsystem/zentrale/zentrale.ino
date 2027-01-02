@@ -61,7 +61,7 @@ struct Fz {
   bool aktiv = false; uint8_t zustand = 0; uint16_t akku = 0; bool laden_noetig = false;
   bool zumLaden = false;      // auf der Bedienseite angefordert
   bool unterwegsLaden = false;// nach dem Abzweig auf dem Weg zum Ladeplatz
-  bool istBus = false; uint8_t tempo = 60;
+  bool istBus = false; uint8_t tempo = 60; uint8_t art = 0, kran = 0;
   unsigned long gesehen = 0, haltBis = 0;
 };
 Fz fz[MAX_FZ + 1];
@@ -85,6 +85,7 @@ void empfangen(const esp_now_recv_info_t* info, const uint8_t* data, int len) {
   if (n.id < 1 || n.id > MAX_FZ || n.typ == CS_BEFEHL) return;
   Fz& f = fz[n.id];
   f.aktiv = true; f.gesehen = millis(); f.zustand = n.zustand; f.akku = n.akku_mv; f.laden_noetig = n.laden_noetig;
+  f.art = n.art; f.kran = n.kran;
 
   if (n.typ == CS_MARKE && n.marke == MARKE_MELDEPUNKT) {
     letzteFunkmarke = millis();
@@ -120,7 +121,9 @@ let h='<tr><th>Nr</th><th>Akku</th><th>Zustand</th><th>Tempo</th><th></th></tr>'
 s.fz.forEach(f=>{h+=`<tr><td>${f.id}${f.bus?' Bus':''}</td><td>${(f.akku/1000).toFixed(2)} V${f.noetig?' !':''}</td><td>${Z[f.z]||f.z}${f.laden?' (zum Laden)':''}</td>
 <td><input type=range min=0 max=100 value=${f.tempo} onchange="g('/cmd?id=${f.id}&tempo='+this.value)"></td>
 <td><button onclick="g('/cmd?id=${f.id}&b=1')">weiter</button><button onclick="g('/cmd?id=${f.id}&b=2')">halt</button>
-<button onclick="g('/cmd?id=${f.id}&laden=1')">laden</button><button onclick="g('/cmd?id=${f.id}&bus=${f.bus?0:1}')">Bus</button></td></tr>`;});
+<button onclick="g('/cmd?id=${f.id}&laden=1')">laden</button><button onclick="g('/cmd?id=${f.id}&bus=${f.bus?0:1}')">Bus</button>
+${f.art==1?`<br>Spreader ${f.hoehe} %<button onclick="g('/cmd?id=${f.id}&b=6&wert=100')">heben</button><button onclick="g('/cmd?id=${f.id}&b=6&wert=0')">senken</button>
+<button onclick="g('/cmd?id=${f.id}&b=7&wert=${f.magnet?0:1}')">Magnet ${f.magnet?'aus':'an'}</button>`:''}</td></tr>`;});
 document.getElementById('t').innerHTML=h;});}
 setInterval(lade,1500);lade();</script></body></html>)HTML";
 
@@ -130,7 +133,8 @@ void hStatus() {
   for (int i = 1; i <= MAX_FZ; i++) if (fz[i].aktiv) {
     Fz& f = fz[i];
     s += String(erst ? "" : ",") + "{\"id\":" + i + ",\"akku\":" + f.akku + ",\"z\":" + f.zustand + ",\"noetig\":" + f.laden_noetig +
-         ",\"laden\":" + (f.zumLaden || f.unterwegsLaden) + ",\"bus\":" + f.istBus + ",\"tempo\":" + f.tempo + "}";
+         ",\"laden\":" + (f.zumLaden || f.unterwegsLaden) + ",\"bus\":" + f.istBus + ",\"tempo\":" + f.tempo +
+         ",\"art\":" + f.art + ",\"magnet\":" + (f.kran & 1) + ",\"hoehe\":" + (f.kran >> 1) * 2 + "}";
     erst = false;
   }
   server.send(200, "application/json", s + "]}");
@@ -139,7 +143,7 @@ void hStatus() {
 void hCmd() {
   int id = server.arg("id").toInt(); if (id < 1 || id > MAX_FZ) { server.send(400, "text/plain", "id"); return; }
   if (server.hasArg("tempo")) { fz[id].tempo = server.arg("tempo").toInt(); befehl(id, B_TEMPO, fz[id].tempo); }
-  if (server.hasArg("b")) befehl(id, (CsBefehl)server.arg("b").toInt());
+  if (server.hasArg("b")) befehl(id, (CsBefehl)server.arg("b").toInt(), server.arg("wert").toInt());
   if (server.hasArg("laden")) fz[id].zumLaden = server.arg("laden").toInt();
   if (server.hasArg("bus")) fz[id].istBus = server.arg("bus").toInt();
   server.send(200, "text/plain", "ok");

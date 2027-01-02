@@ -52,10 +52,16 @@ PHASEN = [
 
 FUNKTION = {
     "Containerbruecke": [
-        "Kranschienen und Riemenhalter am Kai, Portalfahrwerk wie beim Portaldrehkran; Portalrahmen und Quertraeger auf die Fussplatten.",
-        "Auslegertraeger auf die Quertraeger, Katzschienen und Endplatten, Maschinenhaus landseitig; Riemen der Katze spannen.",
-        "Katze: Fahrwerk, Deck, Hubwerk (Lagerwangen, Trommel auf 3-mm-Achse, Zahnrad, 28BYJ-48 mit Ritzel), Sensorarm.",
+        "Kranschienen aussen neben Gleis 1 und der Abstellflaeche (Spurabstand 77,5 mm), Riemenhalter an den Enden; Portalfahrwerk wie beim Portaldrehkran, Laufraeder MF105ZZ auf M5-Schrauben (Bund innen an der Schiene).",
+        "Portalstuetzen A und B auf die Fussplatten; Traeger oben auflegen, Endtraeger dazwischen, Laufschienen unten innen, Zahnstangenleiste und Zahnstange an Traeger 1 (Zaehne nach unten). Maschinenhaus mit Boden oben auf die Bruecke.",
+        "Katze: Seitenwaende mit je zwei MF105ZZ auf M5-Schrauben, Fahrmotor 28BYJ-48 an Seitenwand 1, Ritzel auf die Welle; Deck einsetzen, Hubwerk (Lagerwangen, Trommel auf 3-mm-Achse, Zahnrad, 28BYJ-48 mit Ritzel) auf das Deck, Kabine darunter. Katze von der Seite auf die Laufschienen setzen, Ritzel greift in die Zahnstange.",
         "Spreader mit Haftmagnet an zwei Hubseilen; in jeden Container eine Stahl-Unterlegscheibe M4 in die Dachmitte kleben.",
+    ],
+    "CarSystem_Portalhubwagen": [
+        "Seitenrahmen: Innen- und Aussenwand auf den Schemelboden, N20-Schneckengetriebemotor hinten innen, Abtriebswelle durch die Aussenwand, Rad (3 Scheiben + O-Ring) aussen aufstecken; Schemeldeckel. Vorn Kugelrollen an den Schemelboden (M2).",
+        "Rechter Schemelboden: Tastarm mit Lenkmagnet (M2-Drehpunkt) unter den Boden, Hall-Sensor fuer den Winkel ueber dem Drehpunkt; Sensorklotz mit Marken-Sensor vorn an der Lasche; Ladekontakte aus Phosphorbronze.",
+        "Oberdeck auf die Seitenrahmen, Servobock mit SG90, Hubtrommel auf den Servohebel; Spreader mit den Zapfen in die Schlitze der Innenwaende, Hubseil von der Trommel durch das Oberdeck.",
+        "Maschinenhaus (Akku 602040, TP4056 mit R_PROG 3 kOhm, ESP32-C3, DRV8833, MOSFET) und Kabine aufsetzen; Sketch portalhubwagen.ino aufspielen, ARM_MITTE_MV und HALL_RUHE_MV einmessen.",
     ],
     "CarSystem_PKW": [
         "Chassis mit Achshaltern und Hinterachse (Draht 1,5 mm), Mikromotor mit Schnecke; Lenkschemel mit Vorderachse und Lenkmagnet.",

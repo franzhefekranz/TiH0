@@ -122,8 +122,10 @@ Modelle
   Campingplatz                2 Wohnwagen (Huelle als Biegeholz), 3 Zelte, Hecken, Rezeption, Sanitaergebaeude
   Lokschuppen_Tore            Zweistaendiger Lokschuppen, Torfluegel auf Messingachsen mit SG90 unter der Anlage
   Klappbruecke                Klappbruecke mit C-Gleis 24188 ueber einen Kanal, 28BYJ-48 mit Zahnsegment
-  Containerbruecke            Containerbruecke (STS-Kran) fuer die Container-Modelle: Portal faehrt am Kai, Katze
-                              auf dem Ausleger, Hubwerk mit Spreader und Haftmagnet; alle Achsen 28BYJ-48, ESP32
+  Containerbruecke            Portal-Containerkran ueber drei Spuren (2 Gleise + Abstellflaeche), Katze und Kabine
+                              laufen unter der Bruecke (Raeder MF105ZZ, Zahnstange), Spreader mit Haftmagnet, ESP32
+  CarSystem_Portalhubwagen    Straddle Carrier fuer das Car-System: faehrt ueber den Container und hebt ihn an
+                              (SG90-Hubwerk, Haftmagnet), Lenkung ueber Tastarm und zwei Hinterradmotoren, ESP32-C3
   Schaufelradbagger           Tagebau-Schaufelradbagger, fahrbar auf Raupen (2 x N20), Schaufelrad und
                               Abwurfband mit N20, Oberbau drehbar (SG90), 2S-LiPo, WLAN-Steuerung mit ESP32
   Portaldrehkran              verfahrbarer Drehkran auf einem Portal ueber dem Gleis (Kranbahn 320 mm)
@@ -874,23 +876,60 @@ Energie: Akku ODER Superkondensator (alle Fahrzeuge)
   Ladekontakte sitzen bei allen Fahrzeugen 35 mm hinter dem Hall-Sensor, so passen alle auf denselben Ladeplatz.
 
 
-NEU: CONTAINERBRUECKE (Stand 27.12.2026)
-========================================
+CONTAINERBRUECKE (Stand 02.01.2027)
+===================================
 Modell Containerbruecke (Parameter CB), arbeitet mit den Containern aus dem Modell Container (20 und 40 ft).
-  Portal: Spurweite 120 mm auf zwei Kranschienen, Fahrwerk wie bei Portaldrehkran/Brueckenkran (28BYJ-48,
-    GT2-Riemen fest gespannt, Omega-Umschlingung, Hall-Referenz). Unterkante Ausleger 150 mm ueber der Schiene:
-    darunter passen Gleis, Lkw und zwei Container uebereinander.
-  Ausleger: zwei Fachwerktraeger 330 mm (160 mm wasserseitig, 50 mm landseitig), Katzschienen oben,
-    Endplatten fuer die Riemenhalter der Katze, Maschinenhaus (ESP32, Treiber, 5-V-Netzteil) landseitig.
-  Katze: eigenes Fahrwerk auf dem Ausleger; Hubwerk mit 28BYJ-48, Ritzel 12 Z. auf Zahnrad 24 Z. an der
-    3-mm-Trommelachse, Trommel mit zwei Seilbahnen (zwei Hubseile, Spreader bleibt waagerecht).
-    Sensorarm mit A3144 unter der Katze = obere Endlage des Spreaders (Magnet 3 x 2 in der Kopfplatte).
+  Portalkran ueber drei Spuren im Abstand 77,5 mm (Maerklin C-Gleis parallel): Gleis 1, Gleis 2 und eine
+    Abstellflaeche ohne Gleis (Betonplatte) fuer abgestellte Container. Anderer Abstand: CB["abstand"].
+  Portal: zwei A-Stuetzen auf Kranschienen im Abstand 232,5 mm, Fahrwerk wie bei Portaldrehkran/Brueckenkran
+    (28BYJ-48, GT2-Riemen fest gespannt, Omega-Umschlingung, Hall-Referenz), Laufraeder MF105ZZ (Kugellager
+    5 x 10 x 4 mit Bund, der Bund fuehrt an der Schiene) auf M5-Schrauben. Unterkante Bruecke 165 mm ueber der
+    Schiene: Der Spreader hebt einen Container ueber zwei gestapelte auf der Abstellflaeche.
+  Bruecke: zwei Fachwerktraeger mit Endtraegern, unten innen je eine Laufschiene, an Traeger 1 eine Zahnstange
+    (Modul 1) auf einer Abstandsleiste. Maschinenhaus (ESP32, Treiber, 5-V-Netzteil) oben auf der Bruecke.
+  Katze und Kabine laufen UNTER der Bruecke zwischen den Traegern: zwei Seitenwaende mit je zwei Raedern
+    MF105ZZ auf M5-Schrauben (der Bund fuehrt an der Innenkante der Laufschiene), Fahrmotor 28BYJ-48 mit
+    Ritzel 12 Z. auf der Zahnstange (37,7 mm je Umdrehung), darunter das Katzdeck mit dem Hubwerk (28BYJ-48,
+    Ritzel 12 Z. auf Zahnrad 24 Z., Trommel mit zwei Seilbahnen) und die Fahrerkabine.
+    Referenz Katze: Hall-Sensor an der Katze, Magnet am Endtraeger ueber Gleis 1.
+    Referenz Hub: Hall-Sensor unter dem Katzdeck, Magnet 3 x 2 auf der Spreader-Kopfplatte.
   Spreader (40 ft) mit Laengs- und Quertraegern, Eckfuehrungen und Haftmagnet 5 V (Durchmesser 20 mm) in der Mitte.
     Er greift 20- und 40-ft-Container in der Mitte: dafuer in jeden Container eine Stahl-Unterlegscheibe M4
-    auf die markierte Stelle in der Dachmitte kleben (die Markierung ist jetzt im Container-Modell graviert).
+    auf die markierte Stelle in der Dachmitte kleben (die Markierung ist im Container-Modell graviert).
     Magnet-Zuleitung: zwei duenne Litzen lose mit den Hubseilen fuehren.
-  Strom: 5-V-Netzteil, Zuleitung zum Portal ueber Schleppkette/Kabeltrommel, zur Katze als Girlande am Ausleger.
+  Strom: 5-V-Netzteil, Zuleitung zum Portal ueber Schleppkette/Kabeltrommel, zur Katze als Schleppkabel unter der Bruecke.
   Software: steuerung/esp32_containerbruecke/esp32_containerbruecke.ino
     WLAN "TiH0-Containerbruecke" -> http://192.168.4.1: Portal, Katze, Spreader tippen, Greifen/Loesen,
     6 Positionen speichern und anfahren, "Umschlag" von Position A nach B (Spreader hoch, fahren, absenken,
     greifen, hoch, fahren, absetzen, loesen). Referenzfahrt beim Einschalten (Spreader zuerst nach oben).
+    Katze: 0 mm = Gleis 1, 77,5 mm = Gleis 2, 155 mm = Abstellflaeche.
+
+
+CAR-SYSTEM PORTALHUBWAGEN (Stand 02.01.2027)
+============================================
+Modell CarSystem_Portalhubwagen (Parameter PHW), Straddle Carrier fuer 20- und 40-ft-Container, immer aus 1,5 mm.
+  Aufbau: zwei Seitenrahmen (Innen- und Aussenwand mit Schemelboden und -deckel), Oberdeck, Kabine vorn rechts,
+    Maschinenhaus in der Mitte. Innen 34 mm licht: Der Container passt zwischen die Rahmen, der Wagen faehrt
+    ueber ihn. Laenge 110 mm, Breite ueber die Hinterraeder 72 mm, Hoehe ca. 110 mm.
+  Fahren: je ein N20-Schneckengetriebemotor (Abtrieb quer) im Seitenrahmen treibt das Hinterrad aussen
+    (Rad 22 mm aus 3 Scheiben, O-Ring als Reifen). Vorn zwei Kugelrollen, Bauhoehe 6,5 mm bis zum Schemelboden.
+  Fahrdraht: liegt unter dem RECHTEN Seitenrahmen, 24 mm rechts neben der Fahrzeugmitte (in der Mitte steht der
+    Container). Die Terminalstrecke wird dafuer so verlegt; auf normalen Car-System-Strassen wuerde der Wagen
+    die Gegenspur belegen. Markenmagnete (7 mm rechts vom Draht), Stopp-Spulen und Ladebaender (6 mm links
+    und rechts) liegen relativ zum Draht wie bei den anderen Fahrzeugen, die Zentrale steuert ihn genauso.
+  Lenkung: Tastarm mit Lenkmagnet 3 x 5 mm vorn unter dem rechten Rahmen folgt dem Draht. Ein analoger
+    Hall-Sensor am Drehpunkt misst den Winkel (kleiner Magnet auf dem Tastarm), der Sketch lenkt ueber die
+    Drehzahl der beiden Hinterraeder. Einmessen: ARM_MITTE_MV (Wagen auf den Draht stellen), LENK_KP.
+  Hubwerk: SG90 liegend auf dem Oberdeck, Trommel 22 mm (180 Grad = ca. 34 mm Hub), ein Hubseil.
+    Der Spreader (20 ft, Haftmagnet 5 V Durchmesser 20 mm) laeuft mit zwei Zapfen in den Schlitzen der
+    Innenwaende und bleibt dadurch gerade. Er greift 20- und 40-ft-Container in der Dachmitte (Stahlscheibe M4).
+  Elektronik (im Maschinenhaus): ESP32-C3 SuperMini, 1S-LiPo 602040 (ca. 450 mAh) mit TP4056
+    (R_PROG 3 kOhm = ca. 400 mA), DRV8833, MOSFET AO3400 fuer den Magneten.
+  Software: steuerung/carsystem/portalhubwagen/portalhubwagen.ino (Fahrzeugnummer ID, Standard 15).
+    Das Car-System-Protokoll kennt dafuer zwei neue Befehle: B_HEBEN (0..100 %) und B_MAGNET (0/1), und im
+    Status die Felder art (1 = Portalhubwagen) und kran (Hoehe, Magnet). Zentrale und alle Fahrzeuge mit der
+    neuen carsystem_protokoll.h neu aufspielen (die Datei ist in allen drei Sketch-Ordnern gleich).
+    Bedienseite der Zentrale: beim Portalhubwagen zusaetzlich "heben", "senken", "Magnet an/aus".
+    Container aufnehmen: an einer Halte-Marke ueber dem Container halten, senken, Magnet an, heben, weiter.
+    Absetzen: senken, Magnet aus, heben, weiter. Waehrend das Hubwerk faehrt, steht der Wagen.
+

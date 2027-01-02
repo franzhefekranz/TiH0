@@ -1540,36 +1540,64 @@ Bei beleuchteten Gebaeuden alle Innenseiten erst schwarz, dann weiss oder hellgr
 - Elektronik nach PKW_ohne_Funk_Schaltung.txt: Akku (Limousine/Kombi 1S 401230, Transporter 601230) mit TP4056, R_PROG auf 10 kOhm tauschen (ab Werk 1 A, zu viel), oder 2 Superkondensatoren; DRV5032 links unten, MOSFET, Schalter, Ladekontakte.
 - Seitenteile aufkleben, Huelle (Biegeholz) ueber Heck, Dach und Front biegen und einkleben; Fenster von innen hinterlegen.
 
-## Containerbruecke
+## CarSystem Portalhubwagen
 
-106 Laserteile. Kaufteile (siehe Stueckliste/3D-Ansicht): 28BYJ, Schrittmotor.
-
-**Aus 3 mm Sperrholz** (Platten `_Sperrholz_3mm`): Hubwerk - Lagerwange, Hubwerk - Motorplatte, Hubwerk - Ritzel, Hubwerk - Zahnrad, Katze - Deck, Katzfahrwerk - Antriebsplatte, Katzfahrwerk - Fussplatte A, Katzfahrwerk - Fussplatte B, Katzfahrwerk - Laengstraeger A, Katzfahrwerk - Laengstraeger B, Portalfahrwerk - Antriebsplatte, Portalfahrwerk - Fussplatte A ....
-
-**Bei 1,5 mm Finnkarton besser aus Sperrholz** (Platten `_Sperrholz_1.5mm`): Ausleger - Endplatte, Ausleger - Katzschiene, Ausleger - Maschinenhausboden, Ausleger - Traeger, Katzfahrwerk - Riemenhalter, Portalfahrwerk - Riemenhalter.
+47 Laserteile. Kaufteile (siehe Stueckliste/3D-Ansicht): SG90, Servo.
 
 **Beleuchtung:** Die Bodenplatte hat Bohrungen fuer 3-mm-LEDs (siehe Abschnitt Beleuchtung).
 
 ### Bauschritte
 
 1. **Grundplatte / Unterbau:** Boden- bzw. Grundplatte oder Unterbau (Pfeiler, Fahrbahn) aufbauen. Sie ist die Lehre fuer alles andere: Waende in die Schlitze stecken, noch nicht leimen.  
-   Teile: Fussplatte A, Fussplatte B, Katzfahrwerk - Fussplatte A, Katzfahrwerk - Fussplatte B, Beispielcontainer - Bodenplatte.
+   Teile: Portalhubwagen Kabine - Bodenplatte, Portalhubwagen Container - Bodenplatte.
 2. **Waende:** Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.  
-   Teile: Maschinenhaus - Traufwand A, Maschinenhaus - Traufwand B, Maschinenhaus - Giebel A, Maschinenhaus - Giebel B, Beispielcontainer - Traufwand A, Beispielcontainer - Traufwand B, Beispielcontainer - Giebel A, Beispielcontainer - Giebel B.
+   Teile: Seite aussen rechts, Seite innen rechts, Seite aussen links, Seite innen links, Portalhubwagen Kabine - Traufwand A, Portalhubwagen Kabine - Traufwand B, Portalhubwagen Kabine - Giebel A, Portalhubwagen Kabine - Giebel B, Portalhubwagen Maschinenhaus - Traufwand A, Portalhubwagen Maschinenhaus - Traufwand B und 6 weitere.
 3. **Dach:** Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.  
-   Teile: Maschinenhaus - Dach, Beispielcontainer - Dach.
+   Teile: Portalhubwagen Kabine - Dach, Portalhubwagen Maschinenhaus - Dach, Portalhubwagen Container - Dach.
 4. **Fenster und Tueren:** Fensterrahmen und Tueren von aussen in die Oeffnungen kleben. Vorher die Rueckseite mit Klarsichtfolie (Fensterglas) bekleben, wenn gewuenscht.  
-   Teile: Maschinenhaus - Fensterrahmen, Maschinenhaus - Tuer.
+   Teile: Portalhubwagen Kabine - Fensterrahmen, Portalhubwagen Maschinenhaus - Fensterrahmen, Portalhubwagen Maschinenhaus - Tuer.
 5. **Mechanik:** Bewegliche Teile zuletzt und ohne Leim an den Lagerstellen einbauen (siehe Funktionshinweise unten).  
-   Teile: Antriebsplatte, Katzfahrwerk - Antriebsplatte, Hubwerk - Lagerwange, Hubwerk - Zahnrad, Hubwerk - Motorplatte, Spreader - Fuehrung.
+   Teile: Rad rechts, Rad links, Servobock.
 6. **Zubehoer:** Restliche Teile anbauen.  
-   Teile: Kranschiene, Laengstraeger A, Laengstraeger B, Riemenhalter, Sensorblock, Spurscheibe, Portal - Rahmen, Portal - Quertraeger, Ausleger - Traeger, Ausleger - Katzschiene und 16 weitere.
+   Teile: Sensorklotz, Schemelboden rechts, Schemeldeckel rechts, Schemelboden links, Schemeldeckel links, Tastarm, Oberdeck, Hubtrommel Bord, Hubtrommel Kern, Spreader und 1 weitere.
 
 ### Funktionshinweise
 
-- Kranschienen und Riemenhalter am Kai, Portalfahrwerk wie beim Portaldrehkran; Portalrahmen und Quertraeger auf die Fussplatten.
-- Auslegertraeger auf die Quertraeger, Katzschienen und Endplatten, Maschinenhaus landseitig; Riemen der Katze spannen.
-- Katze: Fahrwerk, Deck, Hubwerk (Lagerwangen, Trommel auf 3-mm-Achse, Zahnrad, 28BYJ-48 mit Ritzel), Sensorarm.
+- Seitenrahmen: Innen- und Aussenwand auf den Schemelboden, N20-Schneckengetriebemotor hinten innen, Abtriebswelle durch die Aussenwand, Rad (3 Scheiben + O-Ring) aussen aufstecken; Schemeldeckel. Vorn Kugelrollen an den Schemelboden (M2).
+- Rechter Schemelboden: Tastarm mit Lenkmagnet (M2-Drehpunkt) unter den Boden, Hall-Sensor fuer den Winkel ueber dem Drehpunkt; Sensorklotz mit Marken-Sensor vorn an der Lasche; Ladekontakte aus Phosphorbronze.
+- Oberdeck auf die Seitenrahmen, Servobock mit SG90, Hubtrommel auf den Servohebel; Spreader mit den Zapfen in die Schlitze der Innenwaende, Hubseil von der Trommel durch das Oberdeck.
+- Maschinenhaus (Akku 602040, TP4056 mit R_PROG 3 kOhm, ESP32-C3, DRV8833, MOSFET) und Kabine aufsetzen; Sketch portalhubwagen.ino aufspielen, ARM_MITTE_MV und HALL_RUHE_MV einmessen.
+
+## Containerbruecke
+
+89 Laserteile. Kaufteile (siehe Stueckliste/3D-Ansicht): 28BYJ, Schrittmotor.
+
+**Aus 3 mm Sperrholz** (Platten `_Sperrholz_3mm`): Bruecke - Endtraeger, Hubwerk - Lagerwange, Hubwerk - Motorplatte, Hubwerk - Ritzel, Hubwerk - Zahnrad, Katze - Deck, Katze - Seitenwand, Portal - Stuetze A, Portal - Stuetze B, Portalfahrwerk - Antriebsplatte, Portalfahrwerk - Fussplatte A, Portalfahrwerk - Fussplatte B ....
+
+**Bei 1,5 mm Finnkarton besser aus Sperrholz** (Platten `_Sperrholz_1.5mm`): Portalfahrwerk - Riemenhalter.
+
+**Beleuchtung:** Die Bodenplatte hat Bohrungen fuer 3-mm-LEDs (siehe Abschnitt Beleuchtung).
+
+### Bauschritte
+
+1. **Grundplatte / Unterbau:** Boden- bzw. Grundplatte oder Unterbau (Pfeiler, Fahrbahn) aufbauen. Sie ist die Lehre fuer alles andere: Waende in die Schlitze stecken, noch nicht leimen.  
+   Teile: Fussplatte A, Fussplatte B, Kabine - Bodenplatte, Beispielcontainer - Bodenplatte.
+2. **Waende:** Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.  
+   Teile: Maschinenhaus - Traufwand A, Maschinenhaus - Traufwand B, Maschinenhaus - Giebel A, Maschinenhaus - Giebel B, Katze - Seitenwand, Kabine - Traufwand A, Kabine - Traufwand B, Kabine - Giebel A, Kabine - Giebel B, Beispielcontainer - Traufwand A und 3 weitere.
+3. **Dach:** Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.  
+   Teile: Maschinenhaus - Dach, Kabine - Dach, Beispielcontainer - Dach.
+4. **Fenster und Tueren:** Fensterrahmen und Tueren von aussen in die Oeffnungen kleben. Vorher die Rueckseite mit Klarsichtfolie (Fensterglas) bekleben, wenn gewuenscht.  
+   Teile: Maschinenhaus - Fensterrahmen, Maschinenhaus - Tuer, Kabine - Fensterrahmen.
+5. **Mechanik:** Bewegliche Teile zuletzt und ohne Leim an den Lagerstellen einbauen (siehe Funktionshinweise unten).  
+   Teile: Antriebsplatte, Hubwerk - Lagerwange, Hubwerk - Zahnrad, Hubwerk - Motorplatte, Spreader - Fuehrung.
+6. **Zubehoer:** Restliche Teile anbauen.  
+   Teile: Kranschiene, Laengstraeger A, Laengstraeger B, Riemenhalter, Sensorblock, Portal - Stuetze A, Portal - Stuetze B, Bruecke - Traeger, Bruecke - Endtraeger, Bruecke - Laufschiene und 13 weitere.
+
+### Funktionshinweise
+
+- Kranschienen aussen neben Gleis 1 und der Abstellflaeche (Spurabstand 77,5 mm), Riemenhalter an den Enden; Portalfahrwerk wie beim Portaldrehkran, Laufraeder MF105ZZ auf M5-Schrauben (Bund innen an der Schiene).
+- Portalstuetzen A und B auf die Fussplatten; Traeger oben auflegen, Endtraeger dazwischen, Laufschienen unten innen, Zahnstangenleiste und Zahnstange an Traeger 1 (Zaehne nach unten). Maschinenhaus mit Boden oben auf die Bruecke.
+- Katze: Seitenwaende mit je zwei MF105ZZ auf M5-Schrauben, Fahrmotor 28BYJ-48 an Seitenwand 1, Ritzel auf die Welle; Deck einsetzen, Hubwerk (Lagerwangen, Trommel auf 3-mm-Achse, Zahnrad, 28BYJ-48 mit Ritzel) auf das Deck, Kabine darunter. Katze von der Seite auf die Laufschienen setzen, Ritzel greift in die Zahnstange.
 - Spreader mit Haftmagnet an zwei Hubseilen; in jeden Container eine Stahl-Unterlegscheibe M4 in die Dachmitte kleben.
 
 ## Bahnuebergang
