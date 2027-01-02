@@ -8489,6 +8489,8 @@ if __name__ == "__main__":
     ap.add_argument("--ohne-nut", action="store_true", help="Karton: keine Nut auf der Rueckseite")
     ap.add_argument("--ordner", default=None)
     ap.add_argument("--png", action="store_true", help="3D-Ansicht auch als PNG")
+    ap.add_argument("--ohne-gravur", action="store_true",
+                    help="nur Schnitte, keine Gravuren/Flaechen (zum Bekleben mit den Druckvorlagen)")
     ap.add_argument("--biegung", choices=("schlitze", "rillen"), default="schlitze",
                     help="Biegeteile: Living-Hinge-Schlitze (Sperrholz) oder Gravurrillen (Finnkarton)")
     a = ap.parse_args()
@@ -8499,9 +8501,11 @@ if __name__ == "__main__":
     h0lib.PLATTE = tuple(float(v) for v in (a.platte or "400x380").lower().split("x"))
     h0lib.BIEGUNG = "rillen" if a.karton else a.biegung
     if a.falz == "ritzen": h0lib.FALZ_STEG = 0.0
+    h0lib.OHNE_GRAVUR = a.ohne_gravur
     globals().update(T=h0lib.T)
     ordner = a.ordner or (f"ausgabe_karton_{a.t:g}mm" if a.karton else
-                          f"ausgabe_{a.t:g}mm" + ("_finnkarton" if a.biegung == "rillen" else ""))
+                          f"ausgabe_{a.t:g}mm" + ("_finnkarton" if a.biegung == "rillen" else "")
+                          + ("_ohne_gravur" if a.ohne_gravur else ""))
     if a.karton:
         h0lib.SPERRHOLZ_PLATTEN = False; h0lib.GERADE_KANTEN = True
         import faltnetz, json
@@ -8517,7 +8521,7 @@ if __name__ == "__main__":
             sicht = [q for q in teile if not (q.name.startswith("Antrieb - ") or "Koenigszapfen" in q.name)]
         elif name in UNTER_ANLAGE:
             sicht = [q for q in teile if not any(w in q.name for w in UNTER_ANLAGE[name])]
-        h03d.ansichten(name.replace("_", " "), sicht, base + ".pdf", base + ".png" if a.png else None, h0lib.PLATTE,
+        if not a.ohne_gravur: h03d.ansichten(name.replace("_", " "), sicht, base + ".pdf", base + ".png" if a.png else None, h0lib.PLATTE,
                        f"Massstab 1:{h0lib.M:g}  -  Material {h0lib.T:g} mm" + ("  -  Karton-Faltsatz" if a.karton else ""))
         if a.karton:
             teile, st = faltnetz.netz_teile(name, teile, nut=not a.ohne_nut)

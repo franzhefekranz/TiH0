@@ -508,6 +508,7 @@ def fachwerk_loecher(breite, hoehe, rand=2.2, feld=14.0, stab=1.4):
     return f
 
 # ---------------- Biegeholz (Living Hinge) ----------------
+OHNE_GRAVUR = False    # True = Lasersatz nur mit Schnitten (zum Bekleben); Biegerillen fuer Finnkarton bleiben
 BIEGUNG = "schlitze"   # "rillen" = Kerbbiegung fuer Finnkarton: Gravurrillen statt Durchbruechen
 
 def biege_rechteck(name, breite, hoehe, laenge=16.0, luecke=3.0, abstand=1.1, rand=2.0):
@@ -763,7 +764,7 @@ def _export(modell, teile, ordner, suffix=""):
             for g in getattr(t, "nut", []):                       # Nuten fuer die Rueckseite (gespiegelt)
                 for ring in rings(g):
                     tnut.append([(W - (x + dx), y + oy) for x, y in ring])
-            for l in t.engrave:
+            for l in ([] if OHNE_GRAVUR and not getattr(t, "innen_rillen", False) else t.engrave):
                 ziel, lay = (fla, "FLAECHE") if isinstance(l, FL) else (eng, "ENGRAVE")
                 ziel.append("M" + " L".join(sv(p) for p in l))
                 msp.add_lwpolyline([(x + dx, y + oy) for x, y in l], dxfattribs={"layer": lay})

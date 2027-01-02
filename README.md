@@ -78,6 +78,11 @@ bekommen Klebelaschen. Standard-Plattengröße 400 × 380 mm (Wabentisch des Alg
 an Faltkanten geteilt. Wie gut das je Modell geht und welche Platte für ungeteilte Netze nötig wäre:
 [`docs/Faltnetze_Untersuchung.md`](docs/Faltnetze_Untersuchung.md).
 
+**Lasersatz ohne Gravuren (zum Bekleben):** `python3 generator/h0_modelle.py --ohne-gravur [--t 3]` schreibt nach
+`ausgabe_<t>mm_ohne_gravur/` dieselben Teile und Platten, aber nur mit Schnittlinien – keine Fugen, Ziegel, Bretter
+und keine Fachwerkflächen. Das spart viel Laserzeit, wenn die Teile ohnehin mit den farbigen Druckvorlagen beklebt
+werden. Im Release als `TiH0_Lasersatz_1.5mm_ohne_Gravur.zip` / `TiH0_Lasersatz_3mm_ohne_Gravur.zip`.
+
 **Farbige Druckvorlagen zum Bekleben (A4):** `python3 werkzeuge/druckvorlagen.py [Modell …]` schreibt je Modell
 `ausgabe_druck_1.5mm/<Modell>_Druckvorlage_A4.pdf` (Release-Paket `TiH0_Druckvorlagen_A4.zip`). Jede sichtbare Fläche
 (Wände, Giebel, Dächer, Tore, Fensterrahmen …) wird maßgenau im Maßstab 1:1 als farbiger Aufkleber gezeichnet:

@@ -11,7 +11,7 @@
   python3 alles_erzeugen.py --ohne-druck    # ohne die farbigen Druckvorlagen zum Bekleben (A4)
   python3 alles_erzeugen.py --ohne-ritzen   # Karton-Faltsatz nur mit Perforation, ohne geritzte Variante
 
-Ergebnis: ausgabe_1.5mm/, ausgabe_3mm/, ausgabe_karton_1.5mm/ (Faltkanten perforiert),
+Ergebnis: ausgabe_1.5mm/, ausgabe_3mm/, ausgabe_1.5mm_ohne_gravur/, ausgabe_3mm_ohne_gravur/ (nur Schnitte), ausgabe_karton_1.5mm/ (Faltkanten perforiert),
           ausgabe_karton_1.5mm_geritzt/ (Faltkanten als durchgehende Ritzlinie), ausgabe_druck_1.5mm/
           (farbige Druckvorlagen zum Bekleben, A4, natur und bunt), freecad_makros/,
           docs/Drehscheibe_Schaltplan_Stueckliste.pdf
@@ -44,6 +44,7 @@ def main():
     a.add_argument("--ohne-karton", action="store_true", help="Karton-Faltsatz (Faltnetze, 1,5 mm) nicht erzeugen")
     a.add_argument("--ohne-druck", action="store_true", help="farbige Druckvorlagen zum Bekleben (A4) nicht erzeugen")
     a.add_argument("--ohne-ritzen", action="store_true", help="Karton-Faltsatz nicht zusaetzlich mit Ritzlinien erzeugen")
+    a.add_argument("--nur-mit-gravur", action="store_true", help="den Lasersatz ohne Gravuren (zum Bekleben) nicht erzeugen")
     a = a.parse_args()
     staerken = a.t or [1.5, 3.0]
     for t in staerken:
@@ -54,6 +55,8 @@ def main():
         if not a.modelle or "Schiebebuehne" in a.modelle: lauf("detail/schiebebuehne_detail.py", f"{t:g}")
         fd = [m for m in ("Drehkran", "Klappbruecke", "Lokschuppen_Tore", "Kettenkarussell") if not a.modelle or m in a.modelle]
         if fd: lauf("detail/funktion_detail.py", f"{t:g}", *fd)
+        if not a.nur_mit_gravur:                # gleiche Teile, nur Schnitte: zum Bekleben mit den Druckvorlagen
+            lauf("generator/h0_modelle.py", "--t", f"{t:g}", "--ohne-gravur", *a.modelle)
         if a.step: lauf("werkzeuge/step_export.py", "--t", f"{t:g}", *a.modelle)
         if a.stl: lauf("werkzeuge/stl_export.py", "--t", f"{t:g}", *a.modelle)
     if not a.ohne_karton:                       # dritte Kategorie: Karton-Faltsatz
@@ -75,6 +78,10 @@ def main():
         ordner = os.path.join(HIER, f"ausgabe_{t:g}mm")
         dateien = [f for f in glob.glob(os.path.join(ordner, "**", "*"), recursive=True) if os.path.isfile(f) and not f.endswith((".png", ".step"))]
         zippe(os.path.join(dist, f"TiH0_Lasersatz_{t:g}mm.zip"), dateien + doku)
+        og = os.path.join(HIER, f"ausgabe_{t:g}mm_ohne_gravur")
+        if os.path.isdir(og):
+            dateien = [f for f in glob.glob(os.path.join(og, "**", "*"), recursive=True) if os.path.isfile(f)]
+            zippe(os.path.join(dist, f"TiH0_Lasersatz_{t:g}mm_ohne_Gravur.zip"), dateien + doku)
         step = sorted(glob.glob(os.path.join(ordner, "*", "*.step")))
         if step: zippe(os.path.join(dist, f"TiH0_STEP_{t:g}mm.zip"), step + doku)
         stl = sorted(f for f in glob.glob(os.path.join(HIER, f"ausgabe_stl_{t:g}mm", "**", "*"), recursive=True) if os.path.isfile(f))
