@@ -153,6 +153,7 @@ class Aufkleber:
         self.schild = schild_fuer(modell, q.name)
         m = CONTAINER_TEIL.search(q.name)
         self.container = int(m.group(1)) if m else None
+        self.marken = list(getattr(q, "marken", []))     # Klebemarken fuer Fenster, Schilder ...
         self.ringe_eng = [Polygon(l) for l in q.engrave if len(l) > 3 and tuple(l[0]) == tuple(l[-1])]
         outer = getattr(q, "outer0", q.outer)
         holes = getattr(q, "holes0", q.holes)
@@ -308,6 +309,14 @@ def zeichne(ctx, a, dx, dy, drehen, clip=None, label=None, bunt=False):
             ctx.move_to(*pts[0])
             for pt in pts[1:]: ctx.line_to(*pt)
         ctx.stroke()
+    if a.marken:                                         # Klebemarken: wo Fensterrahmen, Schilder ... hinkommen
+        ctx.set_source_rgba(0, 0, 0, 0.45); ctx.set_line_width(0.1); ctx.set_dash([0.5, 0.5])
+        for l in a.marken:
+            if len(l) < 2: continue
+            pts = [tf(*c) for c in l]
+            ctx.move_to(*pts[0])
+            for pt in pts[1:]: ctx.line_to(*pt)
+        ctx.stroke(); ctx.set_dash([])
     # Schilder, Schriftzuege, Container-Beschriftung im Teil-Koordinatensystem
     if a.schild or a.container is not None:
         ctx.save()
@@ -604,7 +613,7 @@ def _pdf(name, t, ordner, auf, bunt):
         ctx.set_font_size(2.4); ctx.set_source_rgb(0.35, 0.35, 0.35)
         ctx.move_to(RAND, RAND + 6.5)
         ctx.show_text(f"Massstab 1:1 fuer {t:g} mm Material - mit 100 % drucken (nicht anpassen). "
-                      f"Gestrichelt: Oeffnungen ausschneiden. Seite {nr}/{len(seiten)}")
+                      f"Gestrichelt: Oeffnungen ausschneiden, fein grau: Klebemarken. Seite {nr}/{len(seiten)}")
         # 50-mm-Messlinie
         ctx.set_line_width(0.3); ctx.set_source_rgb(0, 0, 0)
         xm = A4[0] - RAND - 50

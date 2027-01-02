@@ -65,6 +65,10 @@ FARBIGE DRUCKVORLAGEN ZUM BEKLEBEN (Ordner ausgabe_druck_1.5mm, Paket TiH0_Druck
   - Passender Lasersatz ohne Gravuren: Ordner ausgabe_1.5mm_ohne_gravur bzw. Paket
     TiH0_Lasersatz_1.5mm_ohne_Gravur.zip (3 mm ebenso). Gleiche Teile und Platten, nur Schnitte,
     dadurch viel kuerzere Laserzeit. Selbst erzeugen: h0_modelle.py --ohne-gravur [--t 3].
+    Einzige Gravur: Klebemarken auf den Waenden (Ebene ENGRAVE, als Linie mit wenig Leistung),
+    zeigen, wo Fensterrahmen, Schilder, Markisen, Vordaecher aufgeklebt werden. Auf den Druck-
+    vorlagen sind dieselben Marken fein grau gestrichelt. Tueren sitzen in der Tueroeffnung
+    und brauchen keine Marke.
   - Zwei Varianten je Modell: ..._A4.pdf (heller Putz) und ..._A4_bunt.pdf (farbig verputzt,
     weisse Fensterfaschen, dunkler Sockel, farbige Tueren). Beide mit beschrifteten Schildern,
     Markisen, Reklame (Laeden, Gasthaus, Supermarkt, Tankstelle, Kino, Hotel) und Containern.

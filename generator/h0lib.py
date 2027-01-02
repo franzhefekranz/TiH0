@@ -764,7 +764,8 @@ def _export(modell, teile, ordner, suffix=""):
             for g in getattr(t, "nut", []):                       # Nuten fuer die Rueckseite (gespiegelt)
                 for ring in rings(g):
                     tnut.append([(W - (x + dx), y + oy) for x, y in ring])
-            for l in ([] if OHNE_GRAVUR and not getattr(t, "innen_rillen", False) else t.engrave):
+            marken = [_wie(l, l) for l in getattr(t, "marken", [])] if OHNE_GRAVUR else []   # Klebemarken
+            for l in ([] if OHNE_GRAVUR and not getattr(t, "innen_rillen", False) else t.engrave) + marken:
                 ziel, lay = (fla, "FLAECHE") if isinstance(l, FL) else (eng, "ENGRAVE")
                 ziel.append("M" + " L".join(sv(p) for p in l))
                 msp.add_lwpolyline([(x + dx, y + oy) for x, y in l], dxfattribs={"layer": lay})

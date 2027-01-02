@@ -82,6 +82,9 @@ an Faltkanten geteilt. Wie gut das je Modell geht und welche Platte für ungetei
 `ausgabe_<t>mm_ohne_gravur/` dieselben Teile und Platten, aber nur mit Schnittlinien – keine Fugen, Ziegel, Bretter
 und keine Fachwerkflächen. Das spart viel Laserzeit, wenn die Teile ohnehin mit den farbigen Druckvorlagen beklebt
 werden. Im Release als `TiH0_Lasersatz_1.5mm_ohne_Gravur.zip` / `TiH0_Lasersatz_3mm_ohne_Gravur.zip`.
+Als einzige Gravur tragen die Wände **Klebemarken** (blaue Ebene ENGRAVE, nur eine Linie, mit wenig Leistung
+anritzen): den Umriss, wo Fensterrahmen, Schilder, Plakatkästen, Markisen und Vordächer hinkommen. Dieselben Marken
+sind fein grau gestrichelt auch auf den Druckvorlagen, damit man sie nach dem Bekleben noch sieht.
 
 **Farbige Druckvorlagen zum Bekleben (A4):** `python3 werkzeuge/druckvorlagen.py [Modell …]` schreibt je Modell
 `ausgabe_druck_1.5mm/<Modell>_Druckvorlage_A4.pdf` (Release-Paket `TiH0_Druckvorlagen_A4.zip`). Jede sichtbare Fläche

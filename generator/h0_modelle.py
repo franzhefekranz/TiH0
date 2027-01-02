@@ -8468,6 +8468,8 @@ def aufbauen(name, zinken_an=True):
     if name in ACHSEN: ACHSEN[name](teile)
     import zinken
     for q in teile: q.outer0, q.holes0 = q.outer, list(q.holes)      # Umriss ohne Zinken (Druckvorlagen)
+    import klebemarken
+    klebemarken.berechne(teile)                                      # wo Fenster, Tueren, Schilder auf die Wand kommen
     zinken.ueberstaende_kappen(teile)
     zinken.ueberlappungen_aufloesen(teile)
     if zinken_an:
