@@ -86,6 +86,13 @@ Fingerzinken sind weggelassen, gestrichelte Linien markieren die Fensteröffnung
 werden in Streifen mit 5 mm Überlappung geteilt. **Mit 100 % drucken** (nicht „an Seite anpassen“, mit dem 50-mm-Maßstab
 nachmessen), am besten auf selbstklebendes Etikettenpapier oder normales Papier mit Sprühkleber/Bastelkleber.
 Die Vorlagen sind für 1,5 mm Material bemaßt; für 3 mm: `--t 3`.
+Es gibt je Modell zwei Varianten: `…_Druckvorlage_A4.pdf` (Putz hell, wie gebaut) und `…_Druckvorlage_A4_bunt.pdf`
+(farbig verputzte Fassaden je Gebäude, weiße Fensterfaschen, dunkler Sockel, farbige Türen, wechselnde Dach-, Klinker-
+und Fachwerkfarben, bei Fachwerkhäusern farbiges Erdgeschoss). In beiden sind Schilder und Reklame beschriftet:
+Läden (Dorfladen, Bäckerei, Metzgerei, Kolonialwaren) mit gestreiften Markisen, Gasthaus „Zur Linde“ mit Wirtshausschild und
+Schriftzug, Supermarkt „Frischmarkt“ mit Pylon und Fassadenschriftzug, Tankstelle mit Vordachblende, Logo, Zapfsäulen,
+Shop und Werkstatt, Kino „Lichtspiele“ mit Plakaten, Hotel, Post, Container in Reedereifarben mit Namen, Nummer und Türen.
+Alle Namen und Logos sind frei erfunden. Nur eine Variante: `--variante natur` oder `--variante bunt`.
 
 **Kollisionsprüfung:** `python3 werkzeuge/kollision.py [Modell …] [--t 3]` baut alle Teile als Volumenkörper (OpenCascade) und meldet Teile, die sich in der Einbaulage durchdringen. Beim Erzeugen werden Dachüberstände an Anbauten automatisch gekappt und Platten, die sich an Ecken überlappen, stumpf gestoßen (danach setzt der Generator Zinken/Zapfen).
 

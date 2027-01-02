@@ -50,6 +50,10 @@ FARBIGE DRUCKVORLAGEN ZUM BEKLEBEN (Ordner ausgabe_druck_1.5mm, Paket TiH0_Druck
     verleimen, dann bekleben; Kanten ggf. mit Farbe nachziehen.
   - Teile groesser als A4 sind in Streifen mit 5 mm Ueberlappung geteilt.
   - Tintenstrahldrucke mit Klarlack (matt) gegen Feuchtigkeit und Ausbleichen schuetzen.
+  - Zwei Varianten je Modell: ..._A4.pdf (heller Putz) und ..._A4_bunt.pdf (farbig verputzt,
+    weisse Fensterfaschen, dunkler Sockel, farbige Tueren). Beide mit beschrifteten Schildern,
+    Markisen, Reklame (Laeden, Gasthaus, Supermarkt, Tankstelle, Kino, Hotel) und Containern.
+    Schriftzuege auf der Fassade sitzen auf der Wand mit der Tuer. Namen frei erfunden.
 
 KARTON-FALTSATZ (dritte Kategorie, Ordner ausgabe_karton_1.5mm)
   Erzeugen: python3 generator/h0_modelle.py --karton   (Platte 400 x 380 mm)

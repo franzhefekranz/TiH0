@@ -12,7 +12,7 @@
 
 Ergebnis: ausgabe_1.5mm/, ausgabe_3mm/, ausgabe_karton_1.5mm/ (Faltkanten perforiert),
           ausgabe_karton_1.5mm_geritzt/ (Faltkanten als durchgehende Ritzlinie), ausgabe_druck_1.5mm/
-          (farbige Druckvorlagen zum Bekleben, A4), freecad_makros/,
+          (farbige Druckvorlagen zum Bekleben, A4, natur und bunt), freecad_makros/,
           docs/Drehscheibe_Schaltplan_Stueckliste.pdf
           und mit --paket: dist/TiH0_Lasersatz_1.5mm.zip, dist/TiH0_Lasersatz_3mm.zip,
           dist/TiH0_Karton_Faltsatz_1.5mm.zip, dist/TiH0_Karton_Faltsatz_1.5mm_geritzt.zip,
