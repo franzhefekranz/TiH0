@@ -184,8 +184,8 @@ Modelle
                               gesteckt, Blattwerk graviert
   Windrad                     Klassisches Gittermast-Windrad, Nabe 15 m, Rotor 10 m, Windfahne
                               (eine moderne Anlage waere in H0 ueber 1 m hoch)
-  Portalkran                  Spannweite 20 m, Kragarme 4 m, Fachwerk-Kranbruecke, Laufkatze,
-                              Fuehrerhaus, Haken
+  Portalkran                  Funktionsmodell: fahrbar ueber zwei Gleisen (Schienen 230 mm), A-Stuetzen,
+                              Bruecke aus 2 Blechtraegern, fahrende Katze mit Winde und Lasthebemagnet
   Container                   4 x 20 ft + 2 x 40 ft, Wellblech + Tueren graviert
   Schloss                     Hauptbau 28 x 14 m, 3 Geschosse, Portal, 4 Ecktuerme mit Helm
   Stahlwerk_Hochofen          Hochofen (Gestell, Schacht, Gicht als Biegeholz um Spanten),
@@ -237,7 +237,8 @@ Modelle
                               und Ringlokschuppen 3 Staende a 7,5 Grad (Torwaende mit Holztoren, Rueckwaende,
                               Stuetzenreihen, Dach, Rauchabzuege). Masse in DS = dict(...) an eigene
                               Drehscheibe anpassen (durchmesser, winkel, ri = Abstand Mitte - Torwand)
-  Bekohlung                   Kohlenbansen (4 Kammern, Laschen in Bodenplatte) + Saeulendrehkran mit Greifer
+  Bekohlung                   Kohlenbansen (4 Kammern) + Bekohlungskran (Funktionsmodell: drehen, heben,
+                              Greifer mit Haftmagnet) auf Kransockel, Kohlenkuebel, Gleis
   Wasserkran_Schlackegrube    2 Wasserkraene mit Steckfuss, Schlackegrube (unter dem Gleis), Schlackewagen
   Gueterschuppen              20 x 9 m Bretterschuppen auf Rampe, Schiebetore beidseitig, Vordaecher mit
                               Kopfbaendern, Dienstraum, Treppe
@@ -256,7 +257,7 @@ Modelle
   Ziegelei                    Ringofen mit Ofentueren, Schornstein 28 m, Trockenschuppen mit Lattenwaenden
   Brauerei                    Sudhaus 3-geschossig, Darrturm mit Darrhaube, Gaerkeller, Schornstein
   Hafen                       Kaimauer mit Leitern + Poller, Speicher 4-geschossig mit Ladeluken + Windenausleger,
-                              Portal-Hafenkran mit Kranhaus und Ausleger
+                              Hafenkran als Funktionsmodell (fahrbarer Portaldrehkran mit Lasthebemagnet)
   Tanklager                   3 Tanks (Biegeholz) mit Kuppeldach + Leiter, Auffangwanne, Fuellbruecke mit
                               3 Fuellarmen, Pumpenhaus. Masse TL
   Feuerwehr                   Geraetehaus mit 3 Toren, Schlauchturm mit Helm, Sirene
@@ -598,10 +599,8 @@ Achsen drehender Teile (drehteile.py, Funktionen ach_* in h0_modelle.py)
                   breiter), Scheibe dreht, Stellring aussen.
     Schrankenposten  Schrankenbaum auf 1-mm-Messingdraht, fest im Bock, Baum
                   schwenkt (Baum sitzt jetzt neben statt im Bock).
-    Hafen         Kran-Drehzapfen 3 mm fest in der Portal-Drehscheibe, Kranhaus dreht,
-                  Stellring innen ueber dem Kranhausboden.
-    Bekohlung     neue Kopfplatte auf der Kransaeule, Drehzapfen 3 mm, Kranhaus dreht
-                  (Kranhaus/Ausleger dafuer um eine Materialstaerke hoeher).
+    Hafen         (ab v1.6) Drehwerk wie Portaldrehkran: 4-mm-Messingrohr, SG90 ueber 24:24.
+    Bekohlung     (ab v1.6) Drehwerk wie Portaldrehkran auf festem Kransockel.
     Karussell     Mittelachse 3 mm fest im Sockel, Drehscheibe und Decke drehen.
     Riesenrad, Seilbahn: Achsen, Kugellager 623ZZ und Zahnraeder wie bisher.
   Die Achsen erscheinen in der 3D-Ansicht und im FreeCAD-Modell (Gruppe
@@ -811,6 +810,25 @@ Portaldrehkran (Parameter PDK) und Brueckenkran mit Drehkatze (Parameter BK)
   Stromzufuehrung: flexible Litze in Schlaufe oder Schleppkette, bei der Katze ueber die Bruecke.
   Steuerung: kranfahrt_steuerung.py (Portal: MODELL "portal", Bruecke: --bruecke),
   Magnetartikel ab 251 (fahren, Katze, schwenken, heben/senken, Ladespiel, Referenz).
+
+
+NEU: ALLE KRANE ALS FUNKTIONSMODELLE (Stand 02.01.2027)
+=======================================================
+Die bisher statischen Krane fahren, drehen, heben und greifen jetzt - mit denselben Baugruppen wie
+Portaldrehkran und Brueckenkran (Fahrwerk 28BYJ-48 mit GT2-Omega-Antrieb, Drehwerk SG90 24:24, Winde FS90R).
+  Portalkran (Parameter PK)  Schienen 230 mm aussen neben zwei Gleisen, Fahrwerk + zwei A-Stuetzen (3 mm),
+                             Bruecke 2 Blechtraeger (Unterkante 115 mm), Katze mit eigenem Fahrwerk, Winde
+                             im Windenhaus, Lasthebemagnet; Kranfuehrerhaus unter der Bruecke.
+  Hafenkran (Modell Hafen)   Portaldrehkran auf der Kaimauer (Bahn 280 mm), Lasthebemagnet; Kaiabdeckung 140 mm tief.
+                             Parameter hk_p(), HK_Y, HK_TIEFE.
+  Bekohlungskran (BEK)       Drehwerk auf festem Kransockel neben den Bansen, Greifer mit Haftmagnet,
+                             Kohlenkuebel mit M4-Scheibe, Gleis fuer die Tender.
+  Lastaufnahme (last_teile/LAST): Elektro-Haftmagnet 20 x 15 mm, 5 V (ca. 2,5 kg Haltekraft), in Ringen
+    unter einem Deckel ("magnet") oder zwischen zwei Greiferschalen ("greifer"). Hubseil = zwei verdrillte
+    Kupferlackdraehte 0,1 mm, sie fuehren den Strom. Schalten ueber ULN2003-Kanal oder Logic-Level-MOSFET
+    mit Freilaufdiode. Gegenstuecke: M4-Unterlegscheibe (Container-Dach, Kohlenkuebel).
+  Steuerung: kranfahrt_steuerung.py --modell portalkran | hafenkran | bekohlung (Pi, PCA9685 0x41,
+    Magnet an GPIO 24), Maerklin-Adressen 286 / 293 / 300, +6 = Magnet aus/an. TiRail: examples/tih0_zubehoer.json.
 
 
 NEU: SCHAUFELRADBAGGER MIT ESP32 (Stand 27.12.2026)

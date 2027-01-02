@@ -184,8 +184,25 @@ FUNKTION = {
     "Wassermuehle": ["Wasserrad auf der Welle verleimen, die Welle in den Lagerboecken frei laufen lassen."],
     "Zeche": ["Seilscheiben auf ihren Achsen frei drehbar lassen; Foerderseil aus Zwirn zum Schluss."],
     "Schrankenposten": ["Schrankenbaeume mit 1-mm-Draht drehbar lagern; Gegengewicht so ankleben, dass der Baum leicht offen steht."],
-    "Hafen": ["Hafenkran auf dem Drehzapfen drehbar lassen."],
-    "Bekohlung": ["Kranhaus auf dem Drehzapfen drehbar lassen."],
+    "Hafen": [
+        "Hafenkran = Portaldrehkran auf der Kaimauer: Kranschienen parallel auf die Kaiabdeckung, Fahrwerk (28BYJ-48, GT2-Riemen in Omega-Schlaufe, Riemen an beiden Bahnenden gespannt), Portalrahmen, Kasten mit SG90-Drehantrieb, Drehbuehne, Kranhaus mit Winde (FS90R) und Ausleger wie beim Portaldrehkran.",
+        "Lasthebemagnet: Elektro-Haftmagnet 20 x 15 mm (5 V) in die Ringe kleben, Deckel drauf, die zwei Adern durch die Deckelloecher zum Haken. Als Hubseil zwei verdrillte Kupferlackdraehte 0,1 mm (fuehren zugleich den Strom).",
+        "Steuerung: kranfahrt_steuerung.py --modell hafenkran (Fahren, Drehen, Heben, Magnet, Adressen ab 293). Stromzufuehrung zum fahrenden Kran als Litzenschlaufe.",
+    ],
+    "Bekohlung": [
+        "Bekohlungskran: Kransockel (zwei Rahmen, Kastenboden, Deck) neben den Bansen, im Kasten SG90 mit Zahnraedern 24:24 auf das 4-mm-Messingrohr; oben Drehbuehne, Kranhaus mit Winde (FS90R) und Ausleger.",
+        "Greifer: Schalen an das Joch, Elektro-Haftmagnet 20 x 15 mm (5 V) in die Ringe zwischen den Schalen; Hubseil aus zwei verdrillten Kupferlackdraehten 0,1 mm (Strom fuer den Magneten).",
+        "Kohlenkuebel: Kasten kleben, M4-Unterlegscheibe in die Mitte der Kohle (Markierung) - daran haelt der Greifermagnet. Kohle aus feinem Grus aufkleben, Scheibe frei lassen.",
+        "Steuerung: kranfahrt_steuerung.py --modell bekohlung (Drehen, Heben, Magnet, Adressen ab 300).",
+    ],
+    "Portalkran": [
+        "Kranschienen im Abstand 230 mm aussen neben zwei Gleisen (77,5 mm), Riemenhalter und Sensorblock an den Bahnenden stapeln.",
+        "Fahrwerk wie beim Portaldrehkran (28BYJ-48, GT2-Omega-Antrieb auf Seite A, Laufraeder 623ZZ), darauf die zwei A-Stuetzen (3 mm) auf die Fussplatten.",
+        "Bruecke: zwei Blechtraeger oben auf die Stuetzen, Katzschienen, Endplatten, Querverbaende; Riemenhalter der Katze auf die Endplatten.",
+        "Katze: eigenes Fahrwerk auf den Katzschienen, Deck darauf, Windensockel mit FS90R und Seiltrommel, Windenhaus ueberstuelpen. Hubseil (zwei verdrillte Kupferlackdraehte 0,1 mm) durch das Loch im Deck zum Lasthebemagneten (20 x 15 mm, 5 V).",
+        "Der Magnet haelt die Container (M4-Scheibe auf dem Dach, wie bei der Containerbruecke). Kranfuehrerhaus unter Traeger 1 neben Stuetze 1.",
+        "Steuerung: kranfahrt_steuerung.py --modell portalkran (Fahren, Katze, Heben, Magnet, Adressen ab 286). Litze zur Katze in Schlaufen ueber die Bruecke.",
+    ],
     "Karussell": ["Drehteller und Achse nur stecken; Antrieb (falls eingebaut) vor dem Dach testen."],
     "Strassenlampen": [
         "Je Lampe: Rueckwand (mit Kabelkanal) - LED-Lage(n) - Front. SMD-LED (0603 oder 0402, am besten fertig mit Kupferlackdraht) in die Tasche der LED-Lage legen, Draehte durch den Kanal nach unten fuehren.",

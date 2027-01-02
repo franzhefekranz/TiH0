@@ -1177,43 +1177,89 @@ def lay_windrad(t):
     for k in finde(t, "Nabe 2"): setze(k, lambda x, y: (hx - 2 * T, wu / 2 + x, hz + y))
     for k in finde(t, "Windfahne"): setze(k, lambda x, y: (mx + mm(2600) - 6 + x, wu / 2, hz + y))
 
+PK = dict(R=115.0, bahn=320.0, zb=115.0, Rk=18.0, pos=150.0, katze=30.0)
+# Portalkran ueber zwei Gleisen: Fahrwerk (28BYJ-48, GT2) auf Bodenschienen im Abstand 2R, zwei A-Stuetzen,
+# Bruecke aus zwei Blechtraegern (Oberkante zb + 16), Katze mit eigenem Fahrwerk, Winde (FS90R), Lasthebemagnet.
+
+def pk_mass():
+    p = PK; ta = TA(); h = fw_hoehen()
+    Sb = 2 * (p["R"] + 2.5 + ta)                 # Bruecke von Aussenkante zu Aussenkante der Stuetzen
+    zk = p["zb"] + 16.0                          # Oberkante Brueckentraeger = Unterkante Katzschiene
+    zkt = zk + h["top"]                          # Oberkante Katzfahrwerk = Unterkante Katzdeck
+    nw = max(2, int(round(4.0 / T)))             # Lagen des Windensockels
+    return dict(Sb=Sb, zk=zk, zkt=zkt, zd=zkt + ta, nw=nw, wt=2 * (p["Rk"] + T) + 8, Hl=p["zb"] - h["top"])
+
 def portalkran():
-    S, H, kr = mm(20000), mm(10000), mm(4000)
-    Lg, hg, bg = S + 2 * kr, 22.0, 18.0
-    t = [fw_traeger(f"Kranbruecke - Traeger {k}", Lg, hg) for k in (1, 2)]
-    sl = [box(x, 1, x + 8, 1 + T) for x in tab_pos(Lg)] + [box(x, bg - 1 - T, x + 8, bg - 1) for x in tab_pos(Lg)]
-    t.append(Teil("Kranbruecke - Untergurt", box(0, 0, Lg, bg), sl))
-    t.append(Teil("Kranbruecke - Obergurt", box(0, 0, Lg, bg), [], [[(0, 4), (Lg, 4)], [(0, bg - 4), (Lg, bg - 4)]]))
-    bw, tw, st = mm(8000), 26.0, 5.0
+    p = PK; m = pk_mass(); ta = TA(); t = []; Hl, wt, lf = m["Hl"], m["wt"], FW["lf"]
+    for s_ in (1, 2): t.append(Teil(f"Kranschiene {s_}", box(0, 0, p["bahn"], 4.0), [], [[(x, 0.6), (x, 3.4)] for x in frange(5, p["bahn"] - 2, 6)]))
+    t += fahrwerk("Fahrwerk", p["R"])
+    aussen = Polygon([(-lf / 2, 0), (lf / 2, 0), (wt / 2, Hl), (-wt / 2, Hl)])
+    innen = aussen.buffer(-5, join_style=2)
+    streben = [LineString([(-lf / 2 + 6, 5), (wt / 2 - 6, Hl - 5)]).buffer(1.6), LineString([(lf / 2 - 6, 5), (-wt / 2 + 6, Hl - 5)]).buffer(1.6),
+               box(-lf / 2, Hl * 0.45, lf / 2, Hl * 0.45 + 3.5)]
+    stuetze = aussen.difference(innen).union(unary_union(streben).intersection(aussen))
     for k in (1, 2):
-        g = unary_union([LineString([(-bw / 2 + st / 2, 0), (-tw / 2 + st / 2, H)]).buffer(st / 2, cap_style=2),
-                         LineString([(bw / 2 - st / 2, 0), (tw / 2 - st / 2, H)]).buffer(st / 2, cap_style=2),
-                         box(-tw / 2 - 2, H - 6, tw / 2 + 2, H), box(-bw / 2 - 4, 0, bw / 2 + 4, 6),
-                         box(-bw / 2 * 0.6, H * 0.45, bw / 2 * 0.6, H * 0.45 + 3),
-                         LineString([(-bw / 2 + 4, 6), (0, H * 0.45)]).buffer(1.2), LineString([(bw / 2 - 4, 6), (0, H * 0.45)]).buffer(1.2),
-                         LineString([(-bw / 2 * 0.55, H * 0.45 + 3), (0, H - 6)]).buffer(1.2), LineString([(bw / 2 * 0.55, H * 0.45 + 3), (0, H - 6)]).buffer(1.2)])
-        eng = [list(Point(x, 3).buffer(2.2, 24).exterior.coords) for x in (-bw / 2 + 2, -bw / 2 + 9, bw / 2 - 9, bw / 2 - 2)]
-        t.append(Teil(f"Portalstuetze {k}", g, [], eng))
-    t += gebaeude("Laufkatze", 28, 22, 12, 0, "blech", "glatt", [], [], [], [], ueberstand=0.5)
+        t.append(trag(Teil(f"Portalstuetze {k}", stuetze, [], [list(Point(x, 3).buffer(2.2, 24).exterior.coords) for x in (-lf / 2 + 6, lf / 2 - 6)])))
+    for k in (1, 2):
+        g = blechtraeger(f"Bruecke - Traeger {k}", m["Sb"], 16.0); g.outer = g.outer.intersection(box(0, 0, m["Sb"], 16.0)); t.append(g)
+        t.append(Teil(f"Bruecke - Katzschiene {k}", box(0, 0, m["Sb"] - 4, 4.0)))
+        t.append(Teil(f"Bruecke - Endplatte {k}", box(0, 0, 2 * p["Rk"] - T, 32.0)))
+        t.append(Teil(f"Bruecke - Querverband {k}", box(0, 0, 2 * p["Rk"] - T, 16.0 - 0.2)))
+    t += fahrwerk("Katzfahrwerk", p["Rk"])
+    W = p["Rk"] + 2.5 + ta
+    t.append(trag(Teil("Katze - Deck", box(-28, -FW["lf"] / 2, W, FW["lf"] / 2), [Point(2, 20).buffer(2.0, 16)],
+                       [[(x, -FW["lf"] / 2 + 2), (x, FW["lf"] / 2 - 2)] for x in frange(-26, W, 3)])))
+    for j in range(1, m["nw"] + 1): t.append(Teil(f"Winde - Sockel {j}", box(0, 0, 16, 14)))
+    for nm, r in (("Bordscheibe 1", 9.0), ("Trommel", 5.0), ("Bordscheibe 2", 9.0)):
+        t.append(Teil(f"Winde - Seiltrommel {nm}", Point(0, 0).buffer(r, 48), [Point(0, 0).buffer(1.1, 12)]))
+    t += gebaeude("Windenhaus", 36, 37, 22, 0, "blech", "blech", [], [oeffnung(8, 0, 6, 12, "tuer")], [], [], ueberstand=1.0, boden=False)
+    t += last_teile("Katze", "magnet")
     t += gebaeude("Kranfuehrerhaus", 16, 14, 16, 0, "blech", "glatt", [oeffnung(8, 5, 12, 9, "offen")], [],
                   [oeffnung(7, 5, 10, 9, "offen")], [oeffnung(7, 0, 7, 13, "offen")], ueberstand=1)
-    haken = unary_union([box(-0.8, 6, 0.8, 40), Point(0, 5).buffer(4, 24).difference(Point(0, 5).buffer(2.2, 24)).difference(box(0, 5, 5, 10)),
-                         box(-5, 36, 5, 44)])
-    t.append(Teil("Kranhaken", haken))
     return t
 
 def lay_portalkran(t):
-    S, H, kr = mm(20000), mm(10000), mm(4000); Lg, hg, bg = S + 2 * kr, 22.0, 18.0
-    z = H
-    for k in finde(t, "Kranbruecke - Untergurt"): setze(k, lambda x, y: (x, y - bg / 2, z), (0, 0, 1))
-    for k in finde(t, "Kranbruecke - Obergurt"): setze(k, lambda x, y: (x, y - bg / 2, z + T + hg), (0, 0, 1))
-    for k in finde(t, "Kranbruecke - Traeger 1"): setze(k, lambda x, y: (x, -bg / 2 + 1, z + T + y), (0, -1, 0))
-    for k in finde(t, "Kranbruecke - Traeger 2"): setze(k, lambda x, y: (Lg - x, bg / 2 - 1, z + T + y), (0, 1, 0))
-    for k, x in ((1, kr), (2, kr + S)):
-        for p in finde(t, f"Portalstuetze {k}"): setze(p, lambda a, b, x=x: (x, a, b), (-1, 0, 0) if k == 1 else (1, 0, 0))
-    platziere(gruppe(t, "Laufkatze"), Lg * 0.4, -11, z + 2 * T + hg)
-    platziere(gruppe(t, "Kranfuehrerhaus"), kr + 8, -bg / 2 - 15, z - 18)
-    for k in finde(t, "Kranhaken"): setze(k, lambda x, y: (Lg * 0.4 + 14 + x, 0, z - 50 + y))
+    p = PK; m = pk_mass(); ta = TA(); h = fw_hoehen(); R, Rk, pos, yk = p["R"], p["Rk"], p["pos"], p["katze"]
+    for s_, y in ((1, -R - 2.5), (2, R - 1.5)):
+        for q in finde(t, f"Kranschiene {s_}"): setze(q, lambda a, b, y=y: (a, y + b, 0.0), (0, 0, 1))
+    lay_fahrwerk(t, "Fahrwerk", R, 0.0, 0.0, 0.0, 0, pos, p["bahn"])
+    yo = R + 2.5 + ta                                    # Aussenflaeche der Laengstraeger = Aussenflaeche der Stuetzen
+    for k, sg in ((1, -1), (2, 1)):
+        for q in finde(t, f"Portalstuetze {k}"): setze(q, lambda a, b, sg=sg: (pos + a, sg * yo, h["top"] + b), (0, sg, 0))
+    Sb = m["Sb"]
+    for k, sx in ((1, 1), (2, -1)):
+        xg = pos + sx * (Rk + T / 2)
+        for q in finde(t, f"Bruecke - Traeger {k}"): setze(q, lambda a, b, xg=xg: (xg, -Sb / 2 + a, p["zb"] + b), (sx, 0, 0))
+        xr0 = pos + Rk - 1.5 if sx > 0 else pos - Rk - 2.5
+        for q in finde(t, f"Bruecke - Katzschiene {k}"): setze(q, lambda a, b, xr0=xr0: (xr0 + b, -Sb / 2 + 2 + a, m["zk"]), (0, 0, 1))
+    xi = pos - Rk + T / 2
+    for k, y0e in ((1, -Sb / 2 + 2), (2, Sb / 2 - 34)):
+        for q in finde(t, f"Bruecke - Endplatte {k}"): setze(q, lambda a, b, y0e=y0e: (xi + a, y0e + b, m["zk"] - T), (0, 0, 1))
+    for k, yq in ((1, -R + 40), (2, R - 40)):
+        for q in finde(t, f"Bruecke - Querverband {k}"): setze(q, lambda a, b, yq=yq: (xi + a, yq, p["zb"] + b), (0, 1, 0))
+    ya = -Sb / 2 + 10; bahn_k = Sb - 20
+    lay_fahrwerk(t, "Katzfahrwerk", Rk, pos, ya, m["zk"], 90, yk - ya, bahn_k, xs=12.0)
+    for q in finde(t, "Katze - Deck"): setze(q, lambda a, b: (pos + a, yk + b, m["zkt"]), (0, 0, 1))
+    zd, nw = m["zd"], m["nw"]
+    xs = pos + 2.0                                       # Seil: zwischen Antriebsplatte der Katze und Riemen frei
+    xd = xs - 1.5 * T                                    # erste Bordscheibe
+    for j in range(1, nw + 1):
+        for q in finde(t, f"Winde - Sockel {j}"): setze(q, lambda a, b, j=j: (xd - 18 + a, yk + 8 + b, zd + (j - 1) * T), (0, 0, 1))
+    zw = zd + nw * T + 6.2                               # Trommelachse (Abtrieb FS90R)
+    t += quader3d("Winde - Servo FS90R", xd - 23.0, yk + 8.8, zd + nw * T, 22.7, 12.4, 12.4, "fenster")
+    for i, nm in enumerate(("Bordscheibe 1", "Trommel", "Bordscheibe 2")):
+        for q in finde(t, f"Winde - Seiltrommel {nm}"): setze(q, lambda u, v, i=i: (xd + i * T, yk + 15 + u, zw + v), (1, 0, 0))
+    platziere(gruppe(t, "Windenhaus"), pos - 28, yk - 11, zd)
+    zl = p["zb"] - 40.0                                   # Oberkante Lasthebemagnet (gezeichnete Stellung)
+    t.append(seil("Katze Hubseil", (xs, yk + 20, zl), (xs, yk + 20, zw)))
+    lay_last(t, "Katze", lambda x, y, z: (x, y, z), lambda x, y, z: (x, y, z), xs, yk + 20, zl)
+    platziere(gruppe(t, "Kranfuehrerhaus"), pos + Rk - 8, -Sb / 2 + T + 6, p["zb"] - 17.0 - 2 * T)
+    for y in (-38.75, 38.75): gleis3d(t, f"Gleis {y:+.0f}", [(-30, y, 0, 1), (p["bahn"] + 30, y, 0, 1)])
+
+def ach_portalkran(t):
+    p = PK; m = pk_mass(); ya = -m["Sb"] / 2 + 10
+    ach_fahrwerk(t, "Fahrwerk", p["R"], 0.0, 0.0, 0.0, 0, p["pos"])
+    ach_fahrwerk(t, "Katzfahrwerk", p["Rk"], p["pos"], ya, m["zk"], 90, p["katze"] - ya)
 
 CONTAINER = [(1, 20), (2, 20), (3, 20), (4, 20), (5, 40), (6, 40)]
 
@@ -2456,6 +2502,8 @@ def lay_drehscheibe_rls(t):
             q.pose = (lambda f: lambda x, y: (lambda P: (P[0], P[1], P[2] + ze))(f(x, y)))(q.pose)
 
 # ---------- Bekohlung ----------
+BEK = dict(cx=230.0, cy=21.0, z0=72.0, Sp=100.0, lw=18.0, drehung=180.0)   # Bekohlungskran (Drehachse, Deck, Sockel)
+
 def bekohlung():
     t = []
     L, D, h = 200.0, 42.0, 26.0
@@ -2471,13 +2519,15 @@ def bekohlung():
     for i in range(nb + 1):
         g = unary_union([Polygon([(0, 0), (D - 4 - T, 0), (D - 4 - T, h), (10, h * 0.55), (0, h * 0.55)]), box(6, -T, 14, 0.01), box(D - 22, -T, D - 14, 0.01)])
         t.append(Teil(f"Bansen - Trennwand {i+1}", g, [], textur(g, "beton")))
-    t += turm("Kran Saeule", 12, 9, 62, "glatt", fachwerk_konisch(rand=1.6, feld=10, stab=1.2))
-    t.append(Teil("Kran Saeule - Kopfplatte", box(0, 0, 13, 13)))
-    t += gebaeude("Kranhaus", 20, 15, 14, 15, "blech", "trapez", [oeffnung(10, 6, 12, 6, "offen")], [], [oeffnung(7.5, 0, 6, 12, "offen")], [], ueberstand=1)
-    t.append(fw_traeger("Kran Ausleger", 95, 9, gurt=1.6, stab=1.2, end=2))
-    t[-1].outer = box(0, 0, 95, 9)
-    t.append(Teil("Kran Gegengewicht", box(0, 0, 14, 10), [], [[(1, 5), (13, 5)]]))
-    t.append(Teil("Kran Greifer", unary_union([box(-0.6, 10, 0.6, 30), Polygon([(-6, 0), (6, 0), (4, 10), (-4, 10)])]), [], [[(0, 1), (0, 9)]]))
+    # Bekohlungskran: Drehwerk (SG90) mit Winde (FS90R) auf einem festen Kransockel, Greifer mit Haftmagnet
+    p = BEK; ta = TA(); hk = dw_hoehen(p["z0"])["kasten"]
+    t += portal_kasten("Kransockel ", p["Sp"], p["z0"] - ta, hk, p["lw"], pdk_W())
+    t += drehwerk("Kran", "greifer")
+    t += gebaeude("Kohlenkuebel", 18, 14, 9, 0, "blech", "glatt", [], [], [], [], ueberstand=0.5)
+    for q in t:                                           # Stahlscheibe M4 fuer den Haftmagneten in die Mitte der Kohle
+        if q.name == "Kohlenkuebel - Dach":
+            x0, y0, x1, y1 = q.outer.bounds; c = Point((x0 + x1) / 2, (y0 + y1) / 2)
+            q.engrave = textur(q.outer, "naturstein") + [list(c.buffer(4.5, 24).exterior.coords)]
     return t
 
 def lay_bekohlung(t):
@@ -2488,15 +2538,11 @@ def lay_bekohlung(t):
     for i, x in enumerate(xs):
         xx = min(max(x - T / 2, 2), L - 2 - T)
         for q in finde(t, f"Bansen - Trennwand {i+1}"): setze(q, lambda a, b, xx=xx: (xx, a, T + b))
-    cx, cy = L + 25, D / 2
-    platziere(gruppe(t, "Kran Saeule"), cx - 6, cy - 6, 0)
-    for q in finde(t, "Kran Saeule - Kopfplatte"): setze(q, lambda x, y: (cx - 6.5 + x, cy - 6.5 + y, 62.0), (0, 0, 1))
-    platziere(gruppe(t, "Kranhaus"), cx - 10, cy - 7.5, 62 + T)
-    ang = math.radians(25)
-    for q in finde(t, "Kran Ausleger"): setze(q, lambda x, y: (cx - 5 - x * math.cos(ang), cy, 66 + T + x * math.sin(ang) + y))
-    for q in finde(t, "Kran Gegengewicht"): setze(q, lambda x, y: (cx + 10 + x, cy, 64 + T + y))
-    xg = cx - 5 - 95 * math.cos(ang)
-    for q in finde(t, "Kran Greifer"): setze(q, lambda x, y: (xg + x, cy, 66 + T + 95 * math.sin(ang) - 45 + y))
+    p = BEK; ta = TA(); hk = dw_hoehen(p["z0"])["kasten"]
+    lay_portal_kasten(t, "Kransockel ", p["Sp"], pdk_W(), p["cx"], p["cy"], 0.0, p["z0"], hk)
+    lay_drehwerk(t, "Kran", p["cx"], p["cy"], p["z0"], p["drehung"])
+    platziere(gruppe(t, "Kohlenkuebel"), L * 7 / 8 - 9, 8, T)      # im vierten Bansen
+    gleis3d(t, "Gleis am Bekohlungskran", [(120.0, 110.0, 0, 1), (340.0, 110.0, 0, 1)])
 
 # ---------- Wasserkran + Schlackegrube ----------
 def wasserkran(nr):
@@ -2934,6 +2980,11 @@ def lay_brauerei(t):
     platziere(gruppe(t, "Brauerei Schornstein"), -40, B / 2, 0)
 
 # ---------- Hafen: Kaimauer, Speicher, Hafenkran ----------
+def hk_p():                                             # Hafenkran: Portaldrehkran auf der Kaimauer
+    return dict(PDK, bahn=280.0, pos=190.0, drehung=-70.0)
+HK_Y = 68.0                                             # Mitte zwischen den Kranschienen (Kaikante y = 0)
+HK_TIEFE = 140.0                                        # Tiefe der Kaiabdeckung
+
 def hafen():
     t = []
     Lk, hk = 300.0, 30.0
@@ -2942,7 +2993,7 @@ def hafen():
     for x in frange(40, Lk - 20, 80):
         eng += [[(x, 2), (x, hk - 4)], [(x + 4, 2), (x + 4, hk - 4)]] + [[(x, y), (x + 4, y)] for y in frange(4, hk - 4, 3)]
     t.append(Teil("Kaimauer - Front", g, [], eng))
-    t.append(Teil("Kaimauer - Abdeckung", box(0, 0, Lk, 60), [], [[(0, 4), (Lk, 4)]] + [[(x, 4), (x, 60)] for x in frange(20, Lk, 20)]))
+    t.append(Teil("Kaimauer - Abdeckung", box(0, 0, Lk, HK_TIEFE), [], [[(0, 4), (Lk, 4)]] + [[(x, 4), (x, HK_TIEFE)] for x in frange(20, Lk, 20)]))
     for k in range(1, 4):
         t.append(Teil(f"Kaimauer - Rippe {k}", box(0, 0, 56, hk - T)))
     for k in range(1, 6):
@@ -2957,16 +3008,7 @@ def hafen():
                   [oeffnung(B * q, y, mm(1200), mm(1800), bogen=True, cols=2, rows=3) for y in ys for q in (.3, .7)],
                   ueberstand=3, sockel=mm(900), linien=(mm(4300), mm(8100), mm(11900)))
     t.append(Teil("Speicher - Windenausleger", unary_union([box(0, 0, 24, 2.2), LineString([(0, -10), (20, 1)]).buffer(0.8), box(0, -11, 2, 2.2)])))
-    S, Hk = mm(10000), mm(9000)
-    for k in (1, 2):
-        g = unary_union([LineString([(-S / 2, 0), (-8, Hk)]).buffer(2.2, cap_style=2), LineString([(S / 2, 0), (8, Hk)]).buffer(2.2, cap_style=2),
-                         box(-S / 2 - 3, 0, S / 2 + 3, 4), box(-12, Hk - 4, 12, Hk), box(-S / 3, Hk * .45, S / 3, Hk * .45 + 2.5)])
-        t.append(Teil(f"Hafenkran - Portal {k}", g, [], [list(Point(x, 2).buffer(1.6, 16).exterior.coords) for x in (-S / 2 + 2, -S / 2 + 7, S / 2 - 7, S / 2 - 2)]))
-    t.append(Teil("Hafenkran - Drehscheibe", Point(0, 0).buffer(13, 48)))
-    t += gebaeude("Kranhaus", 26, 16, 16, 20, "blech", "trapez", [oeffnung(13, 6, 18, 7, cols=3, rows=1)], [], [oeffnung(8, 0, 6, 13, "offen")],
-                  [oeffnung(8, 6, 10, 7, "offen")], ueberstand=1)
-    t.append(fw_traeger("Hafenkran - Ausleger", 130, 10, gurt=1.6, stab=1.2, end=2)); t[-1].outer = box(0, 0, 130, 10)
-    t.append(Teil("Hafenkran - Haken", unary_union([box(-0.7, 5, 0.7, 26), Point(0, 4).buffer(3.2, 20).difference(Point(0, 4).buffer(1.6, 20)).difference(box(0, 4, 4, 8))])))
+    t += portaldrehkran(hk_p(), "Hafenkran ", last="magnet")   # fahrbarer Portaldrehkran mit Lasthebemagnet
     return t
 
 def lay_hafen(t):
@@ -2977,17 +3019,10 @@ def lay_hafen(t):
         xk = 30 + (k - 1) * 60
         for i, z in ((1, 0), (2, T), (3, 2 * T)):
             for q in finde(t, f"Poller {k} Scheibe {i}"): setze(q, lambda x, y, xk=xk, z=z: (xk + x, 5 + y, T + z), (0, 0, 1))
-    ys = 30 + mm(10000) / 2 + 8                           # Speicher hinter dem Kranportal
+    ys = HK_Y + PDK["R"] + 2.5 + TA() + 12                 # Speicher hinter dem Kranportal
     platziere(gruppe(t, "Speicher"), 40, ys, T)
     for q in finde(t, "Speicher - Windenausleger"): setze(q, lambda x, y: (40 + mm(11000), ys - x, T + mm(15500) + y))
-    S, Hk = mm(10000), mm(9000); kx = 230
-    for k, x in ((1, kx - 12), (2, kx + 12)):
-        for q in finde(t, f"Hafenkran - Portal {k}"): setze(q, lambda a, b, x=x: (x, 30 + a, T + b))
-    for q in finde(t, "Hafenkran - Drehscheibe"): setze(q, lambda x, y: (kx + x, 30 + y, T + Hk), (0, 0, 1))
-    platziere(gruppe(t, "Kranhaus"), kx - 13, 22, T + Hk + T)
-    ang = math.radians(35)
-    for q in finde(t, "Hafenkran - Ausleger"): setze(q, lambda x, y: (kx, 30 - 8 - x * math.cos(ang), T + Hk + 8 + x * math.sin(ang) + y))
-    for q in finde(t, "Hafenkran - Haken"): setze(q, lambda x, y: (kx + x, 30 - 8 - 130 * math.cos(ang), T + Hk + 8 + 130 * math.sin(ang) - 60 + y))
+    lay_portaldrehkran(t, hk_p(), "Hafenkran ", 10.0, HK_Y, T)
 
 # ---------- Tanklager ----------
 TL = dict(r=mm(4500), h=mm(8000), anzahl=3)
@@ -6798,7 +6833,42 @@ def ach_fahrwerk(t, name, R, x0, y0, z0, rich, pos, mf105=False):
     for s in (-1, 1):
         drehteile.achse(t, f"{name} Umlenkrolle M3", P(pos + s * p["s_om"], yd + ta + 0.5, h["zi"]), V(0, -1, 0), ta + 7.0, 3.0, melden=False)
 
-def drehwerk(name):
+# ---------- Lastaufnahme: Elektro-Haftmagnet 20 x 15 mm (5 V), wahlweise in einem Greifer ----------
+LAST = dict(rm=10.0, hm=15.0, ra=11.5, gy=11.5)        # Magnet-Radius/-Hoehe, Ring aussen, Greifer-Seitenabstand innen
+
+def last_teile(name, art):
+    """art = "magnet" (Lasthebemagnet) oder "greifer" (Kohlengreifer mit Magnet innen)."""
+    p = LAST; t = []; n = math.ceil(p["hm"] / T)
+    if art == "greifer":
+        g = Polygon([(-7, 22), (7, 22), (13.5, 10), (14, 5), (12, 0), (-12, 0), (-14, 5), (-13.5, 10)])
+        for k in (1, 2): t.append(Teil(f"{name} - Greifer Schale {k}", g, [], [[(0, 1), (0, 21)], [(-12, 1), (12, 1)]]))
+        t.append(Teil(f"{name} - Greifer Joch", box(-7, -p["gy"] - T, 7, p["gy"] + T), [Point(0, 0).buffer(0.8, 12)]))
+    else:
+        t.append(Teil(f"{name} - Lastmagnet Deckel", Point(0, 0).buffer(p["ra"], 48), [Point(s_ * 1.5, 0).buffer(0.6, 12) for s_ in (-1, 1)]))
+    for j in range(1, n + 1):
+        t.append(Teil(f"{name} - Lastmagnet Ring {j}", Point(0, 0).buffer(p["ra"] if art != "greifer" else 11.0, 48),
+                      [Point(0, 0).buffer(p["rm"] + 0.2, 48)]))
+    return t
+
+def lay_last(t, name, P, V, cx, cy, ztop):
+    """Lastaufnahme unter dem Haken: P/V = lokales Kransystem -> Welt, (cx, cy) Seilachse, ztop = Oberkante."""
+    p = LAST; n = math.ceil(p["hm"] / T)
+    schale = finde(t, f"{name} - Greifer Schale 1")
+    if schale:
+        zb = ztop - T - 22.0
+        for q in finde(t, f"{name} - Greifer Joch"): setze(q, lambda a, b: P(cx + a, cy + b, ztop - T), V(0, 0, 1))
+        for k, sg in ((1, -1), (2, 1)):
+            for q in finde(t, f"{name} - Greifer Schale {k}"):
+                setze(q, lambda a, b, sg=sg: P(cx + a, cy + sg * (p["gy"] + T), zb + b), V(0, sg, 0))
+    else:
+        zb = ztop - T - n * T
+        for q in finde(t, f"{name} - Lastmagnet Deckel"): setze(q, lambda a, b: P(cx + a, cy + b, ztop - T), V(0, 0, 1))
+    if not schale and not finde(t, f"{name} - Lastmagnet Deckel"): return
+    for j in range(1, n + 1):
+        for q in finde(t, f"{name} - Lastmagnet Ring {j}"): setze(q, lambda a, b, j=j: P(cx + a, cy + b, zb + (j - 1) * T), V(0, 0, 1))
+    t += drehteile.stab3d(f"{name} - Elektromagnet 20x15", P(cx, cy, zb + 0.2), P(cx, cy, zb + 0.2 + p["hm"]), p["rm"])
+
+def drehwerk(name, last=None):
     """Drehwerk auf einem Kasten: unter dem Deck Zahnraeder + SG90, oben Drehbuehne, Kranhaus mit Winde (FS90R), Ausleger."""
     t = []; ta = TA(); L, b = 120.0, 8.0
     t.append(Teil(f"{name} - Anlaufscheibe", Point(0, 0).buffer(5, 32)))
@@ -6825,6 +6895,7 @@ def drehwerk(name):
     cut = box(-6.3, 24 - 5.9, 6.3, 24 - 5.9 + 23.0)
     mh = [Point(0, 24 - 5.9 + 11.4 + s * 13.9).buffer(1.0, 12) for s in (-1, 1)]
     t.append(trag(Teil(f"{name} - Servoplatte", box(-19.5, -14, 19.5, 46), [cut] + mh)))
+    if last: t += last_teile(name, last)
     return t
 
 def dw_hoehen(z0):
@@ -6855,6 +6926,7 @@ def lay_drehwerk(t, name, xc, yc, z0, rot=0.0):
     for q in finde(t, f"{name} - Seilrolle"): setze(q, lambda u, v: R(xt + u, T / 2, zt + v), Rv(0, 1, 0))
     for q in finde(t, f"{name} - Haken"): setze(q, lambda u, v: R(xt + 3.5 + u, T / 2, zt - 50 + v), Rv(0, 1, 0))
     t.append(seil(f"{name} Hubseil 1", R(xt + 3.5, 0, zt - 46), R(xt + 3.5, 0, zt)))
+    lay_last(t, name, R, Rv, xt + 3.5, 0.0, zt - 53.0)
     t.append(seil(f"{name} Hubseil 2", R(xt - 3.5 * dz, 0, zt + 3.5 * dx), R(xr + 3, 0, zr + 4)))
     n = max(2, int(round(4.0 / T)))
     for j in range(1, n + 1):
@@ -6879,37 +6951,48 @@ PDK = dict(R=54.0, bahn=320.0, z0=106.0, lw=21.0, pos=150.0, drehung=30.0)
 def pdk_W():
     return 2 * (19.5 + T)
 
-def portaldrehkran():
-    p = PDK; R, W, z0 = p["R"], pdk_W(), p["z0"]; ta = TA(); t = []; h = fw_hoehen()
-    for s in (1, 2): t.append(Teil(f"Kranschiene {s}", box(0, 0, p["bahn"], 4.0), [], [[(x, 0.6), (x, 3.4)] for x in frange(5, p["bahn"] - 2, 6)]))
-    t += fahrwerk("Fahrwerk", R)
-    Sp = 2 * (R + 2.5 + ta); Hf = z0 - ta - h["top"]; hk = dw_hoehen(z0)["kasten"]; lw = p["lw"]
+def portal_kasten(pre, Sp, Hf, hk, lw, W):
+    """Zwei Portalrahmen (Ebene y-z), Deck und Kastenboden; Rahmen Sp breit, Hf hoch, Kasten hk."""
+    t = []; ta = TA()
     for k in (1, 2):
         g = box(0, 0, Sp, Hf).difference(box(lw, -1, Sp - lw, Hf - hk))
         g = g.difference(unary_union([box(4, y, lw - 4, y + 12) for y in frange(6, Hf - hk - 14, 18)] + [box(Sp - lw + 4, y, Sp - 4, y + 12) for y in frange(6, Hf - hk - 14, 18)]))
-        t.append(Teil(f"Portal - Rahmen {k}", g, [], [[(lw, Hf - hk + 3), (Sp - lw, Hf - hk + 3)]]))
-    t.append(trag(Teil("Portal - Deck", box(-W / 2 - T, -Sp / 2, W / 2 + T, Sp / 2), [], [[(x, -Sp / 2 + 2), (x, Sp / 2 - 2)] for x in frange(-W / 2 + 2, W / 2, 3)])))
-    t.append(Teil("Portal - Kastenboden", box(-W / 2 + T, -Sp / 2 + 2, W / 2 - T, Sp / 2 - 2)))
-    t += drehwerk("Drehwerk")
+        t.append(Teil(f"{pre}Portal - Rahmen {k}", g, [], [[(lw, Hf - hk + 3), (Sp - lw, Hf - hk + 3)]]))
+    t.append(trag(Teil(f"{pre}Portal - Deck", box(-W / 2 - T, -Sp / 2, W / 2 + T, Sp / 2), [], [[(x, -Sp / 2 + 2), (x, Sp / 2 - 2)] for x in frange(-W / 2 + 2, W / 2, 3)])))
+    t.append(Teil(f"{pre}Portal - Kastenboden", box(-W / 2 + T, -Sp / 2 + 2, W / 2 - T, Sp / 2 - 2)))
     return t
 
-def lay_portaldrehkran(t):
-    p = PDK; R, W, z0, pos = p["R"], pdk_W(), p["z0"], p["pos"]; ta = TA(); h = fw_hoehen(); hk = dw_hoehen(z0)["kasten"]
-    for s, y in ((1, -R - 2.5), (2, R - 1.5)):
-        for q in finde(t, f"Kranschiene {s}"): setze(q, lambda a, b, y=y: (a, y + b, 0.0), (0, 0, 1))
-    lay_fahrwerk(t, "Fahrwerk", R, 0.0, 0.0, 0.0, 0, pos, p["bahn"])
-    Sp = 2 * (R + 2.5 + ta)
-    for k, x, sx in ((1, pos - W / 2, -1), (2, pos + W / 2, 1)):
-        for q in finde(t, f"Portal - Rahmen {k}"): setze(q, lambda a, b, x=x: (x, -Sp / 2 + a, h["top"] + b), (sx, 0, 0))
-    for q in finde(t, "Portal - Deck"): setze(q, lambda a, b: (pos + a, b, z0 - ta), (0, 0, 1))
-    for q in finde(t, "Portal - Kastenboden"): setze(q, lambda a, b: (pos + a, b, z0 - hk), (0, 0, 1))
-    lay_drehwerk(t, "Drehwerk", pos, 0.0, z0, p["drehung"])
-    gleis3d(t, "Gleis unter dem Portal", [(-30, 0.0, 0, 1), (p["bahn"] + 30, 0.0, 0, 1)])
+def lay_portal_kasten(t, pre, Sp, W, xc, yc, zfuss, z0, hk):
+    ta = TA()
+    for k, x, sx in ((1, xc - W / 2, -1), (2, xc + W / 2, 1)):
+        for q in finde(t, f"{pre}Portal - Rahmen {k}"): setze(q, lambda a, b, x=x: (x, yc - Sp / 2 + a, zfuss + b), (sx, 0, 0))
+    for q in finde(t, f"{pre}Portal - Deck"): setze(q, lambda a, b: (xc + a, yc + b, z0 - ta), (0, 0, 1))
+    for q in finde(t, f"{pre}Portal - Kastenboden"): setze(q, lambda a, b: (xc + a, yc + b, z0 - hk), (0, 0, 1))
 
-def ach_portaldrehkran(t):
-    p = PDK
-    ach_fahrwerk(t, "Fahrwerk", p["R"], 0.0, 0.0, 0.0, 0, p["pos"])
-    ach_drehwerk(t, "Drehwerk", p["pos"], 0.0, p["z0"])
+def portaldrehkran(p=None, pre="", last=None):
+    p = p or PDK; R, z0 = p["R"], p["z0"]; ta = TA(); t = []; h = fw_hoehen()
+    for s in (1, 2): t.append(Teil(f"{pre}Kranschiene {s}", box(0, 0, p["bahn"], 4.0), [], [[(x, 0.6), (x, 3.4)] for x in frange(5, p["bahn"] - 2, 6)]))
+    t += fahrwerk(f"{pre}Fahrwerk", R)
+    Sp = 2 * (R + 2.5 + ta); Hf = z0 - ta - h["top"]; hk = dw_hoehen(z0)["kasten"]
+    t += portal_kasten(pre, Sp, Hf, hk, p["lw"], pdk_W())
+    t += drehwerk(f"{pre}Drehwerk", last)
+    return t
+
+def lay_portaldrehkran(t, p=None, pre="", x0=0.0, y0=0.0, zg=0.0, gleis=True):
+    """x0, y0, zg = Anfang der Kranbahn (Mitte zwischen den Schienen) und Hoehe des Untergrunds."""
+    p = p or PDK; R, W, z0, pos = p["R"], pdk_W(), p["z0"], p["pos"]; ta = TA(); h = fw_hoehen(); hk = dw_hoehen(z0)["kasten"]
+    for s, y in ((1, -R - 2.5), (2, R - 1.5)):
+        for q in finde(t, f"{pre}Kranschiene {s}"): setze(q, lambda a, b, y=y: (x0 + a, y0 + y + b, zg), (0, 0, 1))
+    lay_fahrwerk(t, f"{pre}Fahrwerk", R, x0, y0, zg, 0, pos, p["bahn"])
+    Sp = 2 * (R + 2.5 + ta)
+    lay_portal_kasten(t, pre, Sp, W, x0 + pos, y0, zg + h["top"], zg + z0, hk)
+    lay_drehwerk(t, f"{pre}Drehwerk", x0 + pos, y0, zg + z0, p["drehung"])
+    if gleis: gleis3d(t, f"{pre}Gleis unter dem Portal", [(x0 - 30, y0, 0, 1), (x0 + p["bahn"] + 30, y0, 0, 1)], z=BS["so"] + zg)
+
+def ach_portaldrehkran(t, p=None, pre="", x0=0.0, y0=0.0, zg=0.0):
+    p = p or PDK
+    ach_fahrwerk(t, f"{pre}Fahrwerk", p["R"], x0, y0, zg, 0, p["pos"])
+    ach_drehwerk(t, f"{pre}Drehwerk", x0 + p["pos"], y0, zg + p["z0"])
 
 # ---------- Brueckenkran mit Drehkatze ----------
 BK = dict(R=62.0, bahn=320.0, hb=72.0, Rk=18.0, pos=140.0, katze=-12.0, drehung=-40.0)
@@ -8443,14 +8526,10 @@ def ach_schrankenposten(t):
                         (y0 + T + 0.3 + T / 2 + 0.6) - ya, 1.0, fest=(f"Schrankenbock {k}",))
 
 def ach_hafen(t):
-    Hk = mm(9000); kx = 230
-    drehteile.achse(t, "Hafenkran Drehzapfen", (kx, 30.0, T + Hk - 4), (0, 0, 1), 4 + 3 * T + 0.5, 3.0,
-                    fest=("Hafenkran - Drehscheibe",), stellringe=(4 + 2 * T + 0.1,))
+    ach_portaldrehkran(t, hk_p(), "Hafenkran ", 10.0, HK_Y, T)
 
 def ach_bekohlung(t):
-    L, D = 200.0, 42.0; cx, cy = L + 25, D / 2
-    drehteile.achse(t, "Bekohlungskran Drehzapfen", (cx, cy, 62 - 5.0), (0, 0, 1), 5 + 3 * T + 0.5, 3.0,
-                    fest=("Kran Saeule - Kopfplatte",), stellringe=(5 + 2 * T + 0.1,))
+    ach_drehwerk(t, "Kran", BEK["cx"], BEK["cy"], BEK["z0"])
 
 def ach_karussell(t):
     m = ka_mass()
@@ -8459,7 +8538,7 @@ def ach_karussell(t):
 
 ACHSEN = {"Windrad": ach_windrad, "Wassermuehle": ach_wassermuehle, "Drehscheibe_Ringlokschuppen": ach_drehscheibe,
           "Windmuehle": ach_windmuehle, "Zeche": ach_zeche, "Schrankenposten": ach_schrankenposten,
-          "Hafen": ach_hafen, "Bahnuebergang": ach_bahnuebergang, "Klappbruecke": ach_klappbruecke, "Drehkran": ach_drehkran, "Kettenkarussell": ach_kettenkarussell, "Schaufelradbagger": ach_schaufelradbagger, "Containerbruecke": ach_containerbruecke, "Portaldrehkran": ach_portaldrehkran, "Brueckenkran": ach_brueckenkran, "Bekohlung": ach_bekohlung, "Karussell": ach_karussell}
+          "Hafen": ach_hafen, "Portalkran": ach_portalkran, "Bahnuebergang": ach_bahnuebergang, "Klappbruecke": ach_klappbruecke, "Drehkran": ach_drehkran, "Kettenkarussell": ach_kettenkarussell, "Schaufelradbagger": ach_schaufelradbagger, "Containerbruecke": ach_containerbruecke, "Portaldrehkran": ach_portaldrehkran, "Brueckenkran": ach_brueckenkran, "Bekohlung": ach_bekohlung, "Karussell": ach_karussell}
 
 def aufbauen(name, zinken_an=True):
     """Modell erzeugen, im Raum aufstellen und Stossverbindungen (Zapfen/Zinken) ergaenzen."""

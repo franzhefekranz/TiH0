@@ -22,14 +22,18 @@ WINDE_TEMPO = 0.35        # 0..1
 WINDE_NULL = 0.0          # Feinabgleich, falls das FS90R im Stand kriecht
 
 class Drehkran:
-    def __init__(self, sim=False):
-        self.sim = sim; self.w = START; self.lock = threading.Lock()
+    def __init__(self, sim=False, dreh=DREH, winde=WINDE, schwenken=True, adresse=0x40):
+        """dreh/winde = PCA9685-Kanaele; schwenken=False: nur Winde (z. B. Katze des Portalkrans)."""
+        self.sim = sim; self.w = START; self.lock = threading.Lock(); self.kann_schwenken = schwenken
         if not sim:
             from adafruit_servokit import ServoKit
-            kit = ServoKit(channels=16); self.dreh = kit.servo[DREH]; self.winde = kit.continuous_servo[WINDE]
-            self.dreh.set_pulse_width_range(500, 2400); self.dreh.angle = START; self.winde.throttle = WINDE_NULL
+            kit = ServoKit(channels=16, address=adresse); self.winde = kit.continuous_servo[winde]
+            self.dreh = kit.servo[dreh] if schwenken else None
+            if self.dreh: self.dreh.set_pulse_width_range(500, 2400); self.dreh.angle = START
+            self.winde.throttle = WINDE_NULL
 
     def schwenke(self, ziel):
+        if not self.kann_schwenken: return
         ziel = max(WINKEL_MIN, min(WINKEL_MAX, ziel))
         n = max(1, int(abs(ziel - self.w) / TEMPO_DREH / 0.02)); w0 = self.w
         for i in range(1, n + 1):

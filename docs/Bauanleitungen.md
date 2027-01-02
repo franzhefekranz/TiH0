@@ -603,18 +603,35 @@ Bei beleuchteten Gebaeuden alle Innenseiten erst schwarz, dann weiss oder hellgr
 
 ## Portalkran
 
-19 Laserteile.
+96 Laserteile. Kaufteile (siehe Stueckliste/3D-Ansicht): 28BYJ, Schrittmotor, Servo.
+
+**Aus 3 mm Sperrholz** (Platten `_Sperrholz_3mm`): Fahrwerk - Antriebsplatte, Fahrwerk - Fussplatte A, Fahrwerk - Fussplatte B, Fahrwerk - Laengstraeger A, Fahrwerk - Laengstraeger B, Katze - Deck, Katzfahrwerk - Antriebsplatte, Katzfahrwerk - Fussplatte A, Katzfahrwerk - Fussplatte B, Katzfahrwerk - Laengstraeger A, Katzfahrwerk - Laengstraeger B, Portalstuetze.
+
+**Bei 1,5 mm Finnkarton besser aus Sperrholz** (Platten `_Sperrholz_1.5mm`): Fahrwerk - Riemenhalter, Katzfahrwerk - Riemenhalter, Winde - Seiltrommel Bordscheibe.
 
 ### Bauschritte
 
 1. **Grundplatte / Unterbau:** Boden- bzw. Grundplatte oder Unterbau (Pfeiler, Fahrbahn) aufbauen. Sie ist die Lehre fuer alles andere: Waende in die Schlitze stecken, noch nicht leimen.  
-   Teile: Bodenplatte, Kranfuehrerhaus - Bodenplatte.
+   Teile: Fussplatte A, Fussplatte B, Katzfahrwerk - Fussplatte A, Katzfahrwerk - Fussplatte B, Winde - Sockel, Kranfuehrerhaus - Bodenplatte.
 2. **Waende:** Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.  
-   Teile: Traufwand A, Traufwand B, Giebel A, Giebel B, Kranfuehrerhaus - Traufwand A, Kranfuehrerhaus - Traufwand B, Kranfuehrerhaus - Giebel A, Kranfuehrerhaus - Giebel B.
+   Teile: Windenhaus - Traufwand A, Windenhaus - Traufwand B, Windenhaus - Giebel A, Windenhaus - Giebel B, Kranfuehrerhaus - Traufwand A, Kranfuehrerhaus - Traufwand B, Kranfuehrerhaus - Giebel A, Kranfuehrerhaus - Giebel B.
 3. **Dach:** Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.  
-   Teile: Dach, Kranfuehrerhaus - Dach.
-4. **Zubehoer:** Restliche Teile anbauen.  
-   Teile: Kranbruecke - Traeger, Kranbruecke - Untergurt, Kranbruecke - Obergurt, Portalstuetze, Kranhaken.
+   Teile: Windenhaus - Dach, Kranfuehrerhaus - Dach.
+4. **Fenster und Tueren:** Fensterrahmen und Tueren von aussen in die Oeffnungen kleben. Vorher die Rueckseite mit Klarsichtfolie (Fensterglas) bekleben, wenn gewuenscht.  
+   Teile: Windenhaus - Tuer.
+5. **Mechanik:** Bewegliche Teile zuletzt und ohne Leim an den Lagerstellen einbauen (siehe Funktionshinweise unten).  
+   Teile: Antriebsplatte, Katzfahrwerk - Antriebsplatte, Winde - Seiltrommel Bordscheibe, Winde - Seiltrommel Trommel.
+6. **Zubehoer:** Restliche Teile anbauen.  
+   Teile: Kranschiene, Laengstraeger A, Laengstraeger B, Riemenhalter, Sensorblock, Spurscheibe, Portalstuetze, Bruecke - Traeger, Bruecke - Katzschiene, Bruecke - Endplatte und 9 weitere.
+
+### Funktionshinweise
+
+- Kranschienen im Abstand 230 mm aussen neben zwei Gleisen (77,5 mm), Riemenhalter und Sensorblock an den Bahnenden stapeln.
+- Fahrwerk wie beim Portaldrehkran (28BYJ-48, GT2-Omega-Antrieb auf Seite A, Laufraeder 623ZZ), darauf die zwei A-Stuetzen (3 mm) auf die Fussplatten.
+- Bruecke: zwei Blechtraeger oben auf die Stuetzen, Katzschienen, Endplatten, Querverbaende; Riemenhalter der Katze auf die Endplatten.
+- Katze: eigenes Fahrwerk auf den Katzschienen, Deck darauf, Windensockel mit FS90R und Seiltrommel, Windenhaus ueberstuelpen. Hubseil (zwei verdrillte Kupferlackdraehte 0,1 mm) durch das Loch im Deck zum Lasthebemagneten (20 x 15 mm, 5 V).
+- Der Magnet haelt die Container (M4-Scheibe auf dem Dach, wie bei der Containerbruecke). Kranfuehrerhaus unter Traeger 1 neben Stuetze 1.
+- Steuerung: kranfahrt_steuerung.py --modell portalkran (Fahren, Katze, Heben, Magnet, Adressen ab 286). Litze zur Katze in Schlaufen ueber die Bruecke.
 
 ## Container
 
@@ -896,30 +913,39 @@ Bei beleuchteten Gebaeuden alle Innenseiten erst schwarz, dann weiss oder hellgr
 
 ## Bekohlung
 
-23 Laserteile.
+56 Laserteile. Kaufteile (siehe Stueckliste/3D-Ansicht): SG90, Servo.
 
-**Bei 1,5 mm Finnkarton besser aus Sperrholz** (Platten `_Sperrholz_1.5mm`): Bekohlungskran Drehzapfen - Stellring, Kran Ausleger.
+**Aus 3 mm Sperrholz** (Platten `_Sperrholz_3mm`): Kran - Drehkranz, Kran - Servoplatte, Kran - Servorad, Kransockel Portal - Deck.
+
+**Bei 1,5 mm Finnkarton besser aus Sperrholz** (Platten `_Sperrholz_1.5mm`): Kran - Seiltrommel Bordscheibe.
 
 **Beleuchtung:** Die Bodenplatte hat Bohrungen fuer 3-mm-LEDs (siehe Abschnitt Beleuchtung).
 
 ### Bauschritte
 
 1. **Grundplatte / Unterbau:** Boden- bzw. Grundplatte oder Unterbau (Pfeiler, Fahrbahn) aufbauen. Sie ist die Lehre fuer alles andere: Waende in die Schlitze stecken, noch nicht leimen.  
-   Teile: Bodenplatte, Kranhaus - Bodenplatte.
+   Teile: Bansen - Bodenplatte, Kohlenkuebel - Bodenplatte.
 2. **Waende:** Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.  
-   Teile: Rueckwand, Kran Saeule - Seite A, Kran Saeule - Seite B, Kranhaus - Traufwand A, Kranhaus - Traufwand B, Kranhaus - Giebel A, Kranhaus - Giebel B.
+   Teile: Bansen - Rueckwand, Kran Kranhaus - Traufwand A, Kran Kranhaus - Traufwand B, Kran Kranhaus - Giebel A, Kran Kranhaus - Giebel B, Kohlenkuebel - Traufwand A, Kohlenkuebel - Traufwand B, Kohlenkuebel - Giebel A, Kohlenkuebel - Giebel B.
 3. **Innenteile:** Zwischendecken, Spanten und Stuetzgiebel einsetzen. Sie halten die Waende im Winkel und tragen spaeter das Dach.  
-   Teile: Trennwand.
+   Teile: Bansen - Trennwand.
 4. **Dach:** Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.  
-   Teile: Kranhaus - Dach A, Kranhaus - Dach B.
-5. **Mechanik:** Bewegliche Teile zuletzt und ohne Leim an den Lagerstellen einbauen (siehe Funktionshinweise unten).  
-   Teile: Bekohlungskran Drehzapfen - Stellring.
-6. **Zubehoer:** Restliche Teile anbauen.  
-   Teile: Kran Saeule - Kopfplatte, Kran Ausleger, Kran Gegengewicht, Kran Greifer.
+   Teile: Kran Kranhaus - Dach, Kohlenkuebel - Dach.
+5. **Fenster und Tueren:** Fensterrahmen und Tueren von aussen in die Oeffnungen kleben. Vorher die Rueckseite mit Klarsichtfolie (Fensterglas) bekleben, wenn gewuenscht.  
+   Teile: Kran Kranhaus - Fensterrahmen, Kran Kranhaus - Tuer.
+6. **Anbauten:** Vordaecher, Treppen, Rampen, Gelaender und Schornsteine anbauen.  
+   Teile: Steg.
+7. **Mechanik:** Bewegliche Teile zuletzt und ohne Leim an den Lagerstellen einbauen (siehe Funktionshinweise unten).  
+   Teile: Seilrolle, Seiltrommel Bordscheibe, Seiltrommel Trommel, Servorad, Servoplatte.
+8. **Zubehoer:** Restliche Teile anbauen.  
+   Teile: Kransockel Portal - Rahmen, Kransockel Portal - Deck, Kransockel Portal - Kastenboden, Anlaufscheibe, Drehbuehne, Gurt, Haken, Windensockel, Drehkranz, Greifer Schale und 2 weitere.
 
 ### Funktionshinweise
 
-- Kranhaus auf dem Drehzapfen drehbar lassen.
+- Bekohlungskran: Kransockel (zwei Rahmen, Kastenboden, Deck) neben den Bansen, im Kasten SG90 mit Zahnraedern 24:24 auf das 4-mm-Messingrohr; oben Drehbuehne, Kranhaus mit Winde (FS90R) und Ausleger.
+- Greifer: Schalen an das Joch, Elektro-Haftmagnet 20 x 15 mm (5 V) in die Ringe zwischen den Schalen; Hubseil aus zwei verdrillten Kupferlackdraehten 0,1 mm (Strom fuer den Magneten).
+- Kohlenkuebel: Kasten kleben, M4-Unterlegscheibe in die Mitte der Kohle (Markierung) - daran haelt der Greifermagnet. Kohle aus feinem Grus aufkleben, Scheibe frei lassen.
+- Steuerung: kranfahrt_steuerung.py --modell bekohlung (Drehen, Heben, Magnet, Adressen ab 300).
 
 ## Wasserkran Schlackegrube
 
@@ -1776,32 +1802,38 @@ Bei beleuchteten Gebaeuden alle Innenseiten erst schwarz, dann weiss oder hellgr
 
 ## Hafen
 
-99 Laserteile.
+155 Laserteile. Kaufteile (siehe Stueckliste/3D-Ansicht): 28BYJ, SG90, Schrittmotor, Servo.
 
-**Bei 1,5 mm Finnkarton besser aus Sperrholz** (Platten `_Sperrholz_1.5mm`): Hafenkran - Ausleger, Hafenkran Drehzapfen - Stellring, Speicher - Bodenplatte, Speicher - Dach A, Speicher - Dach B, Speicher - Dach-Stuetzgiebel, Speicher - Fensterrahmen, Speicher - Giebel A, Speicher - Giebel B, Speicher - Holztor, Speicher - Traufwand A, Speicher - Traufwand B ....
+**Aus 3 mm Sperrholz** (Platten `_Sperrholz_3mm`): Hafenkran Drehwerk - Drehkranz, Hafenkran Drehwerk - Servoplatte, Hafenkran Drehwerk - Servorad, Hafenkran Fahrwerk - Antriebsplatte, Hafenkran Fahrwerk - Fussplatte A, Hafenkran Fahrwerk - Fussplatte B, Hafenkran Fahrwerk - Laengstraeger A, Hafenkran Fahrwerk - Laengstraeger B, Hafenkran Portal - Deck.
+
+**Bei 1,5 mm Finnkarton besser aus Sperrholz** (Platten `_Sperrholz_1.5mm`): Hafenkran Drehwerk - Seiltrommel Bordscheibe, Hafenkran Fahrwerk - Riemenhalter, Speicher - Bodenplatte, Speicher - Dach A, Speicher - Dach B, Speicher - Dach-Stuetzgiebel, Speicher - Fensterrahmen, Speicher - Giebel A, Speicher - Giebel B, Speicher - Holztor, Speicher - Traufwand A, Speicher - Traufwand B ....
 
 **Beleuchtung:** Die Bodenplatte hat Bohrungen fuer 3-mm-LEDs (siehe Abschnitt Beleuchtung).
 
 ### Bauschritte
 
 1. **Grundplatte / Unterbau:** Boden- bzw. Grundplatte oder Unterbau (Pfeiler, Fahrbahn) aufbauen. Sie ist die Lehre fuer alles andere: Waende in die Schlitze stecken, noch nicht leimen.  
-   Teile: Bodenplatte, Kranhaus - Bodenplatte.
+   Teile: Bodenplatte, Hafenkran Fahrwerk - Fussplatte A, Hafenkran Fahrwerk - Fussplatte B.
 2. **Waende:** Waende trocken zusammenstecken (Fingerzinken an den Ecken), Winkel pruefen, dann Ecke fuer Ecke mit wenig Weissleim von innen verleimen.  
-   Teile: Kaimauer - Front, Traufwand A, Traufwand B, Giebel A, Giebel B, Kranhaus - Traufwand A, Kranhaus - Traufwand B, Kranhaus - Giebel A, Kranhaus - Giebel B.
+   Teile: Kaimauer - Front, Traufwand A, Traufwand B, Giebel A, Giebel B, Hafenkran Drehwerk Kranhaus - Traufwand A, Hafenkran Drehwerk Kranhaus - Traufwand B, Hafenkran Drehwerk Kranhaus - Giebel A, Hafenkran Drehwerk Kranhaus - Giebel B.
 3. **Innenteile:** Zwischendecken, Spanten und Stuetzgiebel einsetzen. Sie halten die Waende im Winkel und tragen spaeter das Dach.  
    Teile: Kaimauer - Rippe, Dach-Stuetzgiebel.
 4. **Dach:** Dachflaechen auflegen: zuerst trocken anpassen, dann am First beginnend verleimen. Firstkante bei Bedarf mit Schleifpapier anfasen.  
-   Teile: Kaimauer - Abdeckung, Dach A, Dach B, Kranhaus - Dach A, Kranhaus - Dach B.
+   Teile: Kaimauer - Abdeckung, Dach A, Dach B, Hafenkran Drehwerk Kranhaus - Dach.
 5. **Fenster und Tueren:** Fensterrahmen und Tueren von aussen in die Oeffnungen kleben. Vorher die Rueckseite mit Klarsichtfolie (Fensterglas) bekleben, wenn gewuenscht.  
-   Teile: Fensterrahmen, Holztor, Kranhaus - Fensterrahmen.
-6. **Mechanik:** Bewegliche Teile zuletzt und ohne Leim an den Lagerstellen einbauen (siehe Funktionshinweise unten).  
-   Teile: Hafenkran Drehzapfen - Stellring.
-7. **Zubehoer:** Restliche Teile anbauen.  
-   Teile: Poller Scheibe, Windenausleger, Hafenkran - Portal, Hafenkran - Drehscheibe, Hafenkran - Ausleger, Hafenkran - Haken.
+   Teile: Fensterrahmen, Holztor, Hafenkran Drehwerk Kranhaus - Fensterrahmen, Hafenkran Drehwerk Kranhaus - Tuer.
+6. **Anbauten:** Vordaecher, Treppen, Rampen, Gelaender und Schornsteine anbauen.  
+   Teile: Hafenkran Drehwerk - Steg.
+7. **Mechanik:** Bewegliche Teile zuletzt und ohne Leim an den Lagerstellen einbauen (siehe Funktionshinweise unten).  
+   Teile: Hafenkran Fahrwerk - Antriebsplatte, Hafenkran Drehwerk - Seilrolle, Hafenkran Drehwerk - Seiltrommel Bordscheibe, Hafenkran Drehwerk - Seiltrommel Trommel, Hafenkran Drehwerk - Servorad, Hafenkran Drehwerk - Servoplatte.
+8. **Zubehoer:** Restliche Teile anbauen.  
+   Teile: Poller Scheibe, Windenausleger, Hafenkran Kranschiene, Hafenkran Fahrwerk - Laengstraeger A, Hafenkran Fahrwerk - Laengstraeger B, Hafenkran Fahrwerk - Riemenhalter, Hafenkran Fahrwerk - Sensorblock, Hafenkran Fahrwerk - Spurscheibe, Hafenkran Portal - Rahmen, Hafenkran Portal - Deck und 9 weitere.
 
 ### Funktionshinweise
 
-- Hafenkran auf dem Drehzapfen drehbar lassen.
+- Hafenkran = Portaldrehkran auf der Kaimauer: Kranschienen parallel auf die Kaiabdeckung, Fahrwerk (28BYJ-48, GT2-Riemen in Omega-Schlaufe, Riemen an beiden Bahnenden gespannt), Portalrahmen, Kasten mit SG90-Drehantrieb, Drehbuehne, Kranhaus mit Winde (FS90R) und Ausleger wie beim Portaldrehkran.
+- Lasthebemagnet: Elektro-Haftmagnet 20 x 15 mm (5 V) in die Ringe kleben, Deckel drauf, die zwei Adern durch die Deckelloecher zum Haken. Als Hubseil zwei verdrillte Kupferlackdraehte 0,1 mm (fuehren zugleich den Strom).
+- Steuerung: kranfahrt_steuerung.py --modell hafenkran (Fahren, Drehen, Heben, Magnet, Adressen ab 293). Stromzufuehrung zum fahrenden Kran als Litzenschlaufe.
 
 ## Tanklager
 
