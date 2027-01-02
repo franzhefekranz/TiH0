@@ -31,13 +31,29 @@ class FL(list):
 def fl(lines):
     return [FL(l) for l in lines]
 
+class TX(list):
+    """Gravurlinie einer Oberflaeche (Fuge von Klinker, Ziegel, Brettern ...); art = Oberflaechenart.
+       Wird fuer die farbigen Druckvorlagen gebraucht (werkzeuge/druckvorlagen.py)."""
+    art = None
+
+def _tx(line, art):
+    l = TX(line); l.art = art
+    return l
+
 def _wie(alt, neu):
-    return FL(neu) if isinstance(alt, FL) else list(neu)
+    if isinstance(alt, FL): return FL(neu)
+    if isinstance(alt, TX): return _tx(neu, alt.art)
+    return list(neu)
+
+_ART_LETZTE = [None]       # Oberflaeche des letzten textur()-Aufrufs (fuer Putz/glatt ohne Linien)
 
 class Teil:
     def __init__(self, name, outer, holes=(), engrave=()):
         self.name, self.outer = name, outer
         self.holes, self.engrave = list(holes), [_wie(l, l) for l in engrave]
+        arten = [l.art for l in self.engrave if isinstance(l, TX)]
+        self.textur = max(set(arten), key=arten.count) if arten else _ART_LETZTE[0]
+        _ART_LETZTE[0] = None
         self.pose = None      # f(x, y) -> (X, Y, Z) fuer die 3D-Ansicht
         self.aussen = None    # Aussennormale (Gravur nur aussen sichtbar)
         self.mat = "holz"
@@ -116,7 +132,11 @@ def ring_lines(g):
 
 # ---------------- Texturen ----------------
 def textur(area, art, sockel=None):
-    """Gravurlinien fuer eine Flaeche."""
+    """Gravurlinien fuer eine Flaeche (als TX markiert, damit die Oberflaechenart bekannt bleibt)."""
+    _ART_LETZTE[0] = art
+    return [_tx(l, art) for l in _textur(area, art, sockel)]
+
+def _textur(area, art, sockel=None):
     if area.is_empty: return []
     a = area.buffer(-0.4, join_style=2)
     if a.is_empty: return []

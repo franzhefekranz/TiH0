@@ -39,6 +39,18 @@ Biegeteile (Bogenleibungen, Kegel) bei Finnkarton:
   INNEN biegen. Finnpappe reisst bei Living Hinges leicht; grosse Radien (ab ca.
   50 mm) lassen sich auch ganz ohne Schnitte ueber Flasche/Rohr vorbiegen,
   leicht angefeuchtet.
+FARBIGE DRUCKVORLAGEN ZUM BEKLEBEN (Ordner ausgabe_druck_1.5mm, Paket TiH0_Druckvorlagen_A4.zip)
+  Erzeugen: python3 werkzeuge/druckvorlagen.py [Modell ...]   (fuer 3 mm: --t 3)
+  Je Modell ein PDF im Format A4 mit allen sichtbaren Flaechen als farbige Aufkleber
+  (Dach, Backstein, Putz, Fachwerk, Sockel, Tore, Fensterrahmen ...), Massstab 1:1.
+  - Mit 100 % drucken, nicht "an Seite anpassen". Mit dem 50-mm-Massstab oben nachmessen.
+  - Papier: selbstklebendes Etikettenpapier (matt) oder Normalpapier + Spruehkleber.
+  - Aufkleber an der durchgezogenen Kontur ausschneiden, gestrichelte Fensteroeffnungen
+    mit dem Cutter herausschneiden. Zinken sind nicht enthalten: erst das Gebaeude
+    verleimen, dann bekleben; Kanten ggf. mit Farbe nachziehen.
+  - Teile groesser als A4 sind in Streifen mit 5 mm Ueberlappung geteilt.
+  - Tintenstrahldrucke mit Klarlack (matt) gegen Feuchtigkeit und Ausbleichen schuetzen.
+
 KARTON-FALTSATZ (dritte Kategorie, Ordner ausgabe_karton_1.5mm)
   Erzeugen: python3 generator/h0_modelle.py --karton   (Platte 400 x 380 mm)
   Zusammenhaengende Faltnetze statt Einzelteilen mit Fingerzinken.

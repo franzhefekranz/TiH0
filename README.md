@@ -78,6 +78,15 @@ bekommen Klebelaschen. Standard-Plattengröße 400 × 380 mm (Wabentisch des Alg
 an Faltkanten geteilt. Wie gut das je Modell geht und welche Platte für ungeteilte Netze nötig wäre:
 [`docs/Faltnetze_Untersuchung.md`](docs/Faltnetze_Untersuchung.md).
 
+**Farbige Druckvorlagen zum Bekleben (A4):** `python3 werkzeuge/druckvorlagen.py [Modell …]` schreibt je Modell
+`ausgabe_druck_1.5mm/<Modell>_Druckvorlage_A4.pdf` (Release-Paket `TiH0_Druckvorlagen_A4.zip`). Jede sichtbare Fläche
+(Wände, Giebel, Dächer, Tore, Fensterrahmen …) wird maßgenau im Maßstab 1:1 als farbiger Aufkleber gezeichnet:
+Ziegeldach, Backstein, Putz, Naturstein-Sockel, Fachwerk mit Gefach, Wellblech, Beton usw. nach der Gravur des Modells.
+Fingerzinken sind weggelassen, gestrichelte Linien markieren die Fensteröffnungen zum Ausschneiden. Teile größer als A4
+werden in Streifen mit 5 mm Überlappung geteilt. **Mit 100 % drucken** (nicht „an Seite anpassen“, mit dem 50-mm-Maßstab
+nachmessen), am besten auf selbstklebendes Etikettenpapier oder normales Papier mit Sprühkleber/Bastelkleber.
+Die Vorlagen sind für 1,5 mm Material bemaßt; für 3 mm: `--t 3`.
+
 **Kollisionsprüfung:** `python3 werkzeuge/kollision.py [Modell …] [--t 3]` baut alle Teile als Volumenkörper (OpenCascade) und meldet Teile, die sich in der Einbaulage durchdringen. Beim Erzeugen werden Dachüberstände an Anbauten automatisch gekappt und Platten, die sich an Ecken überlappen, stumpf gestoßen (danach setzt der Generator Zinken/Zapfen).
 
 **STEP-Dateien:** `python3 werkzeuge/step_export.py [Modell …] [--t 3]` (braucht `pip install cadquery-ocp`, kein FreeCAD) schreibt je Modell eine `.step` mit allen Teilen als Volumenkörper in Einbaulage, mit Teilenamen und Farben. Im Release als `TiH0_STEP_1.5mm.zip` / `TiH0_STEP_3mm.zip`, erzeugt vom eigenen Workflow `.github/workflows/step.yml` (läuft bei jedem Release mit und lässt sich unter Actions → „STEP-Dateien“ von Hand starten, auch für ein bestehendes Release oder einzelne Modelle).
@@ -176,7 +185,7 @@ es, alle anderen Modelle funktionieren normal.
 | `freecad/` | `h0_freecad.py`, Makrovorlagen, `makros_erzeugen.py` |
 | `detail/` | Detailansichten Seilbahn, Drehscheibe, Standseilbahn, Schiebebühne und weiterer Funktionsmodelle (`funktion_detail.py`), Schaltplan/Stückliste der Drehscheibe |
 | `steuerung/` | Raspberry-Pi-Skripte (Drehscheibe, Schiebebühne, Bahnübergang, Lokschuppentore, Klappbrücke, Drehkran, Kettenkarussell, Leuchtturm, Ampel, Förderband, Kranfahrt, ESP32-Sketche Schaufelradbagger und Containerbrücke, Car-System (Fahrzeug, Portalhubwagen und Zentrale), Seilbahn, Standseilbahn, Riesenrad) |
-| `werkzeuge/` | STL-Zerlegung in Laserlagen |
+| `werkzeuge/` | STL-Zerlegung in Laserlagen, Kollisionsprüfung, STEP-Export, Bauanleitungen, Druckvorlagen zum Bekleben |
 | `docs/` | ausführliche Anleitung, Schaltplan |
 | `alles_erzeugen.py` | Gesamtlauf und Release-Pakete |
 

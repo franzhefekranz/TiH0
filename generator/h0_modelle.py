@@ -8467,6 +8467,7 @@ def aufbauen(name, zinken_an=True):
     if name in LAYOUT: LAYOUT[name](teile)
     if name in ACHSEN: ACHSEN[name](teile)
     import zinken
+    for q in teile: q.outer0, q.holes0 = q.outer, list(q.holes)      # Umriss ohne Zinken (Druckvorlagen)
     zinken.ueberstaende_kappen(teile)
     zinken.ueberlappungen_aufloesen(teile)
     if zinken_an:
